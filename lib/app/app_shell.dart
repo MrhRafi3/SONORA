@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../app/theme/app_colors.dart';
@@ -24,6 +24,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   final List<int> _branchHistory = [0];
   late final AppLifecycleListener _lifecycleListener;
+  bool _didInitialLibrarySync = false;
 
   @override
   void initState() {
@@ -96,7 +97,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     });
 
     final initialTracks = ref.read(tracksStreamProvider).asData?.value;
-    if (initialTracks != null && initialTracks.isNotEmpty) {
+    if (!_didInitialLibrarySync &&
+        initialTracks != null &&
+        initialTracks.isNotEmpty) {
+      _didInitialLibrarySync = true;
       Future.microtask(() {
         if (!context.mounted) return;
         ref

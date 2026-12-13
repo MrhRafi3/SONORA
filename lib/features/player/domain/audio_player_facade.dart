@@ -24,6 +24,9 @@ abstract class AudioPlayerFacade {
   /// Stream emitting when playback reaches the end of the loaded track.
   Stream<void> get playbackCompletedStream;
 
+  /// Stream emitting asynchronous playback or buffering errors from the engine.
+  Stream<Object> get playbackErrorStream;
+
   /// Current playback position.
   Duration get position;
 
@@ -35,8 +38,15 @@ abstract class AudioPlayerFacade {
 
   /// Loads an audio track from a file path or URI.
   ///
-  /// Set [isUri] to true if [source] is a URI (such as `content://` on Android).
-  Future<void> load(String source, {bool isUri = false});
+  /// Set [isUri] to true if [source] is a URI (such as `content://` or `https://`).
+  /// Optional [headers] are forwarded for remote HTTP streams, and [isLiveStream]
+  /// disables seeking when true.
+  Future<void> load(
+    String source, {
+    bool isUri = false,
+    Map<String, String>? headers,
+    bool isLiveStream = false,
+  });
 
   /// Starts or resumes playback.
   Future<void> play();

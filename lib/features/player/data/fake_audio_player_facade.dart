@@ -18,6 +18,8 @@ class FakeAudioPlayerFacade implements AudioPlayerFacade {
       StreamController<bool>.broadcast();
   final StreamController<void> _completedController =
       StreamController<void>.broadcast();
+  final StreamController<Object> _playbackErrorController =
+      StreamController<Object>.broadcast();
 
   bool _isPlaying = false;
   Duration _position = Duration.zero;
@@ -28,6 +30,8 @@ class FakeAudioPlayerFacade implements AudioPlayerFacade {
 
   String? lastLoadedSource;
   bool lastLoadedIsUri = false;
+  Map<String, String>? lastLoadedHeaders;
+  bool lastLoadedIsLiveStream = false;
   bool shouldFailLoad = false;
   int loadCount = 0;
   int playCount = 0;
@@ -55,6 +59,9 @@ class FakeAudioPlayerFacade implements AudioPlayerFacade {
   Stream<void> get playbackCompletedStream => _completedController.stream;
 
   @override
+  Stream<Object> get playbackErrorStream => _playbackErrorController.stream;
+
+  @override
   Duration get position => _position;
 
   @override
@@ -68,10 +75,17 @@ class FakeAudioPlayerFacade implements AudioPlayerFacade {
   bool get isBuffering => _isBuffering;
 
   @override
-  Future<void> load(String source, {bool isUri = false}) async {
+  Future<void> load(
+    String source, {
+    bool isUri = false,
+    Map<String, String>? headers,
+    bool isLiveStream = false,
+  }) async {
     loadCount++;
     lastLoadedSource = source;
     lastLoadedIsUri = isUri;
+    lastLoadedHeaders = headers != null ? Map.unmodifiable(headers) : null;
+    lastLoadedIsLiveStream = isLiveStream;
 
     if (shouldFailLoad) {
       throw Exception('Failed to load audio source: $source');
@@ -100,6 +114,7 @@ class FakeAudioPlayerFacade implements AudioPlayerFacade {
   Future<void> stop() async {
     stopCount++;
     _isPlaying = false;
+    lastLoadedIsLiveStream = false;
     _position = Duration.zero;
     _playingController.add(false);
     _positionController.add(Duration.zero);
@@ -107,6 +122,7 @@ class FakeAudioPlayerFacade implements AudioPlayerFacade {
 
   @override
   Future<void> seek(Duration position) async {
+    if (lastLoadedIsLiveStream) return;
     seekCount++;
     _position = position;
     _positionController.add(position);
@@ -165,6 +181,12 @@ class FakeAudioPlayerFacade implements AudioPlayerFacade {
     _completedController.add(null);
   }
 
+  void simulatePlaybackError(Object error) {
+    _isPlaying = false;
+    _playingController.add(false);
+    _playbackErrorController.add(error);
+  }
+
   @override
   Future<void> dispose() async {
     await _playingController.close();
@@ -173,5 +195,6 @@ class FakeAudioPlayerFacade implements AudioPlayerFacade {
     await _bufferedPositionController.close();
     await _bufferingController.close();
     await _completedController.close();
+    await _playbackErrorController.close();
   }
 }

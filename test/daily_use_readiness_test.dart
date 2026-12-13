@@ -1,7 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sonora/app/theme/app_theme.dart';
@@ -23,13 +23,23 @@ class _DelayedLoadFakeFacade extends FakeAudioPlayerFacade {
   final List<String?> playedSources = [];
 
   @override
-  Future<void> load(String source, {bool isUri = false}) async {
+  Future<void> load(
+    String source, {
+    bool isUri = false,
+    Map<String, String>? headers,
+    bool isLiveStream = false,
+  }) async {
     final delay = loadDelays[source] ?? Duration.zero;
     if (delay > Duration.zero) {
       await Future<void>.delayed(delay);
     }
     startedSources.add(source);
-    await super.load(source, isUri: isUri);
+    await super.load(
+      source,
+      isUri: isUri,
+      headers: headers,
+      isLiveStream: isLiveStream,
+    );
   }
 
   @override

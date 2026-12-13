@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Spacing, radius, insets, and animation tokens for SONORA.
 abstract final class AppSpacing {

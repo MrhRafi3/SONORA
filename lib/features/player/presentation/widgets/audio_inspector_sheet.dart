@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme.dart';
@@ -113,7 +113,25 @@ class AudioInspectorSheet extends StatelessWidget {
                         'Channels',
                         'Stereo (2 Channels Interleaved)',
                       ),
-                      if (isRealLocalTrack) ...[
+                      if (track.isRemote) ...[
+                        _buildSpecRow(
+                          'Stream Provider',
+                          switch (track.providerId) {
+                            'audius' => 'Audius Open Music',
+                            'internet_archive' => 'Internet Archive (Filtered)',
+                            _ => track.providerId ?? 'Online Stream',
+                          },
+                        ),
+                        _buildSpecRow(
+                          'Content License',
+                          track.licenseInfo ?? 'Provider Terms',
+                        ),
+                        _buildSpecRow(
+                          'Audio Engine',
+                          'Platform Audio Session (Streaming)',
+                        ),
+                        _buildSpecRow('Stream Identity', track.canonicalId),
+                      ] else if (isRealLocalTrack) ...[
                         _buildSpecRow(
                           'Audio Engine',
                           'Platform Audio Session (Native Decoder)',

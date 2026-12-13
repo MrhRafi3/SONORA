@@ -46,6 +46,9 @@ class JustAudioPlayerFacade implements AudioPlayerFacade {
       .map((_) {});
 
   @override
+  Stream<Object> get playbackErrorStream => _audioHandler.playbackErrorStream;
+
+  @override
   Duration get position => _player.position;
 
   @override
@@ -55,8 +58,18 @@ class JustAudioPlayerFacade implements AudioPlayerFacade {
   bool get isPlaying => _player.playing;
 
   @override
-  Future<void> load(String source, {bool isUri = false}) async {
-    await _audioHandler.load(source, isUri: isUri);
+  Future<void> load(
+    String source, {
+    bool isUri = false,
+    Map<String, String>? headers,
+    bool isLiveStream = false,
+  }) async {
+    await _audioHandler.load(
+      source,
+      isUri: isUri,
+      headers: headers,
+      isLiveStream: isLiveStream,
+    );
   }
 
   @override

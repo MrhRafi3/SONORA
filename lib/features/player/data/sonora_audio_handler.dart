@@ -66,14 +66,37 @@ class SonoraAudioHandler extends BaseAudioHandler
   StreamSubscription<Duration?>? _durationSubscription;
   StreamSubscription<void>? _noisySubscription;
   StreamSubscription<AudioInterruptionEvent>? _interruptionSubscription;
+  final StreamController<Object> _playbackErrorController =
+      StreamController<Object>.broadcast();
+
+  /// Broadcasts asynchronous playback or buffering errors from the audio engine.
+  Stream<Object> get playbackErrorStream => _playbackErrorController.stream;
+
+  @visibleForTesting
+  void emitPlaybackErrorForTesting(Object error) {
+    if (!_playbackErrorController.isClosed) {
+      _playbackErrorController.add(error);
+    }
+    _broadcastState();
+  }
 
   bool _wasInterruptedPlaying = false;
   bool _isHandlingInterruption = false;
   bool _pauseOnBecomingNoisy = true;
   bool _audioSessionInitialized = false;
+  bool _isLiveStream = false;
   int? _queueIndex;
   AudioServiceRepeatMode _repeatMode = AudioServiceRepeatMode.none;
   AudioServiceShuffleMode _shuffleMode = AudioServiceShuffleMode.none;
+
+  /// Whether the currently loaded source is a live stream without seeking.
+  bool get isLiveStream => _isLiveStream;
+
+  @visibleForTesting
+  void setLiveStreamForTesting(bool isLiveStream) {
+    _isLiveStream = isLiveStream;
+    _broadcastState();
+  }
 
   /// External delegation callbacks to harmonize system remote events with
   /// Riverpod PlayerNotifier state.
@@ -94,6 +117,10 @@ class SonoraAudioHandler extends BaseAudioHandler
       _broadcastState,
       onError: (Object e, StackTrace st) {
         debugPrint('SonoraAudioHandler playbackEvent error: $e');
+        if (!_playbackErrorController.isClosed) {
+          _playbackErrorController.add(e);
+        }
+        _broadcastState();
       },
     );
 
@@ -181,6 +208,17 @@ class SonoraAudioHandler extends BaseAudioHandler
       }
     }
 
+    if (artUri == null &&
+        track.artworkUrl != null &&
+        track.artworkUrl!.trim().isNotEmpty) {
+      final parsed = Uri.tryParse(track.artworkUrl!.trim());
+      if (parsed != null &&
+          parsed.scheme == 'https' &&
+          parsed.host.isNotEmpty) {
+        artUri = parsed;
+      }
+    }
+
     return MediaItem(
       id: track.id,
       album: track.album,
@@ -231,13 +269,21 @@ class SonoraAudioHandler extends BaseAudioHandler
   }
 
   /// Loads an audio track from source URI or local file path into the single player.
-  Future<void> load(String source, {bool isUri = false}) async {
+  Future<void> load(
+    String source, {
+    bool isUri = false,
+    Map<String, String>? headers,
+    bool isLiveStream = false,
+  }) async {
+    _isLiveStream = isLiveStream;
     final uri = Uri.tryParse(source);
     final shouldUseUri =
         isUri || (uri != null && uri.hasScheme && uri.scheme != 'file');
 
     if (shouldUseUri) {
-      await _player.setAudioSource(ja.AudioSource.uri(Uri.parse(source)));
+      await _player.setAudioSource(
+        ja.AudioSource.uri(Uri.parse(source), headers: headers),
+      );
     } else {
       final cleanPath = (uri != null && uri.scheme == 'file')
           ? uri.toFilePath()
@@ -270,19 +316,30 @@ class SonoraAudioHandler extends BaseAudioHandler
     playbackState.add(
       PlaybackState(
         controls: controls,
-        systemActions: const {
-          MediaAction.seek,
-          MediaAction.seekForward,
-          MediaAction.seekBackward,
-          MediaAction.play,
-          MediaAction.pause,
-          MediaAction.playPause,
-          MediaAction.stop,
-          MediaAction.skipToNext,
-          MediaAction.skipToPrevious,
-          MediaAction.setRepeatMode,
-          MediaAction.setShuffleMode,
-        },
+        systemActions: _isLiveStream
+            ? const {
+                MediaAction.play,
+                MediaAction.pause,
+                MediaAction.playPause,
+                MediaAction.stop,
+                MediaAction.skipToNext,
+                MediaAction.skipToPrevious,
+                MediaAction.setRepeatMode,
+                MediaAction.setShuffleMode,
+              }
+            : const {
+                MediaAction.seek,
+                MediaAction.seekForward,
+                MediaAction.seekBackward,
+                MediaAction.play,
+                MediaAction.pause,
+                MediaAction.playPause,
+                MediaAction.stop,
+                MediaAction.skipToNext,
+                MediaAction.skipToPrevious,
+                MediaAction.setRepeatMode,
+                MediaAction.setShuffleMode,
+              },
         androidCompactActionIndices: const [0, 1, 2],
         processingState:
             const {
@@ -323,12 +380,14 @@ class SonoraAudioHandler extends BaseAudioHandler
   @override
   Future<void> stop() async {
     _wasInterruptedPlaying = false;
+    _isLiveStream = false;
     await _player.stop();
     await super.stop();
   }
 
   @override
   Future<void> seek(Duration position) async {
+    if (_isLiveStream) return;
     await _player.seek(position);
     _broadcastState();
   }
@@ -435,6 +494,7 @@ class SonoraAudioHandler extends BaseAudioHandler
     await _durationSubscription?.cancel();
     await _noisySubscription?.cancel();
     await _interruptionSubscription?.cancel();
+    await _playbackErrorController.close();
     await _player.dispose();
   }
 }

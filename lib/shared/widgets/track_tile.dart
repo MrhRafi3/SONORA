@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../features/player/domain/ui_track.dart';
@@ -44,6 +44,7 @@ class TrackTile extends StatelessWidget {
                 primaryColor: track.artworkColor,
                 accentColor: track.accentColor,
                 artworkPath: track.artworkPath,
+                artworkUrl: track.artworkUrl,
               ),
               const SizedBox(width: AppSpacing.md),
             ] else if (trackIndex != null) ...[
@@ -95,7 +96,12 @@ class TrackTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   Row(
                     children: [
-                      FormatBadge(label: track.audioFormat),
+                      FormatBadge(
+                        label: track.isRemote
+                            ? _remoteProviderBadge(track.providerId)
+                            : track.audioFormat,
+                        isGold: track.isRemote,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -133,5 +139,13 @@ class TrackTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _remoteProviderBadge(String? providerId) {
+    return switch (providerId) {
+      'audius' => 'AUDIUS',
+      'internet_archive' => 'ARCHIVE',
+      _ => 'ONLINE',
+    };
   }
 }

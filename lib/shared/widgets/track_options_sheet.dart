@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
@@ -41,6 +41,7 @@ Future<void> showTrackOptionsSheet(
                     primaryColor: track.artworkColor,
                     accentColor: track.accentColor,
                     artworkPath: track.artworkPath,
+                    artworkUrl: track.artworkUrl,
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -98,63 +99,67 @@ Future<void> showTrackOptionsSheet(
                 );
               },
             ),
-            ListTile(
-              leading: Icon(
-                track.isFavorite
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                color: track.isFavorite ? AppColors.darkAccent : null,
+            if (!track.isRemote) ...[
+              ListTile(
+                leading: Icon(
+                  track.isFavorite
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: track.isFavorite ? AppColors.darkAccent : null,
+                ),
+                title: Text(
+                  track.isFavorite
+                      ? 'Remove from Favorites'
+                      : 'Add to Favorites',
+                ),
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  final newFav = !track.isFavorite;
+                  ref
+                      .read(playerProvider.notifier)
+                      .syncTrackFavorite(track.id, newFav);
+                  try {
+                    await ref
+                        .read(musicLibraryRepositoryProvider)
+                        .toggleFavorite(track.id, newFav);
+                  } catch (_) {
+                    // Ignore if showcase track is not stored in SQLite
+                  }
+                },
               ),
-              title: Text(
-                track.isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
+              ListTile(
+                leading: const Icon(Icons.playlist_add_rounded),
+                title: const Text('Add to Playlist'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _showPlaylistPicker(context, ref, track);
+                },
               ),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                final newFav = !track.isFavorite;
-                ref
-                    .read(playerProvider.notifier)
-                    .syncTrackFavorite(track.id, newFav);
-                try {
-                  await ref
-                      .read(musicLibraryRepositoryProvider)
-                      .toggleFavorite(track.id, newFav);
-                } catch (_) {
-                  // Ignore if showcase track is not stored in SQLite
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_add_rounded),
-              title: const Text('Add to Playlist'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _showPlaylistPicker(context, ref, track);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.image_search_rounded),
-              title: const Text('Find Album Artwork'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                showDialog<void>(
-                  context: context,
-                  builder: (ctx) => ArtworkSelectorDialog(
-                    artist: track.artist,
-                    album: track.album,
-                    trackTitle: track.title,
-                    onArtworkApplied: (savedPath) {
-                      ref
-                          .read(playerProvider.notifier)
-                          .updateArtworkForAlbum(
-                            artist: track.artist,
-                            album: track.album,
-                            artworkPath: savedPath,
-                          );
-                    },
-                  ),
-                );
-              },
-            ),
+              ListTile(
+                leading: const Icon(Icons.image_search_rounded),
+                title: const Text('Find Album Artwork'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  showDialog<void>(
+                    context: context,
+                    builder: (ctx) => ArtworkSelectorDialog(
+                      artist: track.artist,
+                      album: track.album,
+                      trackTitle: track.title,
+                      onArtworkApplied: (savedPath) {
+                        ref
+                            .read(playerProvider.notifier)
+                            .updateArtworkForAlbum(
+                              artist: track.artist,
+                              album: track.album,
+                              artworkPath: savedPath,
+                            );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ],
             const SizedBox(height: AppSpacing.xs),
           ],
         ),

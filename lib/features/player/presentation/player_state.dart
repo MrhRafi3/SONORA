@@ -1,18 +1,28 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/app_preferences_service.dart';
 import '../../library/presentation/library_providers.dart';
 import '../../metadata/presentation/metadata_providers.dart';
+import '../../streaming/presentation/streaming_providers.dart';
 import '../data/fake_audio_player_facade.dart';
 import '../data/just_audio_player_facade.dart';
 import '../data/sonora_audio_handler.dart';
 import '../domain/audio_player_facade.dart';
+import '../domain/media_source_ref.dart';
+import '../domain/stream_url_resolver.dart';
 import '../domain/ui_track.dart';
 
 enum PlaybackRepeatMode { off, all, one }
+
+/// Registry of just-in-time remote stream URL resolvers keyed by providerId.
+final streamResolverRegistryProvider = Provider<StreamResolverRegistry>((ref) {
+  final audius = ref.watch(audiusProviderAdapterProvider);
+  final archive = ref.watch(internetArchiveProviderAdapterProvider);
+  return StreamResolverRegistry(resolvers: [audius, archive]);
+});
 
 /// Provider exposing the single initialized [SonoraAudioHandler].
 /// In production, this is overridden in [main.dart] from [AudioService.init].
@@ -217,21 +227,30 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   AudioPlayerFacade get _facade => ref.read(audioPlayerFacadeProvider);
   SonoraAudioHandler? get _handler => ref.read(audioHandlerProvider);
+  StreamResolverRegistry get _streamRegistry =>
+      ref.read(streamResolverRegistryProvider);
 
   int _loadRequestId = 0;
+  int _midPlaybackRefreshAttempts = 0;
   String? _loadedTrackId;
   bool _isDisposed = false;
 
-  /// Persists current track, position, and queue to preferences.
+  /// Persists current local track, position, and local-only queue to preferences.
+  ///
+  /// Remote tracks are never persisted as local playback sessions or stream URLs.
   Future<void> saveCurrentSession() async {
     final track = state.track;
-    if (track == null) return;
-    final queueIds = state.queue.map((t) => t.id).toList();
+    if (track == null || track.isRemote) return;
+    final localQueueIds = state.queue
+        .where((t) => !t.isRemote)
+        .map((t) => t.id)
+        .toList();
+    final localIdx = localQueueIds.indexOf(track.id);
     await _prefsService.savePlaybackSession(
       trackId: track.id,
       positionMs: state.position.inMilliseconds,
-      queueIds: queueIds,
-      queueIndex: state.queueIndex,
+      queueIds: localQueueIds,
+      queueIndex: localIdx != -1 ? localIdx : 0,
     );
   }
 
@@ -270,6 +289,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
       if (state.track == null || state.queue.isEmpty) return;
       _onPlaybackCompleted();
     });
+
+    final subErrors = facade.playbackErrorStream.listen(_onAsyncPlaybackError);
 
     // Wire remote system controls from notification/lock screen to PlayerNotifier
     if (handler != null) {
@@ -314,6 +335,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
       subBuffered.cancel();
       subBuffering.cancel();
       subCompleted.cancel();
+      subErrors.cancel();
     });
 
     return const PlayerState(
@@ -347,7 +369,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
     int targetIndex = 0;
     Duration targetPosition = Duration.zero;
 
-    if (saved.trackId != null) {
+    if (saved.trackId != null && !saved.trackId!.startsWith('remote:')) {
       final matching = realTracks.where((t) => t.id == saved.trackId);
       if (matching.isNotEmpty) {
         final candidate = matching.first;
@@ -362,6 +384,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
           if (saved.queueIds.isNotEmpty) {
             final trackMap = {for (final t in realTracks) t.id: t};
             final reconstructed = saved.queueIds
+                .where((id) => !id.startsWith('remote:'))
                 .map((id) => trackMap[id])
                 .whereType<UiTrack>()
                 .toList();
@@ -417,7 +440,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
                   if (targetPosition > Duration.zero) {
                     _facade.seek(targetPosition);
                   }
-                  _loadedTrackId = targetTrack!.id;
+                  _loadedTrackId = targetTrack!.canonicalId;
                 })
                 .catchError((_) {});
           }
@@ -443,17 +466,23 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (queue != null && queue.isNotEmpty) {
       updatedOriginalQueue = List.unmodifiable(queue);
       if (state.isShuffle) {
-        final rest = queue.where((t) => t.id != track.id).toList()..shuffle();
+        final rest =
+            queue.where((t) => t.canonicalId != track.canonicalId).toList()
+              ..shuffle();
         updatedQueue = List.unmodifiable([track, ...rest]);
         newIndex = 0;
       } else {
         updatedQueue = List.unmodifiable(queue);
-        newIndex = updatedQueue.indexWhere((t) => t.id == track.id);
+        newIndex = updatedQueue.indexWhere(
+          (t) => t.canonicalId == track.canonicalId,
+        );
         if (newIndex == -1) newIndex = 0;
       }
     } else {
       final currentQ = state.queue.isNotEmpty ? state.queue : [track];
-      final existingIdx = currentQ.indexWhere((t) => t.id == track.id);
+      final existingIdx = currentQ.indexWhere(
+        (t) => t.canonicalId == track.canonicalId,
+      );
       if (existingIdx != -1) {
         updatedQueue = currentQ;
         updatedOriginalQueue = state.originalQueue.isNotEmpty
@@ -492,15 +521,53 @@ class PlayerNotifier extends Notifier<PlayerState> {
     UiTrack track,
     int requestId, {
     Duration? initialSeek,
+    bool forceRefreshRemote = false,
   }) async {
     try {
       if (requestId != _loadRequestId) return;
+      if (!forceRefreshRemote) {
+        _midPlaybackRefreshAttempts = 0;
+      }
 
       final uri = track.sourceUri;
       final path = track.filePath;
       final isFlutterTest = Platform.environment.containsKey('FLUTTER_TEST');
 
-      if ((uri == null || uri.isEmpty) && (path == null || path.isEmpty)) {
+      if (track.isRemote) {
+        final remoteSource = track.effectiveSourceRef as RemoteMediaSource;
+        if (_streamRegistry.hasResolver(remoteSource.providerId)) {
+          final loaded = await _loadRemoteTrack(
+            track,
+            remoteSource,
+            requestId,
+            forceRefresh: forceRefreshRemote,
+          );
+          if (!loaded) return;
+        } else if ((uri == null || uri.isEmpty) &&
+            (path == null || path.isEmpty)) {
+          if (!isFlutterTest) {
+            state = state.copyWith(
+              isPlaying: false,
+              isLoading: false,
+              playbackError:
+                  'Remote stream URL is not available for "${track.title}".',
+            );
+            return;
+          }
+          await _facade.load(
+            track.canonicalId,
+            isUri: true,
+            isLiveStream: track.isLiveStream,
+          );
+        } else if (uri != null && uri.isNotEmpty) {
+          await _facade.load(
+            uri,
+            isUri: true,
+            isLiveStream: track.isLiveStream,
+          );
+        }
+      } else if ((uri == null || uri.isEmpty) &&
+          (path == null || path.isEmpty)) {
         if (!isFlutterTest) {
           state = state.copyWith(
             isPlaying: false,
@@ -510,7 +577,11 @@ class PlayerNotifier extends Notifier<PlayerState> {
           );
           return;
         }
-        await _facade.load(track.id, isUri: false);
+        await _facade.load(
+          track.canonicalId,
+          isUri: false,
+          isLiveStream: track.isLiveStream,
+        );
       } else if (uri != null && uri.isNotEmpty) {
         if (!isFlutterTest &&
             !uri.startsWith('content://') &&
@@ -519,7 +590,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
             !await File(path).exists()) {
           throw FileSystemException('Audio file not found', path);
         }
-        await _facade.load(uri, isUri: true);
+        await _facade.load(uri, isUri: true, isLiveStream: track.isLiveStream);
       } else {
         if (!isFlutterTest && !await File(path!).exists()) {
           throw FileSystemException('Audio file not found', path);
@@ -528,7 +599,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
       }
 
       if (requestId != _loadRequestId) return;
-      _loadedTrackId = track.id;
+      _loadedTrackId = track.canonicalId;
 
       if (initialSeek != null && initialSeek > Duration.zero) {
         await _facade.seek(initialSeek);
@@ -554,9 +625,106 @@ class PlayerNotifier extends Notifier<PlayerState> {
     }
   }
 
+  Future<bool> _loadRemoteTrack(
+    UiTrack track,
+    RemoteMediaSource remoteSource,
+    int requestId, {
+    bool forceRefresh = false,
+  }) async {
+    var resolved = await _streamRegistry.resolve(
+      remoteSource,
+      forceRefresh: forceRefresh,
+    );
+    if (requestId != _loadRequestId) return false;
+
+    try {
+      await _facade.load(
+        resolved.uri.toString(),
+        isUri: true,
+        headers: resolved.headers,
+        isLiveStream: resolved.isLiveStream || track.isLiveStream,
+      );
+    } catch (loadError) {
+      if (requestId != _loadRequestId) return false;
+      if (forceRefresh || !_isRefreshableLoadError(loadError)) {
+        rethrow;
+      }
+      _streamRegistry.invalidate(remoteSource);
+      resolved = await _streamRegistry.resolve(
+        remoteSource,
+        forceRefresh: true,
+      );
+      if (requestId != _loadRequestId) return false;
+      await _facade.load(
+        resolved.uri.toString(),
+        isUri: true,
+        headers: resolved.headers,
+        isLiveStream: resolved.isLiveStream || track.isLiveStream,
+      );
+    }
+    return requestId == _loadRequestId;
+  }
+
+  void _onAsyncPlaybackError(Object error) {
+    final track = state.track;
+    if (track == null || _isDisposed) return;
+
+    if (track.isRemote &&
+        _isRefreshableLoadError(error) &&
+        _midPlaybackRefreshAttempts == 0) {
+      final remoteSource = track.effectiveSourceRef as RemoteMediaSource;
+      if (_streamRegistry.hasResolver(remoteSource.providerId)) {
+        _midPlaybackRefreshAttempts++;
+        _streamRegistry.invalidate(remoteSource);
+        final resumePosition = track.isLiveStream ? null : state.position;
+        final requestId = ++_loadRequestId;
+        state = state.copyWith(isLoading: true, clearError: true);
+        unawaited(
+          _loadAndPlay(
+            track,
+            requestId,
+            initialSeek: resumePosition,
+            forceRefreshRemote: true,
+          ),
+        );
+        return;
+      }
+    }
+
+    state = state.copyWith(
+      isPlaying: false,
+      isLoading: false,
+      playbackError: _formatPlaybackError(error, track),
+    );
+  }
+
+  bool _isRefreshableLoadError(Object error) {
+    if (error is SocketException || error is TimeoutException) {
+      return false;
+    }
+    if (error is StreamResolutionException) {
+      return error.isExpired;
+    }
+    final msg = error.toString().toLowerCase();
+    return msg.contains('401') ||
+        msg.contains('403') ||
+        msg.contains('410') ||
+        msg.contains('expired') ||
+        msg.contains('failed to load audio source');
+  }
+
   String _formatPlaybackError(Object error, UiTrack track) {
     if (error is FileSystemException) {
       return 'File missing or inaccessible: "${track.title}"';
+    }
+    if (error is SocketException || error is TimeoutException) {
+      return 'No internet connection to play "${track.title}". Local library remains available.';
+    }
+    if (error is StreamResolutionException) {
+      if (error.isNetworkError) {
+        return 'No internet connection to play "${track.title}". Local library remains available.';
+      }
+      return 'Unable to stream "${track.title}": ${error.message}';
     }
     final msg = error.toString();
     if (msg.contains('Failed to load audio source')) {
@@ -568,6 +736,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
   void _resolveMissingArtwork(UiTrack track) {
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     if (_isDisposed) return;
+    if (track.isRemote) return;
     if (track.artworkPath != null && track.artworkPath!.isNotEmpty) return;
     try {
       final repo = ref.read(metadataRepositoryProvider);
@@ -677,7 +846,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final itemToRemove = state.queue[index];
     final updatedQueue = List<UiTrack>.from(state.queue)..removeAt(index);
     final updatedOriginal = List<UiTrack>.from(state.originalQueue)
-      ..remove(itemToRemove);
+      ..removeWhere((t) => t.canonicalId == itemToRemove.canonicalId);
 
     int newIndex = state.queueIndex;
     if (index < state.queueIndex) {
@@ -760,7 +929,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
       state = state.copyWith(isPlaying: false);
       await saveCurrentSession();
     } else {
-      if (_loadedTrackId != state.track!.id) {
+      if (_loadedTrackId != state.track!.canonicalId) {
         final requestId = ++_loadRequestId;
         final resumePosition = state.position;
         state = state.copyWith(isLoading: true, clearError: true);
@@ -788,7 +957,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// Seeks to a proportional ratio (0.0 to 1.0) of track duration.
   Future<void> seek(double ratio) async {
-    if (state.track == null) return;
+    if (state.track == null || state.track!.isLiveStream) return;
     final totalMs = state.effectiveDuration.inMilliseconds;
     final targetMs = (totalMs * ratio.clamp(0.0, 1.0)).toInt();
     final newPosition = Duration(milliseconds: targetMs);
@@ -799,17 +968,21 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// Seeks to a specific [target] duration.
   Future<void> seekTo(Duration target) async {
+    if (state.track == null || state.track!.isLiveStream) return;
     state = state.copyWith(position: target);
     await _facade.seek(target);
     await saveCurrentSession();
   }
 
   /// Toggles the favorite status of the active track and updates the SQLite repository.
+  ///
+  /// Remote tracks are ignored until online favorite persistence is added.
   Future<void> toggleFavorite() async {
-    if (state.track == null) return;
+    if (state.track == null || state.track!.isRemote) return;
+    final targetCanonicalId = state.track!.canonicalId;
     final targetId = state.track!.id;
     final newFavorite = !state.track!.isFavorite;
-    syncTrackFavorite(targetId, newFavorite);
+    syncTrackFavorite(targetCanonicalId, newFavorite);
 
     try {
       final repo = ref.read(musicLibraryRepositoryProvider);
@@ -821,14 +994,23 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// Synchronizes favorite status across current track and active/original queues.
   void syncTrackFavorite(String trackId, bool isFavorite) {
-    final updatedTrack = state.track?.id == trackId
+    final updatedTrack =
+        (state.track?.canonicalId == trackId || state.track?.id == trackId)
         ? state.track!.copyWith(isFavorite: isFavorite)
         : state.track;
     final updatedQueue = state.queue
-        .map((t) => t.id == trackId ? t.copyWith(isFavorite: isFavorite) : t)
+        .map(
+          (t) => (t.canonicalId == trackId || t.id == trackId)
+              ? t.copyWith(isFavorite: isFavorite)
+              : t,
+        )
         .toList(growable: false);
     final updatedOriginal = state.originalQueue
-        .map((t) => t.id == trackId ? t.copyWith(isFavorite: isFavorite) : t)
+        .map(
+          (t) => (t.canonicalId == trackId || t.id == trackId)
+              ? t.copyWith(isFavorite: isFavorite)
+              : t,
+        )
         .toList(growable: false);
 
     state = state.copyWith(
@@ -851,8 +1033,11 @@ class PlayerNotifier extends Notifier<PlayerState> {
         return;
       }
 
-      final rest = baseList.where((t) => t.id != currentTrack?.id).toList()
-        ..shuffle();
+      final rest =
+          baseList
+              .where((t) => t.canonicalId != currentTrack?.canonicalId)
+              .toList()
+            ..shuffle();
       final newQueue = currentTrack != null
           ? List<UiTrack>.unmodifiable([currentTrack, ...rest])
           : List<UiTrack>.unmodifiable(rest);
@@ -872,7 +1057,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
           : state.queue;
       final currentTrack = state.track;
       final restoredIndex = currentTrack != null
-          ? restoredQueue.indexWhere((t) => t.id == currentTrack.id)
+          ? restoredQueue.indexWhere(
+              (t) => t.canonicalId == currentTrack.canonicalId,
+            )
           : 0;
       final safeIdx = restoredIndex != -1 ? restoredIndex : 0;
 
@@ -906,12 +1093,14 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// Advances to the next track in queue or wraps/stops based on repeat mode.
   Future<void> nextTrack({bool autoAdvance = false}) async {
-    final activeQueue = state.queue.isNotEmpty ? state.queue : kShowcaseTracks;
+    final activeQueue = state.queue;
     if (activeQueue.isEmpty) return;
 
     int currentIndex = state.queueIndex;
     if (state.track != null) {
-      final actualIdx = activeQueue.indexWhere((t) => t.id == state.track!.id);
+      final actualIdx = activeQueue.indexWhere(
+        (t) => t.canonicalId == state.track!.canonicalId,
+      );
       if (actualIdx != -1) currentIndex = actualIdx;
     }
 
@@ -931,37 +1120,25 @@ class PlayerNotifier extends Notifier<PlayerState> {
       }
     }
 
-    if (state.queue.isEmpty) {
-      state = state.copyWith(
-        queue: List.unmodifiable(activeQueue),
-        originalQueue: List.unmodifiable(activeQueue),
-      );
-    }
-
     await playQueueIndex(nextIndex);
   }
 
   /// Navigates to the previous track in the active queue without unexpected song restarts.
   Future<void> previousTrack() async {
-    final activeQueue = state.queue.isNotEmpty ? state.queue : kShowcaseTracks;
+    final activeQueue = state.queue;
     if (activeQueue.isEmpty) return;
 
     int currentIndex = state.queueIndex;
     if (state.track != null) {
-      final actualIdx = activeQueue.indexWhere((t) => t.id == state.track!.id);
+      final actualIdx = activeQueue.indexWhere(
+        (t) => t.canonicalId == state.track!.canonicalId,
+      );
       if (actualIdx != -1) currentIndex = actualIdx;
     }
 
     var prevIndex = currentIndex - 1;
     if (prevIndex < 0) {
       prevIndex = activeQueue.length - 1;
-    }
-
-    if (state.queue.isEmpty) {
-      state = state.copyWith(
-        queue: List.unmodifiable(activeQueue),
-        originalQueue: List.unmodifiable(activeQueue),
-      );
     }
 
     await playQueueIndex(prevIndex);

@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_spacing.dart';
 
 /// A premium artwork tile displaying real album art when cached on disk,
@@ -14,6 +14,7 @@ class SonoraArtwork extends StatelessWidget {
     this.showGlow = false,
     this.heroTag,
     this.artworkPath,
+    this.artworkUrl,
     this.isLoading = false,
   });
 
@@ -24,12 +25,47 @@ class SonoraArtwork extends StatelessWidget {
   final bool showGlow;
   final String? heroTag;
   final String? artworkPath;
+  final String? artworkUrl;
   final bool isLoading;
+
+  static Uri? _parseValidHttpsUrl(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final parsed = Uri.tryParse(trimmed);
+    if (parsed == null || parsed.scheme != 'https' || parsed.host.isEmpty) {
+      return null;
+    }
+    return parsed;
+  }
+
+  Widget _buildNetworkArtwork({
+    required Uri httpsUri,
+    required double effectiveSize,
+    required int targetDimension,
+    required BorderRadius effectiveRadius,
+  }) {
+    return ClipRRect(
+      borderRadius: effectiveRadius,
+      child: Image.network(
+        httpsUri.toString(),
+        width: effectiveSize,
+        height: effectiveSize,
+        cacheWidth: targetDimension,
+        cacheHeight: targetDimension,
+        gaplessPlayback: true,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) =>
+            _buildProceduralVinyl(effectiveSize, isLoading: isLoading),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final effectiveRadius = borderRadius ?? AppSpacing.roundedMd;
     final hasRealArtwork = artworkPath != null && artworkPath!.isNotEmpty;
+    final remoteArtworkUri = _parseValidHttpsUrl(artworkUrl);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -41,9 +77,9 @@ class SonoraArtwork extends StatelessWidget {
                         : 160.0))
             : size;
 
+        final targetDimension = (effectiveSize * 2.0).round().clamp(64, 1024);
         Widget content;
         if (hasRealArtwork) {
-          final targetDimension = (effectiveSize * 2.0).round().clamp(64, 1024);
           content = ClipRRect(
             borderRadius: effectiveRadius,
             child: Image.file(
@@ -54,9 +90,22 @@ class SonoraArtwork extends StatelessWidget {
               cacheHeight: targetDimension,
               gaplessPlayback: true,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) =>
-                  _buildProceduralVinyl(effectiveSize, isLoading: isLoading),
+              errorBuilder: (_, _, _) => remoteArtworkUri != null
+                  ? _buildNetworkArtwork(
+                      httpsUri: remoteArtworkUri,
+                      effectiveSize: effectiveSize,
+                      targetDimension: targetDimension,
+                      effectiveRadius: effectiveRadius,
+                    )
+                  : _buildProceduralVinyl(effectiveSize, isLoading: isLoading),
             ),
+          );
+        } else if (remoteArtworkUri != null) {
+          content = _buildNetworkArtwork(
+            httpsUri: remoteArtworkUri,
+            effectiveSize: effectiveSize,
+            targetDimension: targetDimension,
+            effectiveRadius: effectiveRadius,
           );
         } else {
           content = _buildProceduralVinyl(effectiveSize, isLoading: isLoading);

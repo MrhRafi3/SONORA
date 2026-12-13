@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sonora/app/theme/app_colors.dart';
 
 /// Lightweight, GPU-friendly macOS-inspired ambient charcoal backdrop.

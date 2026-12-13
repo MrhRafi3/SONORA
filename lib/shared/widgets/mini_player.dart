@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/theme/app_colors.dart';
@@ -71,6 +71,7 @@ class MiniPlayer extends ConsumerWidget {
                           borderRadius: AppSpacing.roundedSm,
                           heroTag: 'now-playing-art',
                           artworkPath: track.artworkPath,
+                          artworkUrl: track.artworkUrl,
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
@@ -139,13 +140,15 @@ class MiniPlayer extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  // Progress indicator bar along the bottom edge
+                  // Progress / buffering indicator bar along the bottom edge
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
                     child: LinearProgressIndicator(
-                      value: playerState.progress,
+                      value: playerState.isLoading
+                          ? null
+                          : playerState.progress,
                       minHeight: 2.2,
                       backgroundColor: Colors.transparent,
                       valueColor: const AlwaysStoppedAnimation<Color>(

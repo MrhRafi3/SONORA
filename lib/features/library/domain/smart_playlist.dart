@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'entities.dart';
 
 /// Preset smart playlist definitions calculated dynamically from the library.

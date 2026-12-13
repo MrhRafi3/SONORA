@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
@@ -304,6 +304,7 @@ class PlayerScreen extends ConsumerWidget {
                           showGlow: true,
                           heroTag: 'now-playing-art',
                           artworkPath: track.artworkPath,
+                          artworkUrl: track.artworkUrl,
                           isLoading: isFetchingArt,
                         ),
 
@@ -347,13 +348,17 @@ class PlayerScreen extends ConsumerWidget {
                                 color: track.isFavorite
                                     ? AppColors.darkAccent
                                     : theme.colorScheme.onSurface.withValues(
-                                        alpha: 0.5,
+                                        alpha: track.isRemote ? 0.25 : 0.5,
                                       ),
                               ),
-                              tooltip: 'Favorite',
-                              onPressed: () => ref
-                                  .read(playerProvider.notifier)
-                                  .toggleFavorite(),
+                              tooltip: track.isRemote
+                                  ? 'Favorites available for local tracks'
+                                  : 'Favorite',
+                              onPressed: track.isRemote
+                                  ? null
+                                  : () => ref
+                                        .read(playerProvider.notifier)
+                                        .toggleFavorite(),
                             ),
                           ],
                         ),
@@ -367,6 +372,14 @@ class PlayerScreen extends ConsumerWidget {
                         // Progress Scrubber & Labels
                         Column(
                           children: [
+                            if (playerState.isLoading)
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 4),
+                                child: LinearProgressIndicator(
+                                  minHeight: 2,
+                                  color: AppColors.darkAccent,
+                                ),
+                              ),
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: AppSpacing.sm,
@@ -376,8 +389,11 @@ class PlayerScreen extends ConsumerWidget {
                                 progress: playerState.progress,
                                 duration: playerState.duration ?? Duration.zero,
                                 seed: track.id.hashCode,
-                                onSeek: (val) =>
-                                    ref.read(playerProvider.notifier).seek(val),
+                                onSeek: (val) {
+                                  if (!track.isLiveStream) {
+                                    ref.read(playerProvider.notifier).seek(val);
+                                  }
+                                },
                               ),
                             ),
                             SliderTheme(
@@ -389,8 +405,11 @@ class PlayerScreen extends ConsumerWidget {
                               ),
                               child: Slider(
                                 value: playerState.progress,
-                                onChanged: (val) =>
-                                    ref.read(playerProvider.notifier).seek(val),
+                                onChanged: track.isLiveStream
+                                    ? null
+                                    : (val) => ref
+                                          .read(playerProvider.notifier)
+                                          .seek(val),
                               ),
                             ),
                             Padding(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_colors.dart';
 
 /// Interactive play/pause toggle button with smooth micro-animation and haptic scale.

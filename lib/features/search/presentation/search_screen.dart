@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
@@ -11,6 +12,9 @@ import '../../../shared/widgets/track_tile.dart';
 import '../../library/presentation/library_providers.dart';
 import '../../player/domain/ui_track.dart';
 import '../../player/presentation/player_state.dart';
+import '../../streaming/presentation/streaming_providers.dart';
+
+enum SearchSourceFilter { all, local, online }
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -22,15 +26,114 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<String> _recentSearches = [];
+  SearchSourceFilter _sourceFilter = SearchSourceFilter.all;
+  Timer? _debounceTimer;
+  String _debouncedOnlineQuery = '';
+  int _onlinePage = 1;
+  bool _isLoadingOnline = false;
+  bool _hasMoreOnline = false;
+  String? _onlineError;
+  List<UiTrack> _onlineTracks = const [];
+  int _onlineRequestSeq = 0;
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   void _onSearch(String value) {
-    ref.read(searchQueryProvider.notifier).setQuery(value.trim());
+    final trimmed = value.trim();
+    ref.read(searchQueryProvider.notifier).setQuery(trimmed);
+    _scheduleOnlineSearch(trimmed);
+  }
+
+  void _scheduleOnlineSearch(String query, {bool immediate = false}) {
+    _debounceTimer?.cancel();
+    if (query.isEmpty || _sourceFilter == SearchSourceFilter.local) {
+      if (query.isEmpty) {
+        setState(() {
+          _debouncedOnlineQuery = '';
+          _onlineTracks = const [];
+          _onlineError = null;
+          _isLoadingOnline = false;
+          _hasMoreOnline = false;
+          _onlinePage = 1;
+        });
+      }
+      return;
+    }
+
+    if (immediate) {
+      _executeOnlineSearch(query, page: 1);
+      return;
+    }
+
+    _debounceTimer = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      _executeOnlineSearch(query, page: 1);
+    });
+  }
+
+  Future<void> _executeOnlineSearch(String query, {required int page}) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+
+    final seq = ++_onlineRequestSeq;
+    setState(() {
+      _debouncedOnlineQuery = trimmed;
+      _onlinePage = page;
+      _isLoadingOnline = true;
+      _onlineError = null;
+      if (page == 1) {
+        _onlineTracks = const [];
+        _hasMoreOnline = false;
+      }
+    });
+
+    try {
+      final repo = ref.read(unifiedCatalogRepositoryProvider);
+      final result = await repo.searchTracks(trimmed, page: page, limit: 15);
+      if (!mounted || seq != _onlineRequestSeq) return;
+
+      final mapped = result.tracks.map((t) => t.toUiTrack()).toList();
+      final combined = page == 1
+          ? mapped
+          : _mergeUniqueTracks(_onlineTracks, mapped);
+
+      String? errorMessage;
+      if (combined.isEmpty && result.hasErrors) {
+        errorMessage = result.providerErrors.values.first;
+      }
+
+      setState(() {
+        _onlineTracks = combined;
+        _hasMoreOnline = result.hasMore;
+        _isLoadingOnline = false;
+        _onlineError = errorMessage;
+      });
+    } catch (e) {
+      if (!mounted || seq != _onlineRequestSeq) return;
+      setState(() {
+        _isLoadingOnline = false;
+        _onlineError = e.toString();
+      });
+    }
+  }
+
+  List<UiTrack> _mergeUniqueTracks(
+    List<UiTrack> existing,
+    List<UiTrack> incoming,
+  ) {
+    final seen = existing.map((t) => t.canonicalId).toSet();
+    final merged = List<UiTrack>.from(existing);
+    for (final track in incoming) {
+      if (seen.add(track.canonicalId)) {
+        merged.add(track);
+      }
+    }
+    return merged;
   }
 
   void _recordRecentSearch(String raw) {
@@ -47,12 +150,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void _applyRecentSearch(String term) {
     _searchController.text = term;
     _recordRecentSearch(term);
-    ref.read(searchQueryProvider.notifier).setQuery(term.trim());
+    final trimmed = term.trim();
+    ref.read(searchQueryProvider.notifier).setQuery(trimmed);
+    _scheduleOnlineSearch(trimmed, immediate: true);
   }
 
   void _clearSearch() {
+    _debounceTimer?.cancel();
+    _onlineRequestSeq++;
     _searchController.clear();
     ref.read(searchQueryProvider.notifier).clear();
+    setState(() {
+      _debouncedOnlineQuery = '';
+      _onlineTracks = const [];
+      _onlineError = null;
+      _isLoadingOnline = false;
+      _hasMoreOnline = false;
+      _onlinePage = 1;
+    });
+  }
+
+  void _setSourceFilter(SearchSourceFilter filter) {
+    if (_sourceFilter == filter) return;
+    setState(() => _sourceFilter = filter);
+    final query = ref.read(searchQueryProvider).trim();
+    if (query.isNotEmpty &&
+        filter != SearchSourceFilter.local &&
+        _debouncedOnlineQuery != query) {
+      _scheduleOnlineSearch(query, immediate: true);
+    }
   }
 
   @override
@@ -75,17 +201,51 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
               child: SearchBarField(
                 controller: _searchController,
-                hintText: 'Search songs, albums, artists, or audio format...',
+                hintText: 'Search local library or online catalogs...',
                 onChanged: _onSearch,
                 onClear: _clearSearch,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: Row(
+                children: [
+                  for (final filter in SearchSourceFilter.values) ...[
+                    ChoiceChip(
+                      label: Text(switch (filter) {
+                        SearchSourceFilter.all => 'All',
+                        SearchSourceFilter.local => 'Local',
+                        SearchSourceFilter.online => 'Online',
+                      }),
+                      selected: _sourceFilter == filter,
+                      onSelected: (_) => _setSourceFilter(filter),
+                    ),
+                    if (filter != SearchSourceFilter.online)
+                      const SizedBox(width: AppSpacing.xs),
+                  ],
+                ],
               ),
             ),
             Expanded(
               child: activeQuery.isNotEmpty
                   ? _SearchResultsView(
                       query: activeQuery,
+                      sourceFilter: _sourceFilter,
                       isShowcaseActive: isShowcaseActive,
                       playerState: playerState,
+                      onlineTracks: _onlineTracks,
+                      isLoadingOnline: _isLoadingOnline,
+                      hasMoreOnline: _hasMoreOnline,
+                      onlineError: _onlineError,
+                      onLoadMoreOnline: () => _executeOnlineSearch(
+                        activeQuery,
+                        page: _onlinePage + 1,
+                      ),
+                      onRetryOnline: () =>
+                          _executeOnlineSearch(activeQuery, page: 1),
                       onClear: _clearSearch,
                     )
                   : ListView(
@@ -222,14 +382,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 class _SearchResultsView extends ConsumerWidget {
   const _SearchResultsView({
     required this.query,
+    required this.sourceFilter,
     required this.isShowcaseActive,
     required this.playerState,
+    required this.onlineTracks,
+    required this.isLoadingOnline,
+    required this.hasMoreOnline,
+    required this.onlineError,
+    required this.onLoadMoreOnline,
+    required this.onRetryOnline,
     required this.onClear,
   });
 
   final String query;
+  final SearchSourceFilter sourceFilter;
   final bool isShowcaseActive;
   final PlayerState playerState;
+  final List<UiTrack> onlineTracks;
+  final bool isLoadingOnline;
+  final bool hasMoreOnline;
+  final String? onlineError;
+  final VoidCallback onLoadMoreOnline;
+  final VoidCallback onRetryOnline;
   final VoidCallback onClear;
 
   @override
@@ -238,12 +412,16 @@ class _SearchResultsView extends ConsumerWidget {
 
     return searchResultsAsync.when(
       data: (tracks) {
-        List<UiTrack> uiTracks = tracks.map((t) => t.toUiTrack()).toList();
+        List<UiTrack> localTracks = sourceFilter == SearchSourceFilter.online
+            ? const []
+            : tracks.map((t) => t.toUiTrack()).toList();
 
         // If real DB has no matches and showcase is active, filter showcase tracks
-        if (uiTracks.isEmpty && isShowcaseActive) {
+        if (sourceFilter != SearchSourceFilter.online &&
+            localTracks.isEmpty &&
+            isShowcaseActive) {
           final q = query.toLowerCase();
-          uiTracks = kShowcaseTracks.where((t) {
+          localTracks = kShowcaseTracks.where((t) {
             return t.title.toLowerCase().contains(q) ||
                 t.artist.toLowerCase().contains(q) ||
                 t.album.toLowerCase().contains(q) ||
@@ -251,7 +429,17 @@ class _SearchResultsView extends ConsumerWidget {
           }).toList();
         }
 
-        if (uiTracks.isEmpty) {
+        final visibleOnlineTracks = sourceFilter == SearchSourceFilter.local
+            ? const <UiTrack>[]
+            : onlineTracks;
+
+        final showOnlineSection = sourceFilter != SearchSourceFilter.local;
+        final combinedQueue = [...localTracks, ...visibleOnlineTracks];
+
+        if (localTracks.isEmpty &&
+            visibleOnlineTracks.isEmpty &&
+            !isLoadingOnline &&
+            onlineError == null) {
           return EmptyStateView(
             title: 'No Matching Audio',
             message:
@@ -262,23 +450,84 @@ class _SearchResultsView extends ConsumerWidget {
           );
         }
 
-        return ListView.builder(
+        return ListView(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          itemCount: uiTracks.length,
-          itemBuilder: (context, index) {
-            final track = uiTracks[index];
-            final isPlaying =
-                playerState.track?.id == track.id && playerState.isPlaying;
-
-            return TrackTile(
-              track: track,
-              isPlaying: isPlaying,
-              onTap: () => ref
-                  .read(playerProvider.notifier)
-                  .playTrack(track, queue: uiTracks),
-              onMoreOptions: () => showTrackOptionsSheet(context, ref, track),
-            );
-          },
+          children: [
+            if (sourceFilter != SearchSourceFilter.online &&
+                localTracks.isNotEmpty) ...[
+              if (sourceFilter == SearchSourceFilter.all)
+                const SectionHeader(title: 'Local Library'),
+              for (final track in localTracks)
+                TrackTile(
+                  track: track,
+                  isPlaying:
+                      playerState.track?.canonicalId == track.canonicalId &&
+                      playerState.isPlaying,
+                  onTap: () => ref
+                      .read(playerProvider.notifier)
+                      .playTrack(track, queue: combinedQueue),
+                  onMoreOptions: () =>
+                      showTrackOptionsSheet(context, ref, track),
+                ),
+            ],
+            if (showOnlineSection) ...[
+              if (sourceFilter == SearchSourceFilter.all &&
+                  (visibleOnlineTracks.isNotEmpty ||
+                      isLoadingOnline ||
+                      onlineError != null))
+                const SectionHeader(title: 'Online Streaming'),
+              if (onlineError != null && visibleOnlineTracks.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.cloud_off_rounded),
+                      title: const Text('Online search unavailable'),
+                      subtitle: Text(
+                        onlineError!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: TextButton(
+                        onPressed: onRetryOnline,
+                        child: const Text('Retry'),
+                      ),
+                    ),
+                  ),
+                ),
+              for (final track in visibleOnlineTracks)
+                TrackTile(
+                  track: track,
+                  isPlaying:
+                      playerState.track?.canonicalId == track.canonicalId &&
+                      playerState.isPlaying,
+                  onTap: () => ref
+                      .read(playerProvider.notifier)
+                      .playTrack(track, queue: combinedQueue),
+                  onMoreOptions: () =>
+                      showTrackOptionsSheet(context, ref, track),
+                ),
+              if (isLoadingOnline)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpacing.md),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (hasMoreOnline)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: OutlinedButton(
+                    onPressed: onLoadMoreOnline,
+                    child: const Text('Load More Online Results'),
+                  ),
+                ),
+            ],
+          ],
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
