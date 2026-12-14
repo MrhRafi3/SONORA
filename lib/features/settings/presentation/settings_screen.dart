@@ -24,9 +24,11 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            172,
           ),
           children: [
             // Quick Appearance Section
@@ -70,7 +72,7 @@ class SettingsScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Audiophile Accent',
+                      'Accent Palette',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(
                           alpha: 0.7,
@@ -88,8 +90,9 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
                   children: ThemeAccent.values.map((accent) {
                     final isSelected = currentAccent == accent;
                     return GestureDetector(
@@ -141,54 +144,56 @@ class SettingsScreen extends ConsumerWidget {
 
             // Consolidated Category Navigation Cards
             const SectionHeader(
-              title: 'Configuration Categories',
-              subtitle: 'Fine-tune playback, audio hardware & storage',
+              title: 'Account & Preferences',
+              subtitle: 'Profile, streaming quality, lyrics & system settings',
             ),
             _SettingsCategoryCard(
-              title: 'Playback & Audio',
+              title: 'Profile & Listening Stats',
               subtitle:
-                  'Bit-perfect output, gapless playback, crossfade & pause on disconnect',
+                  'Local listener profile, play statistics, liked songs & top artists',
+              icon: Icons.person_outline_rounded,
+              iconColor: currentAccent.accentColor,
+              onTap: () => context.push('/profile'),
+            ),
+            _SettingsCategoryCard(
+              title: 'Playback & Streaming',
+              subtitle:
+                  'Streaming quality, Wi-Fi only, radio autoplay, gapless & lyrics',
               icon: Icons.play_circle_outline_rounded,
               iconColor: currentAccent.accentColor,
               onTap: () => context.push('/settings/playback'),
             ),
             _SettingsCategoryCard(
               title: 'Equalizer & Sound',
-              subtitle:
-                  '10-band ISO standard graphic EQ, C++17 DSP core, presets & live spectrum',
+              subtitle: '10-band graphic EQ, presets & audio shaping',
               icon: Icons.tune_rounded,
               iconColor: currentAccent.accentColor,
-              badgeText: 'Parametric Equalizer',
               onTap: () => context.push('/equalizer'),
             ),
             _SettingsCategoryCard(
               title: 'Appearance & Personalization',
-              subtitle:
-                  'Detailed palette descriptions, contrast tuning & visual theme options',
+              subtitle: 'Theme mode, accent palette & visual preferences',
               icon: Icons.palette_outlined,
               iconColor: currentAccent.accentColor,
               onTap: () => context.push('/settings/appearance'),
             ),
             _SettingsCategoryCard(
-              title: 'Library & Storage',
-              subtitle:
-                  'Indexed collection statistics, platform storage paths & library rescanning',
-              icon: Icons.folder_outlined,
+              title: 'Storage, Cache & Downloads',
+              subtitle: 'Cache management, listening history & offline policy',
+              icon: Icons.storage_outlined,
               iconColor: currentAccent.accentColor,
               onTap: () => context.push('/settings/library'),
             ),
             _SettingsCategoryCard(
               title: 'Notifications & Media Session',
-              subtitle:
-                  'System lock screen controls, album artwork broadcast & notification style',
+              subtitle: 'Lock screen controls & media notification settings',
               icon: Icons.notifications_none_rounded,
               iconColor: currentAccent.accentColor,
               onTap: () => context.push('/settings/notifications'),
             ),
             _SettingsCategoryCard(
-              title: 'Privacy & Permissions',
-              subtitle:
-                  '100% offline commitment, local signal processing & storage access',
+              title: 'Privacy',
+              subtitle: 'Local data storage & online streaming privacy',
               icon: Icons.security_rounded,
               iconColor: currentAccent.accentColor,
               onTap: () => context.push('/settings/privacy'),
@@ -196,10 +201,10 @@ class SettingsScreen extends ConsumerWidget {
             _SettingsCategoryCard(
               title: 'About SONORA',
               subtitle:
-                  'v1.0.0 • Developer: Mrh Rafi • Engine architecture & source repository',
+                  'Version 1.0.1 • Developer: MRH RAFI • Licenses & acknowledgements',
               icon: Icons.info_outline_rounded,
               iconColor: currentAccent.accentColor,
-              badgeText: 'Mrh Rafi',
+              badgeText: 'v1.0.1',
               onTap: () => context.push('/settings/about'),
             ),
             const SizedBox(height: AppSpacing.xl),

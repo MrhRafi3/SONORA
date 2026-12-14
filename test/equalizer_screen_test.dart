@@ -6,6 +6,8 @@ import 'package:sonora/features/equalizer/presentation/equalizer_providers.dart'
 import 'package:sonora/features/equalizer/presentation/equalizer_screen.dart';
 import 'package:sonora/features/equalizer/presentation/widgets/frequency_response_graph.dart';
 import 'package:sonora/features/equalizer/presentation/widgets/spectrum_visualizer.dart';
+import 'package:sonora/features/metadata/domain/models/lyrics_model.dart';
+import 'package:sonora/features/metadata/presentation/metadata_providers.dart';
 import 'package:sonora/features/player/domain/ui_track.dart';
 import 'package:sonora/features/player/presentation/player_state.dart';
 import 'package:sonora/features/player/presentation/widgets/audio_inspector_sheet.dart';
@@ -260,13 +262,23 @@ void main() {
       },
     );
 
-    testWidgets('LyricsSheet renders synchronized lines and master notes tab', (
+    testWidgets('LyricsSheet renders synchronized lines via LiveLyricsView', (
       tester,
     ) async {
       final track = kShowcaseTracks.first;
+      final synced = TrackLyricsData(
+        trackId: track.canonicalId,
+        syncedLyrics: '[00:00.00] Clair de Lune line 1\n[00:12.00] Line 2',
+        updatedAt: DateTime(2026, 1, 1),
+      );
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            trackLyricsProvider(
+              track.canonicalId,
+            ).overrideWith((ref) async => synced),
+          ],
           child: MaterialApp(
             theme: AppTheme.darkTheme,
             home: Scaffold(body: LyricsSheet(track: track)),
@@ -276,19 +288,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Synced Lyrics'), findsOneWidget);
-      expect(find.text('Master Notes'), findsOneWidget);
-      expect(find.textContaining('Clair de Lune'), findsOneWidget);
-
-      // Switch to Master Notes tab
-      await tester.tap(find.text('Master Notes'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Audiophile Master Metadata'), findsOneWidget);
-      expect(
-        find.text('Direct-to-Analogue Dual Ribbon Capture'),
-        findsOneWidget,
-      );
-      expect(find.text('Liner Notes & Provenance'), findsOneWidget);
+      expect(find.textContaining('Clair de Lune'), findsWidgets);
     });
   });
 }

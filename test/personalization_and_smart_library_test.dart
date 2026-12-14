@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,38 +5,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sonora/app/theme/app_theme.dart';
 import 'package:sonora/app/theme/theme_accent.dart';
 import 'package:sonora/core/database/app_database.dart';
+import 'package:sonora/features/collection/data/online_collection_service.dart';
+import 'package:sonora/features/collection/presentation/collection_providers.dart';
 import 'package:sonora/features/home/presentation/home_screen.dart';
+import 'package:sonora/features/player/domain/media_source_ref.dart';
+import 'package:sonora/features/player/domain/ui_track.dart';
 import 'package:sonora/features/library/data/drift_library_repository.dart';
 import 'package:sonora/features/library/domain/entities.dart';
 import 'package:sonora/features/library/domain/smart_playlist.dart';
-import 'package:sonora/features/library/presentation/library_providers.dart';
 import 'package:sonora/features/library/presentation/library_screen.dart';
-import 'package:sonora/features/player/data/fake_audio_player_facade.dart';
-import 'package:sonora/features/player/presentation/player_state.dart';
 import 'package:sonora/features/playlists/presentation/playlist_detail_screen.dart';
 import 'package:sonora/features/settings/presentation/settings_screen.dart';
 
 void main() {
   group('Phase 08: Theme Accents & Personalization', () {
-    test(
-      'ThemeAccentProvider defaults to amberWarmth and switches accents',
-      () {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+    test('ThemeAccentProvider defaults to roseBlush and switches accents', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
-        expect(container.read(themeAccentProvider), ThemeAccent.amberWarmth);
+      expect(container.read(themeAccentProvider), ThemeAccent.roseBlush);
 
-        container
-            .read(themeAccentProvider.notifier)
-            .setAccent(ThemeAccent.emeraldVelvet);
-        expect(container.read(themeAccentProvider), ThemeAccent.emeraldVelvet);
+      container
+          .read(themeAccentProvider.notifier)
+          .setAccent(ThemeAccent.emeraldVelvet);
+      expect(container.read(themeAccentProvider), ThemeAccent.emeraldVelvet);
 
-        container
-            .read(themeAccentProvider.notifier)
-            .setAccent(ThemeAccent.sapphireTube);
-        expect(container.read(themeAccentProvider), ThemeAccent.sapphireTube);
-      },
-    );
+      container
+          .read(themeAccentProvider.notifier)
+          .setAccent(ThemeAccent.sapphireTube);
+      expect(container.read(themeAccentProvider), ThemeAccent.sapphireTube);
+    });
 
     test('AppTheme.buildDarkTheme adapts to custom ThemeAccent', () {
       final darkEmerald = AppTheme.buildDarkTheme(
@@ -292,8 +289,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Audiophile Accent'), findsOneWidget);
-        expect(find.text('Amber Warmth'), findsOneWidget);
+        expect(find.text('Accent Palette'), findsOneWidget);
+        expect(find.text('Rose Blush'), findsOneWidget);
 
         // Verify all 5 accents are rendered
         for (final accent in ThemeAccent.values) {
@@ -310,99 +307,79 @@ void main() {
     );
 
     testWidgets(
-      'LibraryScreen Playlists tab renders Smart Collections and Custom Playlists',
+      'LibraryScreen Playlists tab renders Online Collection controls',
       (tester) async {
-        tester.view.physicalSize = const Size(1200, 1600);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-
-        final db = AppDatabase(NativeDatabase.memory());
-        final fake = FakeAudioPlayerFacade();
-
+        OnlineCollectionService.resetForTesting();
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              audioPlayerFacadeProvider.overrideWithValue(fake),
-            ],
             child: MaterialApp(
               theme: AppTheme.darkTheme,
               home: const LibraryScreen(),
             ),
           ),
         );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
 
-        // Navigate to Playlists tab
         await tester.tap(find.text('Playlists'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
 
-        expect(find.text('Create New Playlist'), findsOneWidget);
-        expect(find.text('Smart Collections'), findsOneWidget);
-        expect(find.text('Favorites'), findsOneWidget);
-        expect(find.text('Hi-Res Studio Masters'), findsOneWidget);
-        expect(find.text('Recently Added'), findsOneWidget);
-        expect(find.text('Lossless Vault'), findsOneWidget);
-        expect(find.text('Custom Playlists'), findsOneWidget);
+        expect(find.text('New Playlist'), findsOneWidget);
+        expect(find.text('Create Playlist'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 100));
-        await db.close();
       },
     );
 
     testWidgets(
-      'PlaylistDetailScreen renders custom playlist with controls and drag handles',
+      'PlaylistDetailScreen renders online playlist with controls and drag handles',
       (tester) async {
+        OnlineCollectionService.resetForTesting();
         tester.view.physicalSize = const Size(1200, 1600);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
-        final db = AppDatabase(NativeDatabase.memory());
-        final repo = DriftLibraryRepository(database: db);
-        final fake = FakeAudioPlayerFacade();
-        final now = DateTime.now();
-
-        await repo.database.batchInsertTracks([
-          TracksCompanion.insert(
-            id: 't1',
-            sourceUri: 'file:///t1.flac',
-            filePath: '/storage/t1.flac',
-            title: 'Track One',
-            artist: 'Artist One',
-            album: 'Album One',
-            durationMs: 180000,
-            fileExtension: 'flac',
-            fileSizeBytes: 20000000,
-            dateAdded: now,
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        const t1 = UiTrack(
+          id: 'remote:youtube_music:t1',
+          title: 'Track One',
+          artist: 'Artist One',
+          album: 'Album One',
+          duration: Duration(minutes: 3),
+          audioFormat: 'OPUS',
+          providerId: 'youtube_music',
+          externalId: 't1',
+          sourceRef: RemoteMediaSource(
+            providerId: 'youtube_music',
+            externalId: 't1',
           ),
-          TracksCompanion.insert(
-            id: 't2',
-            sourceUri: 'file:///t2.flac',
-            filePath: '/storage/t2.flac',
-            title: 'Track Two',
-            artist: 'Artist Two',
-            album: 'Album Two',
-            durationMs: 210000,
-            fileExtension: 'flac',
-            fileSizeBytes: 24000000,
-            dateAdded: now,
+        );
+        const t2 = UiTrack(
+          id: 'remote:youtube_music:t2',
+          title: 'Track Two',
+          artist: 'Artist Two',
+          album: 'Album Two',
+          duration: Duration(minutes: 3, seconds: 30),
+          audioFormat: 'OPUS',
+          providerId: 'youtube_music',
+          externalId: 't2',
+          sourceRef: RemoteMediaSource(
+            providerId: 'youtube_music',
+            externalId: 't2',
           ),
-        ]);
+        );
 
-        final p = await repo.createPlaylist('Acoustic Masterworks');
-        await repo.addTrackToPlaylist(p.id, 't1');
-        await repo.addTrackToPlaylist(p.id, 't2');
+        final p = container
+            .read(onlineCollectionProvider.notifier)
+            .createPlaylist(
+              name: 'Acoustic Masterworks',
+              initialTracks: [t1, t2],
+            );
 
         await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              musicLibraryRepositoryProvider.overrideWithValue(repo),
-              audioPlayerFacadeProvider.overrideWithValue(fake),
-            ],
+          UncontrolledProviderScope(
+            container: container,
             child: MaterialApp(
               theme: AppTheme.darkTheme,
               home: PlaylistDetailScreen(
@@ -413,164 +390,85 @@ void main() {
             ),
           ),
         );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
 
         expect(find.text('Acoustic Masterworks'), findsWidgets);
-        expect(find.text('Play All'), findsOneWidget);
+        expect(find.text('Play all'), findsOneWidget);
         expect(find.text('Shuffle'), findsOneWidget);
         expect(find.text('Track One'), findsOneWidget);
         expect(find.text('Track Two'), findsOneWidget);
         expect(find.byIcon(Icons.drag_handle_rounded), findsNWidgets(2));
 
-        // Clean unmount to drain Drift stream timers
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 100));
-        await db.close();
       },
     );
 
     testWidgets(
-      'LibraryScreen Songs tab displays format filter chips and updates active filter',
+      'LibraryScreen Liked Songs tab displays persisted liked tracks',
       (tester) async {
-        tester.view.physicalSize = const Size(1200, 1600);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
+        OnlineCollectionService.resetForTesting();
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-        final db = AppDatabase(NativeDatabase.memory());
-        final repo = DriftLibraryRepository(database: db);
-        final fake = FakeAudioPlayerFacade();
-
-        // Seed a Hi-Res track and a standard MP3
-        await repo.database.batchInsertTracks([
-          TracksCompanion.insert(
-            id: 's1',
-            sourceUri: 'file:///s1.flac',
-            filePath: '/storage/s1.flac',
-            title: 'Master Symphony',
-            artist: 'Orchestra',
-            album: 'Audiophile Collection',
-            durationMs: 300000,
-            fileExtension: 'flac',
-            fileSizeBytes: 45000000,
-            sampleRateHz: const Value(96000),
-            bitDepth: const Value(24),
-            dateAdded: DateTime.now(),
+        const s1 = UiTrack(
+          id: 'remote:youtube_music:s1',
+          title: 'Master Symphony',
+          artist: 'Orchestra',
+          album: 'Online Collection',
+          duration: Duration(minutes: 5),
+          audioFormat: 'OPUS',
+          providerId: 'youtube_music',
+          externalId: 's1',
+          sourceRef: RemoteMediaSource(
+            providerId: 'youtube_music',
+            externalId: 's1',
           ),
-          TracksCompanion.insert(
-            id: 's2',
-            sourceUri: 'file:///s2.mp3',
-            filePath: '/storage/s2.mp3',
-            title: 'Compressed MP3 Track',
-            artist: 'Band',
-            album: 'Demo Album',
-            durationMs: 180000,
-            fileExtension: 'mp3',
-            fileSizeBytes: 5000000,
-            sampleRateHz: const Value(44100),
-            bitDepth: const Value(16),
-            dateAdded: DateTime.now(),
-          ),
-        ]);
+        );
+        container.read(onlineCollectionProvider.notifier).toggleLike(s1);
 
         await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              musicLibraryRepositoryProvider.overrideWithValue(repo),
-              audioPlayerFacadeProvider.overrideWithValue(fake),
-            ],
+          UncontrolledProviderScope(
+            container: container,
             child: MaterialApp(
               theme: AppTheme.darkTheme,
               home: const LibraryScreen(),
             ),
           ),
         );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
 
-        // Verify format filter chips are rendered
-        expect(find.text('All'), findsOneWidget);
-        expect(find.text('Hi-Res'), findsOneWidget);
-        expect(find.text('Lossless'), findsOneWidget);
-        expect(find.text('Standard'), findsOneWidget);
+        await tester.tap(find.text('Liked Songs'));
+        await tester.pumpAndSettle();
 
-        // Both tracks present under 'All'
         expect(find.text('Master Symphony'), findsOneWidget);
-        expect(find.text('Compressed MP3 Track'), findsOneWidget);
 
-        // Tap 'Hi-Res' chip
-        await tester.tap(find.text('Hi-Res'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-
-        // Only Hi-Res track should remain visible
-        expect(find.text('Master Symphony'), findsOneWidget);
-        expect(find.text('Compressed MP3 Track'), findsNothing);
-
-        // Clean unmount
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 100));
-        await db.close();
       },
     );
 
     testWidgets(
-      'HomeScreen renders dynamic Curated Playlists cards for Favorites and Hi-Res Masters',
+      'HomeScreen renders Quick access cards for Liked Songs and Discover',
       (tester) async {
-        tester.view.physicalSize = const Size(1200, 1600);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-
-        final db = AppDatabase(NativeDatabase.memory());
-        final repo = DriftLibraryRepository(database: db);
-        final fake = FakeAudioPlayerFacade();
-
-        await repo.database.batchInsertTracks([
-          TracksCompanion.insert(
-            id: 'f1',
-            sourceUri: 'file:///f1.flac',
-            filePath: '/storage/f1.flac',
-            title: 'Favorite Masterpiece',
-            artist: 'Acoustic Trio',
-            album: 'Pure Sound',
-            durationMs: 250000,
-            fileExtension: 'flac',
-            fileSizeBytes: 40000000,
-            sampleRateHz: const Value(96000),
-            bitDepth: const Value(24),
-            isFavorite: const Value(true),
-            dateAdded: DateTime.now(),
-          ),
-        ]);
-
+        OnlineCollectionService.resetForTesting();
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              musicLibraryRepositoryProvider.overrideWithValue(repo),
-              audioPlayerFacadeProvider.overrideWithValue(fake),
-            ],
             child: MaterialApp(
               theme: AppTheme.darkTheme,
               home: const HomeScreen(),
             ),
           ),
         );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
 
-        // Verify Curated Playlists cards
-        expect(find.text('Curated Playlists'), findsOneWidget);
-        expect(find.text('Favorites'), findsOneWidget);
-        expect(find.text('Hi-Res Masters'), findsOneWidget);
-        expect(find.text('1 starred tracks'), findsOneWidget);
-        expect(find.text('1 lossless tracks'), findsOneWidget);
+        expect(find.text('Quick access'), findsOneWidget);
+        expect(find.text('Liked Songs'), findsOneWidget);
+        expect(find.text('Discover'), findsOneWidget);
+        expect(find.text('Infinite Radio'), findsOneWidget);
 
-        // Clean unmount
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 100));
-        await db.close();
       },
     );
   });

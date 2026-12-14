@@ -4,37 +4,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sonora/app/app.dart';
 
 void main() {
-  testWidgets('AppShell navigates between destinations and shows mini-player', (
+  testWidgets('AppShell navigates between destinations in online-only mode', (
     tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: SonoraApp()));
     await tester.pumpAndSettle();
 
-    // 1. Initial on Home shows genuine empty state on clean launch
-    expect(find.text('Your Music Library is Quiet'), findsOneWidget);
+    // 1. Initial on Home shows LastWave-inspired online Home
+    expect(find.text('Infinite Radio'), findsOneWidget);
+    expect(find.text('Quick access'), findsOneWidget);
 
     // 2. Tap Library tab
-    await tester.tap(find.text('Library'));
+    await tester.tap(find.byIcon(Icons.library_music_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Music Library'), findsOneWidget);
-    expect(find.text('Songs'), findsOneWidget);
-    expect(find.text('Albums'), findsOneWidget);
+    expect(find.text('Library'), findsWidgets);
+    expect(find.text('Playlists'), findsOneWidget);
+    expect(find.text('Liked Songs'), findsOneWidget);
 
     // 3. Tap Search tab
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.byIcon(Icons.search_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Explore High-Resolution Formats'), findsOneWidget);
+    expect(find.text('Suggested searches'), findsOneWidget);
+    expect(find.text('Browse genres'), findsOneWidget);
 
     // 4. Tap Settings tab
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsOneWidget);
-    expect(find.text('Parametric Equalizer'), findsOneWidget);
+    expect(find.text('Account & Preferences'), findsOneWidget);
 
-    // 5. Clean empty launch has no demo track in MiniPlayer
+    // 5. Clean launch has no demo track in MiniPlayer
     expect(find.text('Clair de Lune (Audiophile Re-Master)'), findsNothing);
 
-    // Clean unmount to drain Drift stream disposal timers
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 100));
   });
@@ -52,7 +53,6 @@ void main() {
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
 
-    // Clean unmount to drain Drift stream disposal timers
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 100));
   });

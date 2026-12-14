@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import '../../app/theme/app_colors.dart';
 
 /// Interactive play/pause toggle button with smooth micro-animation and haptic scale.
 class AnimatedPlayPauseButton extends StatefulWidget {
@@ -62,8 +61,9 @@ class _AnimatedPlayPauseButtonState extends State<AnimatedPlayPauseButton>
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBg = widget.backgroundColor ?? AppColors.darkAccent;
-    final effectiveIconColor = widget.iconColor ?? Colors.black;
+    final colorScheme = Theme.of(context).colorScheme;
+    final effectiveBg = widget.backgroundColor ?? colorScheme.primary;
+    final effectiveIconColor = widget.iconColor ?? colorScheme.onPrimary;
 
     final disableAnimations = MediaQuery.of(context).disableAnimations;
 

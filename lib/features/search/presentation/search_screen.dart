@@ -1,20 +1,22 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/theme/app_colors.dart';
+import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/search_bar_field.dart';
-import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/sonora_artwork.dart';
+import '../../../shared/widgets/sonora_skeleton.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
-import '../../library/presentation/library_providers.dart';
+import '../../collection/domain/collection_models.dart';
+import '../../collection/presentation/collection_providers.dart';
 import '../../player/domain/ui_track.dart';
 import '../../player/presentation/player_state.dart';
 import '../../streaming/presentation/streaming_providers.dart';
 
-enum SearchSourceFilter { all, local, online }
+enum SearchCategoryFilter { all, songs, artists, albums, playlists, genres }
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -25,16 +27,37 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
-  List<String> _recentSearches = [];
-  SearchSourceFilter _sourceFilter = SearchSourceFilter.all;
+  SearchCategoryFilter _category = SearchCategoryFilter.all;
   Timer? _debounceTimer;
-  String _debouncedOnlineQuery = '';
-  int _onlinePage = 1;
-  bool _isLoadingOnline = false;
-  bool _hasMoreOnline = false;
-  String? _onlineError;
-  List<UiTrack> _onlineTracks = const [];
-  int _onlineRequestSeq = 0;
+  String _debouncedQuery = '';
+  int _page = 1;
+  bool _isLoading = false;
+  bool _hasMore = false;
+  String? _error;
+  List<UiTrack> _tracks = const [];
+  int _requestSeq = 0;
+
+  static const List<String> _suggestions = [
+    'Lana Del Rey',
+    'The Weeknd',
+    'Tame Impala',
+    'Daft Punk',
+    'Radiohead',
+    'Arctic Monkeys',
+    'Cigarettes After Sex',
+    'Billie Eilish',
+  ];
+
+  static const List<({String name, Color color})> _genres = [
+    (name: 'Pop', color: Color(0xFF6B4249)),
+    (name: 'Indie', color: Color(0xFF5D6242)),
+    (name: 'Rock', color: Color(0xFF5C423B)),
+    (name: 'Electronic', color: Color(0xFF3E5663)),
+    (name: 'Hip-Hop', color: Color(0xFF4F465C)),
+    (name: 'Lo-Fi', color: Color(0xFF3D524A)),
+    (name: 'Jazz', color: Color(0xFF5E4E39)),
+    (name: 'Ambient', color: Color(0xFF394457)),
+  ];
 
   @override
   void dispose() {
@@ -43,578 +66,595 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
-  void _onSearch(String value) {
+  void _onSearchChanged(String value) {
     final trimmed = value.trim();
-    ref.read(searchQueryProvider.notifier).setQuery(trimmed);
-    _scheduleOnlineSearch(trimmed);
-  }
-
-  void _scheduleOnlineSearch(String query, {bool immediate = false}) {
     _debounceTimer?.cancel();
-    if (query.isEmpty || _sourceFilter == SearchSourceFilter.local) {
-      if (query.isEmpty) {
-        setState(() {
-          _debouncedOnlineQuery = '';
-          _onlineTracks = const [];
-          _onlineError = null;
-          _isLoadingOnline = false;
-          _hasMoreOnline = false;
-          _onlinePage = 1;
-        });
-      }
-      return;
-    }
-
-    if (immediate) {
-      _executeOnlineSearch(query, page: 1);
+    if (trimmed.isEmpty) {
+      setState(() {
+        _debouncedQuery = '';
+        _tracks = const [];
+        _error = null;
+        _isLoading = false;
+        _hasMore = false;
+        _page = 1;
+      });
       return;
     }
 
     _debounceTimer = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
-      _executeOnlineSearch(query, page: 1);
+      _executeSearch(trimmed, page: 1);
     });
   }
 
-  Future<void> _executeOnlineSearch(String query, {required int page}) async {
+  void _onSubmitted(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return;
+    _debounceTimer?.cancel();
+    ref.read(onlineCollectionProvider.notifier).addRecentSearch(trimmed);
+    _executeSearch(trimmed, page: 1);
+  }
+
+  void _selectQuery(String query) {
+    _searchController.text = query;
+    _searchController.selection = TextSelection.fromPosition(
+      TextPosition(offset: query.length),
+    );
+    ref.read(onlineCollectionProvider.notifier).addRecentSearch(query);
+    _executeSearch(query, page: 1);
+  }
+
+  Future<void> _executeSearch(String query, {required int page}) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return;
 
-    final seq = ++_onlineRequestSeq;
+    final seq = ++_requestSeq;
     setState(() {
-      _debouncedOnlineQuery = trimmed;
-      _onlinePage = page;
-      _isLoadingOnline = true;
-      _onlineError = null;
+      _debouncedQuery = trimmed;
+      _page = page;
+      _isLoading = true;
+      _error = null;
       if (page == 1) {
-        _onlineTracks = const [];
-        _hasMoreOnline = false;
+        _tracks = const [];
+        _hasMore = false;
       }
     });
 
     try {
       final repo = ref.read(unifiedCatalogRepositoryProvider);
-      final result = await repo.searchTracks(trimmed, page: page, limit: 15);
-      if (!mounted || seq != _onlineRequestSeq) return;
+      final effectiveQuery = _category == SearchCategoryFilter.genres
+          ? '$trimmed genre music'
+          : trimmed;
+      final result = await repo.searchTracks(
+        effectiveQuery,
+        page: page,
+        limit: 18,
+      );
+      if (!mounted || seq != _requestSeq) return;
 
       final mapped = result.tracks.map((t) => t.toUiTrack()).toList();
-      final combined = page == 1
-          ? mapped
-          : _mergeUniqueTracks(_onlineTracks, mapped);
+      final combined = page == 1 ? mapped : _mergeUnique(_tracks, mapped);
 
-      String? errorMessage;
+      String? err;
       if (combined.isEmpty && result.hasErrors) {
-        errorMessage = result.providerErrors.values.first;
+        err = result.providerErrors.values.first;
       }
 
       setState(() {
-        _onlineTracks = combined;
-        _hasMoreOnline = result.hasMore;
-        _isLoadingOnline = false;
-        _onlineError = errorMessage;
+        _tracks = combined;
+        _hasMore = result.hasMore;
+        _isLoading = false;
+        _error = err;
       });
     } catch (e) {
-      if (!mounted || seq != _onlineRequestSeq) return;
+      if (!mounted || seq != _requestSeq) return;
       setState(() {
-        _isLoadingOnline = false;
-        _onlineError = e.toString();
+        _isLoading = false;
+        _error = 'Unable to search right now. Please try again.';
       });
     }
   }
 
-  List<UiTrack> _mergeUniqueTracks(
-    List<UiTrack> existing,
-    List<UiTrack> incoming,
-  ) {
-    final seen = existing.map((t) => t.canonicalId).toSet();
-    final merged = List<UiTrack>.from(existing);
-    for (final track in incoming) {
-      if (seen.add(track.canonicalId)) {
-        merged.add(track);
-      }
+  List<UiTrack> _mergeUnique(List<UiTrack> current, List<UiTrack> incoming) {
+    final seen = current.map((t) => t.canonicalId).toSet();
+    final merged = List<UiTrack>.from(current);
+    for (final t in incoming) {
+      if (seen.add(t.canonicalId)) merged.add(t);
     }
     return merged;
   }
 
-  void _recordRecentSearch(String raw) {
-    final term = raw.trim();
-    if (term.isEmpty) return;
-    setState(() {
-      _recentSearches = [
-        term,
-        ..._recentSearches.where((e) => e.toLowerCase() != term.toLowerCase()),
-      ].take(8).toList();
-    });
-  }
-
-  void _applyRecentSearch(String term) {
-    _searchController.text = term;
-    _recordRecentSearch(term);
-    final trimmed = term.trim();
-    ref.read(searchQueryProvider.notifier).setQuery(trimmed);
-    _scheduleOnlineSearch(trimmed, immediate: true);
-  }
-
-  void _clearSearch() {
-    _debounceTimer?.cancel();
-    _onlineRequestSeq++;
-    _searchController.clear();
-    ref.read(searchQueryProvider.notifier).clear();
-    setState(() {
-      _debouncedOnlineQuery = '';
-      _onlineTracks = const [];
-      _onlineError = null;
-      _isLoadingOnline = false;
-      _hasMoreOnline = false;
-      _onlinePage = 1;
-    });
-  }
-
-  void _setSourceFilter(SearchSourceFilter filter) {
-    if (_sourceFilter == filter) return;
-    setState(() => _sourceFilter = filter);
-    final query = ref.read(searchQueryProvider).trim();
-    if (query.isNotEmpty &&
-        filter != SearchSourceFilter.local &&
-        _debouncedOnlineQuery != query) {
-      _scheduleOnlineSearch(query, immediate: true);
+  static String? _classifyVersion(String title) {
+    final lower = title.toLowerCase();
+    if (RegExp(r'\b(remix|mix|edit|vip|bootleg)\b').hasMatch(lower)) {
+      return 'Remix';
     }
+    if (RegExp(r'\b(cover|tribute|karaoke)\b').hasMatch(lower)) {
+      return 'Cover';
+    }
+    if (RegExp(r'\b(live|concert|session)\b').hasMatch(lower)) {
+      return 'Live';
+    }
+    if (RegExp(r'\b(acoustic|unplugged)\b').hasMatch(lower)) {
+      return 'Acoustic';
+    }
+    if (RegExp(r'\b(instrumental)\b').hasMatch(lower)) {
+      return 'Instrumental';
+    }
+    return 'Original';
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final playerState = ref.watch(playerProvider);
-    final activeQuery = ref.watch(searchQueryProvider);
-    final isShowcaseActive = ref.watch(libraryEmptyStateProvider);
-    final hasRealMusic =
-        (ref.watch(tracksStreamProvider).asData?.value ?? []).isNotEmpty;
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Search')),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              child: SearchBarField(
-                controller: _searchController,
-                hintText: 'Search local library or online catalogs...',
-                onChanged: _onSearch,
-                onClear: _clearSearch,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              child: Row(
-                children: [
-                  for (final filter in SearchSourceFilter.values) ...[
-                    ChoiceChip(
-                      label: Text(switch (filter) {
-                        SearchSourceFilter.all => 'All',
-                        SearchSourceFilter.local => 'Local',
-                        SearchSourceFilter.online => 'Online',
-                      }),
-                      selected: _sourceFilter == filter,
-                      onSelected: (_) => _setSourceFilter(filter),
-                    ),
-                    if (filter != SearchSourceFilter.online)
-                      const SizedBox(width: AppSpacing.xs),
-                  ],
-                ],
-              ),
-            ),
-            Expanded(
-              child: activeQuery.isNotEmpty
-                  ? _SearchResultsView(
-                      query: activeQuery,
-                      sourceFilter: _sourceFilter,
-                      isShowcaseActive: isShowcaseActive,
-                      playerState: playerState,
-                      onlineTracks: _onlineTracks,
-                      isLoadingOnline: _isLoadingOnline,
-                      hasMoreOnline: _hasMoreOnline,
-                      onlineError: _onlineError,
-                      onLoadMoreOnline: () => _executeOnlineSearch(
-                        activeQuery,
-                        page: _onlinePage + 1,
-                      ),
-                      onRetryOnline: () =>
-                          _executeOnlineSearch(activeQuery, page: 1),
-                      onClear: _clearSearch,
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                      ),
-                      children: [
-                        // Recent Searches
-                        if (_recentSearches.isNotEmpty) ...[
-                          SectionHeader(
-                            title: 'Recent Searches',
-                            actionLabel: 'Clear',
-                            onAction: () =>
-                                setState(() => _recentSearches = []),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                            ),
-                            child: Wrap(
-                              spacing: AppSpacing.sm,
-                              runSpacing: AppSpacing.xs,
-                              children: _recentSearches.map((term) {
-                                return ActionChip(
-                                  avatar: const Icon(
-                                    Icons.history_rounded,
-                                    size: 16,
-                                  ),
-                                  label: Text(term),
-                                  onPressed: () => _applyRecentSearch(term),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                        ],
-
-                        // Audiophile Categories / Formats
-                        SectionHeader(
-                          title: hasRealMusic
-                              ? 'Filter By Audio Format'
-                              : 'Explore High-Resolution Formats',
-                          subtitle: hasRealMusic
-                              ? 'Quick searches across your indexed library'
-                              : 'Quick filters for audiophile indexing',
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: AppSpacing.xs,
-                          ),
-                          child: GridView.count(
-                            crossAxisCount: 2,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            mainAxisSpacing: AppSpacing.sm,
-                            crossAxisSpacing: AppSpacing.sm,
-                            childAspectRatio: 2.4,
-                            children: hasRealMusic
-                                ? [
-                                    _CategoryCard(
-                                      title: 'Lossless FLAC',
-                                      subtitle: 'Uncompressed & high-res',
-                                      icon: Icons.graphic_eq_rounded,
-                                      color: AppColors.darkAccent,
-                                      onTap: () => _applyRecentSearch('FLAC'),
-                                    ),
-                                    _CategoryCard(
-                                      title: 'MP3 Collection',
-                                      subtitle: 'Universal library tracks',
-                                      icon: Icons.audiotrack_rounded,
-                                      color: AppColors.darkAccentGold,
-                                      onTap: () => _applyRecentSearch('MP3'),
-                                    ),
-                                    _CategoryCard(
-                                      title: 'M4A / AAC',
-                                      subtitle: 'Apple & encoded masters',
-                                      icon: Icons.album_rounded,
-                                      color: const Color(0xFF5DADE2),
-                                      onTap: () => _applyRecentSearch('M4A'),
-                                    ),
-                                    _CategoryCard(
-                                      title: 'WAV / PCM',
-                                      subtitle: 'Studio uncompressed audio',
-                                      icon: Icons.music_note_rounded,
-                                      color: const Color(0xFF4EBA6F),
-                                      onTap: () => _applyRecentSearch('WAV'),
-                                    ),
-                                  ]
-                                : [
-                                    _CategoryCard(
-                                      title: 'Lossless FLAC',
-                                      subtitle: '24-bit / 96–192 kHz',
-                                      icon: Icons.graphic_eq_rounded,
-                                      color: AppColors.darkAccent,
-                                      onTap: () => _applyRecentSearch('FLAC'),
-                                    ),
-                                    _CategoryCard(
-                                      title: 'Direct DSD',
-                                      subtitle: 'Super Audio CD masters',
-                                      icon: Icons.album_rounded,
-                                      color: AppColors.darkAccentGold,
-                                      onTap: () => _applyRecentSearch('DSD'),
-                                    ),
-                                    _CategoryCard(
-                                      title: 'Chamber & Classical',
-                                      subtitle: 'Dynamic range recordings',
-                                      icon: Icons.music_note_rounded,
-                                      color: const Color(0xFF5DADE2),
-                                      onTap: () =>
-                                          _applyRecentSearch('Debussy'),
-                                    ),
-                                    _CategoryCard(
-                                      title: 'Acoustic Guitar',
-                                      subtitle: 'Ribbon microphone captures',
-                                      icon: Icons.audiotrack_rounded,
-                                      color: const Color(0xFF4EBA6F),
-                                      onTap: () =>
-                                          _applyRecentSearch('Acoustic'),
-                                    ),
-                                  ],
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SearchResultsView extends ConsumerWidget {
-  const _SearchResultsView({
-    required this.query,
-    required this.sourceFilter,
-    required this.isShowcaseActive,
-    required this.playerState,
-    required this.onlineTracks,
-    required this.isLoadingOnline,
-    required this.hasMoreOnline,
-    required this.onlineError,
-    required this.onLoadMoreOnline,
-    required this.onRetryOnline,
-    required this.onClear,
-  });
-
-  final String query;
-  final SearchSourceFilter sourceFilter;
-  final bool isShowcaseActive;
-  final PlayerState playerState;
-  final List<UiTrack> onlineTracks;
-  final bool isLoadingOnline;
-  final bool hasMoreOnline;
-  final String? onlineError;
-  final VoidCallback onLoadMoreOnline;
-  final VoidCallback onRetryOnline;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final searchResultsAsync = ref.watch(searchResultsProvider);
-
-    return searchResultsAsync.when(
-      data: (tracks) {
-        List<UiTrack> localTracks = sourceFilter == SearchSourceFilter.online
-            ? const []
-            : tracks.map((t) => t.toUiTrack()).toList();
-
-        // If real DB has no matches and showcase is active, filter showcase tracks
-        if (sourceFilter != SearchSourceFilter.online &&
-            localTracks.isEmpty &&
-            isShowcaseActive) {
-          final q = query.toLowerCase();
-          localTracks = kShowcaseTracks.where((t) {
-            return t.title.toLowerCase().contains(q) ||
-                t.artist.toLowerCase().contains(q) ||
-                t.album.toLowerCase().contains(q) ||
-                t.audioFormat.toLowerCase().contains(q);
-          }).toList();
-        }
-
-        final visibleOnlineTracks = sourceFilter == SearchSourceFilter.local
-            ? const <UiTrack>[]
-            : onlineTracks;
-
-        final showOnlineSection = sourceFilter != SearchSourceFilter.local;
-        final combinedQueue = [...localTracks, ...visibleOnlineTracks];
-
-        if (localTracks.isEmpty &&
-            visibleOnlineTracks.isEmpty &&
-            !isLoadingOnline &&
-            onlineError == null) {
-          return EmptyStateView(
-            title: 'No Matching Audio',
-            message:
-                'We could not find any tracks matching "$query". Try searching for artist, genre, or format.',
-            icon: Icons.search_off_rounded,
-            actionLabel: 'Clear Search',
-            onAction: onClear,
-          );
-        }
-
-        return ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          children: [
-            if (sourceFilter != SearchSourceFilter.online &&
-                localTracks.isNotEmpty) ...[
-              if (sourceFilter == SearchSourceFilter.all)
-                const SectionHeader(title: 'Local Library'),
-              for (final track in localTracks)
-                TrackTile(
-                  track: track,
-                  isPlaying:
-                      playerState.track?.canonicalId == track.canonicalId &&
-                      playerState.isPlaying,
-                  onTap: () => ref
-                      .read(playerProvider.notifier)
-                      .playTrack(track, queue: combinedQueue),
-                  onMoreOptions: () =>
-                      showTrackOptionsSheet(context, ref, track),
-                ),
-            ],
-            if (showOnlineSection) ...[
-              if (sourceFilter == SearchSourceFilter.all &&
-                  (visibleOnlineTracks.isNotEmpty ||
-                      isLoadingOnline ||
-                      onlineError != null))
-                const SectionHeader(title: 'Online Streaming'),
-              if (onlineError != null && visibleOnlineTracks.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.cloud_off_rounded),
-                      title: const Text('Online search unavailable'),
-                      subtitle: Text(
-                        onlineError!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: TextButton(
-                        onPressed: onRetryOnline,
-                        child: const Text('Retry'),
-                      ),
-                    ),
-                  ),
-                ),
-              for (final track in visibleOnlineTracks)
-                TrackTile(
-                  track: track,
-                  isPlaying:
-                      playerState.track?.canonicalId == track.canonicalId &&
-                      playerState.isPlaying,
-                  onTap: () => ref
-                      .read(playerProvider.notifier)
-                      .playTrack(track, queue: combinedQueue),
-                  onMoreOptions: () =>
-                      showTrackOptionsSheet(context, ref, track),
-                ),
-              if (isLoadingOnline)
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.md),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (hasMoreOnline)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: OutlinedButton(
-                    onPressed: onLoadMoreOnline,
-                    child: const Text('Load More Online Results'),
-                  ),
-                ),
-            ],
-          ],
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text('Search error: $err')),
-    );
-  }
-}
-
-class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final sonora = context.sonoraTheme;
+    final collection = ref.watch(onlineCollectionProvider);
+    final currentTrackId = ref.watch(
+      playerProvider.select((s) => s.track?.canonicalId),
+    );
+    final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppSpacing.roundedMd,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          decoration: BoxDecoration(
-            color: sonora.surfaceElevated,
-            borderRadius: AppSpacing.roundedMd,
-            border: Border.all(color: color.withValues(alpha: 0.25), width: 1),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color.withValues(alpha: 0.15),
-                ),
-                child: Icon(icon, color: color, size: 16),
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.sm,
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+              child: Text(
+                'Search',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: SearchBarField(
+                controller: _searchController,
+                hintText: 'Songs, artists, albums, genres...',
+                onChanged: _onSearchChanged,
+                onSubmitted: _onSubmitted,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 36,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                children: [
+                  for (final cat in SearchCategoryFilter.values) ...[
+                    ChoiceChip(
+                      label: Text(_categoryLabel(cat)),
+                      selected: _category == cat,
+                      showCheckmark: false,
+                      selectedColor: theme.colorScheme.primary.withValues(
+                        alpha: 0.22,
                       ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 10,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.5,
+                      backgroundColor: sonora.surfaceElevated,
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight: _category == cat
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: _category == cat
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurface.withValues(
+                                alpha: 0.8,
+                              ),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppSpacing.roundedFull,
+                        side: BorderSide(
+                          color: _category == cat
+                              ? theme.colorScheme.primary.withValues(alpha: 0.5)
+                              : theme.colorScheme.outline.withValues(
+                                  alpha: 0.35,
+                                ),
                         ),
                       ),
+                      onSelected: (_) {
+                        setState(() => _category = cat);
+                        if (_debouncedQuery.isNotEmpty) {
+                          _executeSearch(_debouncedQuery, page: 1);
+                        }
+                      },
                     ),
+                    const SizedBox(width: 8),
                   ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: _debouncedQuery.isEmpty
+                  ? _buildDiscoveryView(context, collection.recentSearches)
+                  : _buildResultsView(
+                      context,
+                      currentTrackId: currentTrackId,
+                      isPlaying: isPlaying,
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _categoryLabel(SearchCategoryFilter cat) {
+    return switch (cat) {
+      SearchCategoryFilter.all => 'All',
+      SearchCategoryFilter.songs => 'Songs',
+      SearchCategoryFilter.artists => 'Artists',
+      SearchCategoryFilter.albums => 'Albums',
+      SearchCategoryFilter.playlists => 'Playlists',
+      SearchCategoryFilter.genres => 'Genres',
+    };
+  }
+
+  Widget _buildDiscoveryView(
+    BuildContext context,
+    List<String> recentSearches,
+  ) {
+    final theme = Theme.of(context);
+    final sonora = context.sonoraTheme;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        172,
+      ),
+      children: [
+        if (recentSearches.isNotEmpty) ...[
+          Row(
+            children: [
+              Text(
+                'Recent searches',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => ref
+                    .read(onlineCollectionProvider.notifier)
+                    .clearRecentSearches(),
+                child: const Text('Clear'),
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: recentSearches
+                .map(
+                  (q) => InputChip(
+                    label: Text(q),
+                    onPressed: () => _selectQuery(q),
+                    onDeleted: () => ref
+                        .read(onlineCollectionProvider.notifier)
+                        .removeRecentSearch(q),
+                    backgroundColor: sonora.surfaceElevated,
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        Text(
+          'Suggested searches',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _suggestions
+              .map(
+                (s) => ActionChip(
+                  avatar: Icon(
+                    Icons.trending_up_rounded,
+                    size: 16,
+                    color: theme.colorScheme.primary,
+                  ),
+                  label: Text(s),
+                  backgroundColor: sonora.surfaceElevated,
+                  onPressed: () => _selectQuery(s),
+                ),
+              )
+              .toList(),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          'Browse genres',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 2.35,
+          ),
+          itemCount: _genres.length,
+          itemBuilder: (context, index) {
+            final genre = _genres[index];
+            return InkWell(
+              onTap: () =>
+                  context.push('/category/${Uri.encodeComponent(genre.name)}'),
+              borderRadius: AppSpacing.roundedLg,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  borderRadius: AppSpacing.roundedLg,
+                  gradient: LinearGradient(
+                    colors: [genre.color, genre.color.withValues(alpha: 0.72)],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  genre.name,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildResultsView(
+    BuildContext context, {
+    required String? currentTrackId,
+    required bool isPlaying,
+  }) {
+    if (_isLoading && _tracks.isEmpty) {
+      return const TrackListSkeleton(itemCount: 6);
+    }
+
+    if (_error != null && _tracks.isEmpty) {
+      return EmptyStateView(
+        icon: Icons.wifi_off_rounded,
+        title: 'Search unavailable',
+        message: _error!,
+        actionLabel: 'Retry',
+        onAction: () => _executeSearch(_debouncedQuery, page: 1),
+      );
+    }
+
+    if (_tracks.isEmpty) {
+      return EmptyStateView(
+        icon: Icons.search_off_rounded,
+        title: 'No results found',
+        message: 'Try a different song title, artist, or album.',
+      );
+    }
+
+    if (_category == SearchCategoryFilter.artists) {
+      return _buildArtistsList(context);
+    }
+    if (_category == SearchCategoryFilter.albums) {
+      return _buildAlbumsList(context);
+    }
+    if (_category == SearchCategoryFilter.playlists) {
+      return _buildMixPlaylistsList(context);
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 172),
+      itemCount: _tracks.length + (_hasMore ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == _tracks.length) {
+          if (!_isLoading) {
+            Future.microtask(
+              () => _executeSearch(_debouncedQuery, page: _page + 1),
+            );
+          }
+          return const Padding(
+            padding: EdgeInsets.all(AppSpacing.md),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          );
+        }
+
+        final track = _tracks[index];
+        final isCurrent = currentTrackId == track.canonicalId;
+        final version = _classifyVersion(track.title);
+        final subtitle = version == null
+            ? track.artist
+            : '${track.artist} • $version';
+
+        return TrackTile(
+          track: track.copyWith(artist: subtitle),
+          isPlaying: isCurrent && isPlaying,
+          onTap: () {
+            ref
+                .read(onlineCollectionProvider.notifier)
+                .addRecentSearch(_debouncedQuery);
+            ref.read(playerProvider.notifier).playTrack(track, queue: _tracks);
+          },
+          onMoreOptions: () =>
+              showTrackOptionsSheet(context, ref, track, queue: _tracks),
+        );
+      },
+    );
+  }
+
+  Widget _buildArtistsList(BuildContext context) {
+    final theme = Theme.of(context);
+    final collection = ref.watch(onlineCollectionProvider);
+    final grouped = <String, List<UiTrack>>{};
+    for (final t in _tracks) {
+      final name = t.artist.split(RegExp(r'[,&•]')).first.trim();
+      if (name.isEmpty) continue;
+      grouped.putIfAbsent(name, () => []).add(t);
+    }
+    final artists = grouped.entries.toList();
+
+    return ListView.builder(
+      itemCount: artists.length,
+      itemBuilder: (context, index) {
+        final entry = artists[index];
+        final followed = collection.isArtistFollowed(entry.key);
+        return ListTile(
+          leading: SonoraArtwork(
+            size: 48,
+            borderRadius: AppSpacing.roundedFull,
+            artworkUrl: entry.value.first.artworkUrl,
+          ),
+          title: Text(
+            entry.key,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text('${entry.value.length} matching tracks'),
+          trailing: TextButton(
+            onPressed: () {
+              ref
+                  .read(onlineCollectionProvider.notifier)
+                  .toggleFollowArtist(
+                    FollowedArtist(
+                      id: 'art_${entry.key.toLowerCase().hashCode}',
+                      name: entry.key,
+                      artworkUrl: entry.value.first.artworkUrl,
+                      followedAt: DateTime.now(),
+                    ),
+                  );
+            },
+            child: Text(followed ? 'Following' : 'Follow'),
+          ),
+          onTap: () => ref
+              .read(playerProvider.notifier)
+              .playTrack(entry.value.first, queue: entry.value),
+        );
+      },
+    );
+  }
+
+  Widget _buildAlbumsList(BuildContext context) {
+    final theme = Theme.of(context);
+    final collection = ref.watch(onlineCollectionProvider);
+    final grouped = <String, List<UiTrack>>{};
+    for (final t in _tracks) {
+      final albumTitle = t.album.isNotEmpty && t.album != 'Single'
+          ? t.album
+          : t.title;
+      final key = '${t.artist.toLowerCase()}::${albumTitle.toLowerCase()}';
+      grouped.putIfAbsent(key, () => []).add(t);
+    }
+    final albums = grouped.entries.toList();
+
+    return ListView.builder(
+      itemCount: albums.length,
+      itemBuilder: (context, index) {
+        final entry = albums[index];
+        final first = entry.value.first;
+        final title = first.album.isNotEmpty && first.album != 'Single'
+            ? first.album
+            : first.title;
+        final albumId = 'alb_${entry.key.hashCode}';
+        final saved = collection.isAlbumSaved(albumId);
+        return ListTile(
+          leading: SonoraArtwork(
+            size: 50,
+            borderRadius: AppSpacing.roundedSm,
+            artworkUrl: first.artworkUrl,
+          ),
+          title: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text(
+            '${first.artist} • ${entry.value.length} tracks',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: IconButton(
+            icon: Icon(
+              saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              color: saved ? theme.colorScheme.primary : null,
+            ),
+            onPressed: () {
+              ref
+                  .read(onlineCollectionProvider.notifier)
+                  .toggleSaveAlbum(
+                    SavedAlbum(
+                      id: albumId,
+                      title: title,
+                      artist: first.artist,
+                      artworkUrl: first.artworkUrl,
+                      tracks: entry.value,
+                      savedAt: DateTime.now(),
+                    ),
+                  );
+            },
+          ),
+          onTap: () => ref
+              .read(playerProvider.notifier)
+              .playTrack(entry.value.first, queue: entry.value),
+        );
+      },
+    );
+  }
+
+  Widget _buildMixPlaylistsList(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: AppSpacing.insetsMd,
+      children: [
+        ListTile(
+          shape: RoundedRectangleBorder(borderRadius: AppSpacing.roundedLg),
+          tileColor: context.sonoraTheme.surfaceElevated,
+          leading: SonoraArtwork(
+            size: 52,
+            borderRadius: AppSpacing.roundedMd,
+            artworkUrl: _tracks.first.artworkUrl,
+          ),
+          title: Text(
+            '$_debouncedQuery Mix',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text('${_tracks.length} online tracks • Instant playlist'),
+          trailing: Icon(
+            Icons.play_circle_fill_rounded,
+            size: 36,
+            color: theme.colorScheme.primary,
+          ),
+          onTap: () => ref
+              .read(playerProvider.notifier)
+              .playTrack(_tracks.first, queue: _tracks),
+        ),
+      ],
     );
   }
 }

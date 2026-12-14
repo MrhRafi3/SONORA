@@ -23,10 +23,14 @@ class InternetArchiveProviderAdapter
   final String baseUrl;
   final DateTime Function() _clock;
 
-  static const Duration _timeout = Duration(seconds: 8);
-  static const Map<String, String> _headers = {
+  static const Duration _timeout = Duration(seconds: 12);
+  static const Map<String, String> _apiHeaders = {
     'User-Agent': 'SONORA-Audiophile-Player/1.0.0',
     'Accept': 'application/json',
+  };
+  static const Map<String, String> _streamHeaders = {
+    'User-Agent': 'SONORA-Audiophile-Player/1.0.0',
+    'Accept': 'audio/*, */*;q=0.8',
   };
 
   static const Set<String> _allowedCollections = {
@@ -132,24 +136,32 @@ class InternetArchiveProviderAdapter
     if (id.isEmpty) {
       throw const StreamResolutionException(
         'Internet Archive identifier is empty.',
+        providerId: 'internet_archive',
+        stage: 'stream_resolve',
       );
     }
 
     final uri = Uri.parse('$baseUrl/metadata/${Uri.encodeComponent(id)}');
     try {
       final response = await _client
-          .get(uri, headers: _headers)
+          .get(uri, headers: _apiHeaders)
           .timeout(_timeout);
       if (response.statusCode == 429) {
         throw const StreamResolutionException(
           'Internet Archive rate limit reached.',
           isNetworkError: true,
+          providerId: 'internet_archive',
+          statusCode: 429,
+          stage: 'metadata_fetch',
         );
       }
       if (response.statusCode != 200) {
         throw StreamResolutionException(
           'Internet Archive metadata returned HTTP ${response.statusCode}.',
           isExpired: response.statusCode == 404 || response.statusCode == 410,
+          providerId: 'internet_archive',
+          statusCode: response.statusCode,
+          stage: 'metadata_fetch',
         );
       }
 
@@ -157,6 +169,8 @@ class InternetArchiveProviderAdapter
       if (decoded is! Map<String, dynamic>) {
         throw const StreamResolutionException(
           'Invalid Internet Archive metadata payload.',
+          providerId: 'internet_archive',
+          stage: 'metadata_parse',
         );
       }
 
@@ -164,6 +178,8 @@ class InternetArchiveProviderAdapter
       if (metadata is Map<String, dynamic> && !_isPermittedDoc(metadata)) {
         throw const StreamResolutionException(
           'Item does not meet open-license or Public Domain filter.',
+          providerId: 'internet_archive',
+          stage: 'license_filter',
         );
       }
 
@@ -171,17 +187,21 @@ class InternetArchiveProviderAdapter
       if (files is! List) {
         throw const StreamResolutionException(
           'No audio files found for this Internet Archive item.',
+          providerId: 'internet_archive',
+          stage: 'file_select',
         );
       }
 
       final bestFile = _selectBestAudioFile(files);
       if (bestFile == null) {
         throw const StreamResolutionException(
-          'No playable MP3, OGG, or FLAC stream available.',
+          'No playable MP3, M4A, OGG, or FLAC stream available.',
+          providerId: 'internet_archive',
+          stage: 'file_select',
         );
       }
 
-      final encodedFile = bestFile
+      final encodedFile = bestFile.name
           .split('/')
           .map(Uri.encodeComponent)
           .join('/');
@@ -190,25 +210,33 @@ class InternetArchiveProviderAdapter
         uri: Uri.parse(
           '$baseUrl/download/${Uri.encodeComponent(id)}/$encodedFile',
         ),
-        headers: _headers,
+        headers: _streamHeaders,
         expiresAt: _clock().add(const Duration(hours: 1)),
+        contentType: bestFile.contentType,
+        providerId: providerId,
       );
     } on SocketException catch (e) {
       throw StreamResolutionException(
         'No internet connection.',
         cause: e,
         isNetworkError: true,
+        providerId: providerId,
+        stage: 'metadata_fetch',
       );
     } on TimeoutException catch (e) {
       throw StreamResolutionException(
         'Internet Archive request timed out.',
         cause: e,
         isNetworkError: true,
+        providerId: providerId,
+        stage: 'metadata_fetch',
       );
     } on FormatException catch (e) {
       throw StreamResolutionException(
         'Malformed metadata from Internet Archive.',
         cause: e,
+        providerId: providerId,
+        stage: 'metadata_parse',
       );
     }
   }
@@ -216,7 +244,7 @@ class InternetArchiveProviderAdapter
   Future<List<dynamic>> _fetchSearchDocs(Uri uri) async {
     try {
       final response = await _client
-          .get(uri, headers: _headers)
+          .get(uri, headers: _apiHeaders)
           .timeout(_timeout);
       if (response.statusCode == 429) {
         throw const CatalogProviderException(
@@ -266,10 +294,17 @@ class InternetArchiveProviderAdapter
   }
 
   static bool _isPermittedDoc(Map<String, dynamic> doc) {
-    final licenseUrl = _firstString(doc['licenseurl'])?.toLowerCase() ?? '';
-    if (licenseUrl.contains('creativecommons.org') ||
-        licenseUrl.contains('publicdomain')) {
-      return true;
+    final licenseRaw = _firstString(doc['licenseurl'])?.trim() ?? '';
+    if (licenseRaw.isNotEmpty) {
+      final parsed = Uri.tryParse(licenseRaw);
+      final host = parsed?.host.toLowerCase() ?? '';
+      final path = parsed?.path.toLowerCase() ?? '';
+      if (parsed != null &&
+          (parsed.scheme == 'https' || parsed.scheme == 'http') &&
+          (host.endsWith('creativecommons.org') ||
+              path.contains('publicdomain'))) {
+        return true;
+      }
     }
 
     final rawCol = doc['collection'];
@@ -284,25 +319,45 @@ class InternetArchiveProviderAdapter
     return collections.any(_allowedCollections.contains);
   }
 
-  static String? _selectBestAudioFile(List<dynamic> files) {
+  static ({String name, String contentType})? _selectBestAudioFile(
+    List<dynamic> files,
+  ) {
     String? mp3;
+    String? m4a;
     String? ogg;
     String? flac;
 
     for (final raw in files) {
       if (raw is! Map) continue;
+      final isPrivate = raw['private'];
+      if (isPrivate == true || isPrivate?.toString().toLowerCase() == 'true') {
+        continue;
+      }
+      final rawSize = raw['size'];
+      if (rawSize != null) {
+        final parsedSize = int.tryParse(rawSize.toString());
+        if (parsedSize != null && parsedSize <= 0) {
+          continue;
+        }
+      }
       final name = raw['name']?.toString() ?? '';
       if (name.isEmpty) continue;
       final lower = name.toLowerCase();
       if (lower.endsWith('.mp3')) {
         mp3 ??= name;
+      } else if (lower.endsWith('.m4a') || lower.endsWith('.aac')) {
+        m4a ??= name;
       } else if (lower.endsWith('.ogg')) {
         ogg ??= name;
       } else if (lower.endsWith('.flac')) {
         flac ??= name;
       }
     }
-    return mp3 ?? ogg ?? flac;
+    if (mp3 != null) return (name: mp3, contentType: 'audio/mpeg');
+    if (m4a != null) return (name: m4a, contentType: 'audio/mp4');
+    if (ogg != null) return (name: ogg, contentType: 'audio/ogg');
+    if (flac != null) return (name: flac, contentType: 'audio/flac');
+    return null;
   }
 
   static String _formatLicenseLabel(String? licenseUrl) {

@@ -387,23 +387,28 @@ void main() {
         );
       });
 
-      testWidgets('Home screen renders genuine empty state on fresh launch', (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          const ProviderScope(child: MaterialApp(home: HomeScreen())),
-        );
-        await tester.pumpAndSettle();
+      testWidgets(
+        'Home screen renders online-only LastWave UI on fresh launch',
+        (tester) async {
+          await tester.pumpWidget(
+            const ProviderScope(child: MaterialApp(home: HomeScreen())),
+          );
+          await tester.pumpAndSettle();
 
-        // Renders genuine empty state
-        expect(find.text('Your Music Library is Quiet'), findsOneWidget);
-        // No demo song in UI
-        expect(find.text('Clair de Lune (Audiophile Re-Master)'), findsNothing);
+          // Renders online-only Home UI without local scan prompts
+          expect(find.text('Infinite Radio'), findsOneWidget);
+          expect(find.text('Quick access'), findsOneWidget);
+          // No demo song in UI
+          expect(
+            find.text('Clair de Lune (Audiophile Re-Master)'),
+            findsNothing,
+          );
 
-        // Clean unmount to drain Drift stream disposal timers
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 100));
-      });
+          // Clean unmount to drain Drift stream disposal timers
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 100));
+        },
+      );
     },
   );
 }

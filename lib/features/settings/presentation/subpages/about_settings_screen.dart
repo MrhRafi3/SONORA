@@ -1,20 +1,21 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../shared/widgets/format_badge.dart';
-import '../../../../shared/widgets/section_header.dart';
 import '../../../../shared/widgets/settings_tile.dart';
 
-/// Subpage providing application information, engine architecture, open source links,
-/// and elegant developer credit for Mrh Rafi.
+/// Minimal, professional About SONORA 1.0.1 screen.
 class AboutSettingsScreen extends StatelessWidget {
   const AboutSettingsScreen({super.key});
+
+  static const String _repoUrl = 'https://github.com/MrhRafi3/SONORA';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final sonora = context.sonoraTheme;
+    final primary = theme.colorScheme.primary;
 
     return Scaffold(
       appBar: AppBar(title: const Text('About SONORA')),
@@ -22,7 +23,7 @@ class AboutSettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           children: [
-            // App Header Hero Banner
+            // 1. SONORA app identity card
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
               child: Container(
@@ -32,36 +33,29 @@ class AboutSettingsScreen extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: sonora.surfaceElevated,
-                  borderRadius: AppSpacing.roundedLg,
+                  borderRadius: AppSpacing.roundedXl,
                   border: Border.all(
-                    color: AppColors.darkAccent.withValues(alpha: 0.35),
+                    color: primary.withValues(alpha: 0.32),
                     width: 1.2,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.darkAccent.withValues(alpha: 0.1),
-                      blurRadius: 20,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
                 ),
                 child: Column(
                   children: [
                     Container(
-                      width: 58,
-                      height: 58,
+                      width: 60,
+                      height: 60,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.darkAccent.withValues(alpha: 0.15),
+                        color: primary.withValues(alpha: 0.16),
                         border: Border.all(
-                          color: AppColors.darkAccent.withValues(alpha: 0.5),
+                          color: primary.withValues(alpha: 0.5),
                           width: 1.5,
                         ),
                       ),
-                      child: const Icon(
-                        Icons.album_rounded,
-                        color: AppColors.darkAccent,
-                        size: 32,
+                      child: Icon(
+                        Icons.graphic_eq_rounded,
+                        color: primary,
+                        size: 30,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -70,31 +64,27 @@ class AboutSettingsScreen extends StatelessWidget {
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         letterSpacing: 2.5,
-                        color: AppColors.darkAccent,
+                        color: primary,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      'Premium High-Resolution Offline Audio Player',
+                      'A modern online music streaming application.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.7,
+                          alpha: 0.78,
                         ),
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    const FormatBadge(
-                      label: 'v1.0.0 • Production Ready',
-                      isGold: true,
-                    ),
+                    const FormatBadge(label: 'Version 1.0.1', isGold: true),
                   ],
                 ),
               ),
             ),
 
-            // Developer Credit Card
+            // 2. Developer credit
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Container(
@@ -103,8 +93,7 @@ class AboutSettingsScreen extends StatelessWidget {
                   color: sonora.surfaceElevated,
                   borderRadius: AppSpacing.roundedMd,
                   border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                    width: 1,
+                    color: theme.colorScheme.outline.withValues(alpha: 0.25),
                   ),
                 ),
                 child: Row(
@@ -114,17 +103,12 @@ class AboutSettingsScreen extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.darkAccent.withValues(alpha: 0.18),
+                        color: primary.withValues(alpha: 0.16),
                         border: Border.all(
-                          color: AppColors.darkAccent.withValues(alpha: 0.6),
-                          width: 1.5,
+                          color: primary.withValues(alpha: 0.5),
                         ),
                       ),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: AppColors.darkAccent,
-                        size: 24,
-                      ),
+                      child: Icon(Icons.person_rounded, color: primary),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
@@ -132,27 +116,18 @@ class AboutSettingsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'DEVELOPER & ARCHITECT',
+                            'DEVELOPER',
                             style: theme.textTheme.labelSmall?.copyWith(
                               letterSpacing: 1.2,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.darkAccent,
+                              color: primary,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Mrh Rafi',
+                            'MRH RAFI',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Audio Engineering, DSP & Flutter Architecture',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.6,
-                              ),
                             ),
                           ),
                         ],
@@ -164,60 +139,32 @@ class AboutSettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // Technical Architecture Section
-            const SectionHeader(
-              title: 'Engine Architecture',
-              subtitle: 'Precision systems and native DSP pipeline',
-            ),
+            // 3. License (GPL-3.0)
             SettingsTile(
-              title: 'C++17 DSP Core & Dart FFI',
-              subtitle:
-                  'Direct Form II Transposed Biquad IIR filters, soft-knee limiter & Cooley-Tukey FFT',
-              icon: Icons.memory_rounded,
+              title: 'License',
+              subtitle: 'GPL-3.0 • Tap to view open-source licenses',
+              icon: Icons.policy_outlined,
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'SONORA',
+                applicationVersion: '1.0.1',
+              ),
             ),
-            SettingsTile(
-              title: 'Clean Architecture & Reactive State',
-              subtitle: 'Riverpod 3.4 • GoRouter 18 • Feature-driven layers',
-              icon: Icons.architecture_rounded,
-            ),
-            SettingsTile(
-              title: 'SQLite Database & B-Tree Indexing',
-              subtitle:
-                  'Drift 2.35 indexed store for 10,000+ tracks with < 150ms query benchmarks',
-              icon: Icons.storage_rounded,
-            ),
-            SettingsTile(
-              title: 'Supported Formats',
-              subtitle:
-                  'FLAC, WAV, MP3, M4A, AAC, OGG, OPUS (up to 24-bit / 192kHz)',
-              icon: Icons.audio_file_rounded,
-            ),
-            const SizedBox(height: AppSpacing.md),
 
-            // Open Source & Licensing
-            const SectionHeader(
-              title: 'Source Code & Project',
-              subtitle: 'Official repository and community tracking',
-            ),
+            // 4. GitHub repository
             SettingsTile(
-              title: 'GitHub Repository',
-              subtitle: 'https://github.com/MrhRafi3/SONORA',
+              title: 'GitHub',
+              subtitle: _repoUrl,
               icon: Icons.code_rounded,
-              onTap: () {
+              onTap: () async {
+                await Clipboard.setData(const ClipboardData(text: _repoUrl));
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text(
-                      'Repository: https://github.com/MrhRafi3/SONORA',
-                    ),
+                    content: Text('Copied repository URL: $_repoUrl'),
                   ),
                 );
               },
-            ),
-            SettingsTile(
-              title: 'License',
-              subtitle:
-                  'MIT License • Created with dedication to pure high-fidelity sound',
-              icon: Icons.policy_outlined,
             ),
             const SizedBox(height: AppSpacing.xl),
           ],

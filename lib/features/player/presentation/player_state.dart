@@ -4,8 +4,10 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/app_preferences_service.dart';
+import '../../collection/presentation/collection_providers.dart';
 import '../../library/presentation/library_providers.dart';
 import '../../metadata/presentation/metadata_providers.dart';
+import '../../settings/presentation/settings_providers.dart';
 import '../../streaming/presentation/streaming_providers.dart';
 import '../data/fake_audio_player_facade.dart';
 import '../data/just_audio_player_facade.dart';
@@ -19,9 +21,10 @@ enum PlaybackRepeatMode { off, all, one }
 
 /// Registry of just-in-time remote stream URL resolvers keyed by providerId.
 final streamResolverRegistryProvider = Provider<StreamResolverRegistry>((ref) {
+  final youtubeMusic = ref.watch(youtubeMusicProviderAdapterProvider);
   final audius = ref.watch(audiusProviderAdapterProvider);
   final archive = ref.watch(internetArchiveProviderAdapterProvider);
-  return StreamResolverRegistry(resolvers: [audius, archive]);
+  return StreamResolverRegistry(resolvers: [youtubeMusic, audius, archive]);
 });
 
 /// Provider exposing the single initialized [SonoraAudioHandler].
@@ -457,6 +460,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// Plays a given track, optionally replacing the current queue.
   Future<void> playTrack(UiTrack track, {List<UiTrack>? queue}) async {
+    if (state.track?.canonicalId == track.canonicalId && state.isLoading) {
+      return;
+    }
     final requestId = ++_loadRequestId;
 
     List<UiTrack> updatedQueue;
@@ -499,22 +505,34 @@ class PlayerNotifier extends Notifier<PlayerState> {
       }
     }
 
+    final effectiveTrack = track.isRemote
+        ? track.copyWith(
+            isFavorite: ref
+                .read(onlineCollectionProvider)
+                .isLiked(track.canonicalId),
+          )
+        : track;
+
     state = state.copyWith(
-      track: track,
+      track: effectiveTrack,
       queue: updatedQueue,
       originalQueue: updatedOriginalQueue,
       queueIndex: newIndex,
       position: Duration.zero,
-      duration: track.duration,
+      duration: effectiveTrack.duration,
       isLoading: true,
       clearError: true,
     );
 
-    _handler?.updateActiveTrack(track);
+    if (effectiveTrack.isRemote) {
+      ref.read(onlineCollectionProvider.notifier).recordPlay(effectiveTrack);
+    }
+
+    _handler?.updateActiveTrack(effectiveTrack);
     _handler?.updateActiveQueue(updatedQueue);
     _handler?.updateQueueIndex(newIndex);
 
-    await _loadAndPlay(track, requestId);
+    await _loadAndPlay(effectiveTrack, requestId);
   }
 
   Future<void> _loadAndPlay(
@@ -721,12 +739,23 @@ class PlayerNotifier extends Notifier<PlayerState> {
       return 'No internet connection to play "${track.title}". Local library remains available.';
     }
     if (error is StreamResolutionException) {
+      debugPrint(
+        'PlayerNotifier playback error '
+        '[provider=${error.providerId ?? track.providerId ?? 'unknown'}] '
+        '[stage=${error.stage ?? 'resolve'}] '
+        '[status=${error.statusCode ?? '-'}]: ${error.message}',
+      );
       if (error.isNetworkError) {
         return 'No internet connection to play "${track.title}". Local library remains available.';
       }
       return 'Unable to stream "${track.title}": ${error.message}';
     }
     final msg = error.toString();
+    debugPrint(
+      'PlayerNotifier playback error '
+      '[provider=${track.providerId ?? 'local'}] '
+      '[stage=playback]: $msg',
+    );
     if (msg.contains('Failed to load audio source')) {
       return msg;
     }
@@ -878,11 +907,117 @@ class PlayerNotifier extends Notifier<PlayerState> {
     _handler?.updateQueueIndex(newIndex);
   }
 
+  /// Reorders a track within the active playback queue.
+  void reorderQueue(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= state.queue.length) return;
+    var target = newIndex;
+    if (target > oldIndex) target -= 1;
+    if (target < 0 || target >= state.queue.length || target == oldIndex) {
+      return;
+    }
+
+    final updatedQueue = List<UiTrack>.from(state.queue);
+    final moved = updatedQueue.removeAt(oldIndex);
+    updatedQueue.insert(target, moved);
+
+    var nextQueueIndex = state.queueIndex;
+    if (oldIndex == state.queueIndex) {
+      nextQueueIndex = target;
+    } else if (oldIndex < state.queueIndex && target >= state.queueIndex) {
+      nextQueueIndex -= 1;
+    } else if (oldIndex > state.queueIndex && target <= state.queueIndex) {
+      nextQueueIndex += 1;
+    }
+
+    state = state.copyWith(
+      queue: List.unmodifiable(updatedQueue),
+      originalQueue: state.isShuffle
+          ? state.originalQueue
+          : List.unmodifiable(updatedQueue),
+      queueIndex: nextQueueIndex,
+    );
+    _handler?.updateActiveQueue(state.queue);
+    _handler?.updateQueueIndex(nextQueueIndex);
+  }
+
+  /// Starts a radio station seeded by [seed], fetching related online tracks.
+  Future<void> startRadioFromTrack(UiTrack seed) async {
+    await playTrack(seed, queue: [seed]);
+    try {
+      final repo = ref.read(unifiedCatalogRepositoryProvider);
+      final query = seed.artist.trim().isNotEmpty
+          ? '${seed.artist} ${seed.title}'
+          : seed.title;
+      final result = await repo.searchTracks(query, limit: 15);
+      final related = result.tracks
+          .map((t) => t.toUiTrack())
+          .where((t) => t.canonicalId != seed.canonicalId)
+          .toList();
+      if (related.isEmpty) return;
+
+      final current = state.track;
+      if (current == null || current.canonicalId != seed.canonicalId) return;
+      final combined = List<UiTrack>.unmodifiable([current, ...related]);
+      state = state.copyWith(
+        queue: combined,
+        originalQueue: combined,
+        queueIndex: 0,
+      );
+      _handler?.updateActiveQueue(combined);
+    } catch (_) {
+      // Keep playing the seed track cleanly if radio lookup fails.
+    }
+  }
+
+  /// Starts Infinite Radio personalized from [seeds] or trending online tracks.
+  Future<void> startInfiniteRadio({List<UiTrack> seeds = const []}) async {
+    final collection = ref.read(onlineCollectionProvider);
+    final effectiveSeeds = seeds.isNotEmpty
+        ? seeds
+        : (collection.recentlyPlayed.isNotEmpty
+              ? collection.recentlyPlayed
+              : collection.likedSongs);
+
+    final query = effectiveSeeds.isNotEmpty
+        ? effectiveSeeds.first.artist
+        : 'top hits indie chill';
+
+    try {
+      final repo = ref.read(unifiedCatalogRepositoryProvider);
+      final result = await repo.searchTracks(query, limit: 20);
+      final fetched = result.tracks.map((t) => t.toUiTrack()).toList();
+      final merged = <UiTrack>[];
+      final seen = <String>{};
+      for (final t in [...fetched, ...effectiveSeeds]) {
+        if (seen.add(t.canonicalId)) merged.add(t);
+      }
+      if (merged.isEmpty) {
+        state = state.copyWith(
+          playbackError: 'Unable to load Infinite Radio right now.',
+        );
+        return;
+      }
+      merged.shuffle();
+      await playTrack(merged.first, queue: merged);
+    } catch (e) {
+      state = state.copyWith(
+        playbackError: 'Radio unavailable: check your connection.',
+      );
+    }
+  }
+
   /// Plays a track at the given [index] in the active queue.
   Future<void> playQueueIndex(int index) async {
     if (index < 0 || index >= state.queue.length) return;
     final requestId = ++_loadRequestId;
-    final track = state.queue[index];
+    final rawTrack = state.queue[index];
+    final track = rawTrack.isRemote
+        ? rawTrack.copyWith(
+            isFavorite: ref
+                .read(onlineCollectionProvider)
+                .isLiked(rawTrack.canonicalId),
+          )
+        : rawTrack;
     state = state.copyWith(
       track: track,
       queueIndex: index,
@@ -891,9 +1026,24 @@ class PlayerNotifier extends Notifier<PlayerState> {
       isLoading: true,
       clearError: true,
     );
+    if (track.isRemote) {
+      ref.read(onlineCollectionProvider.notifier).recordPlay(track);
+    }
     _handler?.updateActiveTrack(track);
     _handler?.updateQueueIndex(index);
     await _loadAndPlay(track, requestId);
+  }
+
+  /// Retries loading the currently selected track without altering queue state.
+  Future<void> retryCurrentTrack() async {
+    final track = state.track;
+    if (track == null) return;
+    final requestId = ++_loadRequestId;
+    if (track.isRemote) {
+      _streamRegistry.invalidate(track.effectiveSourceRef as RemoteMediaSource);
+    }
+    state = state.copyWith(isLoading: true, clearError: true);
+    await _loadAndPlay(track, requestId, forceRefreshRemote: track.isRemote);
   }
 
   /// Clears the entire queue and halts playback.
@@ -975,13 +1125,21 @@ class PlayerNotifier extends Notifier<PlayerState> {
   }
 
   /// Toggles the favorite status of the active track and updates the SQLite repository.
-  ///
-  /// Remote tracks are ignored until online favorite persistence is added.
+  /// Toggles favorite/liked status on the current track and persists it.
   Future<void> toggleFavorite() async {
-    if (state.track == null || state.track!.isRemote) return;
-    final targetCanonicalId = state.track!.canonicalId;
-    final targetId = state.track!.id;
-    final newFavorite = !state.track!.isFavorite;
+    final current = state.track;
+    if (current == null) return;
+    if (current.isRemote) {
+      final nowLiked = ref
+          .read(onlineCollectionProvider.notifier)
+          .toggleLike(current);
+      syncTrackFavorite(current.canonicalId, nowLiked);
+      return;
+    }
+
+    final targetCanonicalId = current.canonicalId;
+    final targetId = current.id;
+    final newFavorite = !current.isFavorite;
     syncTrackFavorite(targetCanonicalId, newFavorite);
 
     try {
@@ -1110,6 +1268,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
         nextIndex = 0;
       } else {
         if (autoAdvance) {
+          final current = state.track;
+          final radioEnabled = ref.read(settingsProvider).radioAutoplay;
+          if (radioEnabled && current != null && current.isRemote) {
+            final continued = await _continueWithRadioTracks(current);
+            if (continued) return;
+          }
           _loadRequestId++;
           await _facade.stop();
           state = state.copyWith(isPlaying: false, position: Duration.zero);
@@ -1121,6 +1285,39 @@ class PlayerNotifier extends Notifier<PlayerState> {
     }
 
     await playQueueIndex(nextIndex);
+  }
+
+  Future<bool> _continueWithRadioTracks(UiTrack seed) async {
+    try {
+      final repo = ref.read(unifiedCatalogRepositoryProvider);
+      final query = seed.artist.trim().isNotEmpty ? seed.artist : seed.title;
+      final result = await repo.searchTracks(query, limit: 12);
+      final existingIds = state.queue.map((t) => t.canonicalId).toSet();
+      final additions = result.tracks
+          .map((t) => t.toUiTrack())
+          .where((t) => !existingIds.contains(t.canonicalId))
+          .toList();
+      if (additions.isEmpty) return false;
+
+      final nextIndex = state.queue.length;
+      final updatedQueue = List<UiTrack>.unmodifiable([
+        ...state.queue,
+        ...additions,
+      ]);
+      final updatedOriginal = List<UiTrack>.unmodifiable([
+        ...state.originalQueue,
+        ...additions,
+      ]);
+      state = state.copyWith(
+        queue: updatedQueue,
+        originalQueue: updatedOriginal,
+      );
+      _handler?.updateActiveQueue(updatedQueue);
+      await playQueueIndex(nextIndex);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Navigates to the previous track in the active queue without unexpected song restarts.

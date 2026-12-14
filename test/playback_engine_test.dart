@@ -346,6 +346,10 @@ void main() {
     testWidgets('14. PlayerScreen and MiniPlayer live interaction', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
       final fake = FakeAudioPlayerFacade();
       late WidgetRef capturedRef;
 

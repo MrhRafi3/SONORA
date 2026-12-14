@@ -165,7 +165,7 @@ void main() {
     );
 
     test(
-      'toggleFavorite ignores remote tracks and leaves local favorites intact',
+      'toggleFavorite persists remote track likes in onlineCollectionProvider',
       () async {
         final remoteTrack = remoteB.toUiTrack();
         final notifier = container.read(playerProvider.notifier);
@@ -173,6 +173,9 @@ void main() {
           remoteTrack,
           queue: [localA, remoteTrack, localC],
         );
+
+        await notifier.toggleFavorite();
+        expect(container.read(playerProvider).track?.isFavorite, isTrue);
 
         await notifier.toggleFavorite();
         expect(container.read(playerProvider).track?.isFavorite, isFalse);

@@ -1,55 +1,59 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Design tokens for SONORA color palette.
-///
-/// Features a premium audiophile visual identity with deep charcoal/near-black
-/// surfaces and sophisticated warm orange/champagne accents.
+/// Design tokens for SONORA's LastWave-inspired dark obsidian & warm rose palette.
 abstract final class AppColors {
-  // --- Dark Palette (Primary Audiophile Identity) ---
-  static const Color darkBackground = Color(0xFF0F0F12);
-  static const Color darkSurface = Color(0xFF17171C);
-  static const Color darkSurfaceElevated = Color(0xFF222228);
-  static const Color darkSurfaceOverlay = Color(0xFF2D2D36);
+  // --- Dark Palette (Obsidian & Warm Rose Identity) ---
+  static const Color darkBackground = Color(0xFF0B0A0C);
+  static const Color darkSurface = Color(0xFF151316);
+  static const Color darkSurfaceElevated = Color(0xFF1E1A1E);
+  static const Color darkSurfaceOverlay = Color(0xFF2B252A);
 
-  static const Color darkAccent = Color(0xFFE59866); // Warm audiophile amber
-  static const Color darkAccentLight = Color(0xFFF0B27A); // Warm highlight
-  static const Color darkAccentGold = Color(0xFFE5C07B); // Champagne gold
-  static const Color darkAccentGlow = Color(0x33E59866); // Soft glow
+  static const Color darkGlassFill = Color(0xCC1B171B);
+  static const Color darkGlassBorder = Color(0x26FFFFFF);
+  static const Color darkRoseGlass = Color(0x29E8C5C9);
 
-  static const Color darkTextPrimary = Color(0xFFF5F5F7); // Soft white
-  static const Color darkTextSecondary = Color(0xFFA1A1AA); // Muted grey
-  static const Color darkTextTertiary = Color(0xFF71717A); // Subtle hint
-  static const Color darkTextDisabled = Color(0xFF52525B);
+  // Warm muted rose/pink primary accent (LastWave reference)
+  static const Color darkAccent = Color(0xFFE8C5C9);
+  static const Color darkAccentLight = Color(0xFFF3DADD);
+  static const Color darkAccentGold = Color(0xFFC799A0);
+  static const Color darkAccentGlow = Color(0x33E8C5C9);
 
-  static const Color darkBorder = Color(0xFF27272F);
-  static const Color darkBorderHighlight = Color(0xFF3F3F4E);
-  static const Color darkDivider = Color(0xFF1E1E24);
+  static const Color darkTextPrimary = Color(0xFFF6F2F3);
+  static const Color darkTextSecondary = Color(0xFFB3A9AC);
+  static const Color darkTextTertiary = Color(0xFF7D7477);
+  static const Color darkTextDisabled = Color(0xFF524B4E);
+
+  static const Color darkBorder = Color(0xFF282227);
+  static const Color darkBorderHighlight = Color(0xFF3E353C);
+  static const Color darkDivider = Color(0xFF1C181C);
 
   // Status colors (Dark)
-  static const Color darkSuccess = Color(0xFF4EBA6F);
-  static const Color darkWarning = Color(0xFFF39C12);
-  static const Color darkError = Color(0xFFE74C3C);
-  static const Color darkInfo = Color(0xFF5DADE2);
+  static const Color darkSuccess = Color(0xFF58C479);
+  static const Color darkWarning = Color(0xFFF3A847);
+  static const Color darkError = Color(0xFFE66767);
+  static const Color darkInfo = Color(0xFF7AB8E8);
 
-  // --- Light Palette (Clean, warm porcelain companion) ---
-  static const Color lightBackground = Color(0xFFF9F9FA);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceElevated = Color(0xFFF0F0F3);
-  static const Color lightSurfaceOverlay = Color(0xFFE5E5EB);
+  // --- Light Palette (Frosted Cool-Mist Porcelain with Restrained Accents) ---
+  static const Color lightBackground = Color(0xFFECEFF1);
+  static const Color lightSurface = Color(0xF5FFFFFF);
+  static const Color lightSurfaceElevated = Color(0xFAFFFFFF);
+  static const Color lightSurfaceOverlay = Color(0xFFE1E7EC);
 
-  static const Color lightAccent = Color(0xFFD35400); // Warm terracotta / amber
-  static const Color lightAccentLight = Color(0xFFE59866);
-  static const Color lightAccentGold = Color(0xFFD4AC0D);
-  static const Color lightAccentGlow = Color(0x26D35400);
+  static const Color lightAccent = Color(0xFFA84D5F);
+  static const Color lightAccentLight = Color(0xFFC97888);
+  static const Color lightAccentGold = Color(0xFF8C4150);
+  static const Color lightAccentGlow = Color(0x24A84D5F);
+  static const Color lightAccentGreen = Color(0xFF2D7A56);
+  static const Color lightAccentOrange = Color(0xFFC96A2B);
 
-  static const Color lightTextPrimary = Color(0xFF18181B);
-  static const Color lightTextSecondary = Color(0xFF71717A);
-  static const Color lightTextTertiary = Color(0xFFA1A1AA);
-  static const Color lightTextDisabled = Color(0xFFD4D4D8);
+  static const Color lightTextPrimary = Color(0xFF15181C);
+  static const Color lightTextSecondary = Color(0xFF47505B);
+  static const Color lightTextTertiary = Color(0xFF6B7480);
+  static const Color lightTextDisabled = Color(0xFF98A1AD);
 
-  static const Color lightBorder = Color(0xFFE4E4E7);
-  static const Color lightBorderHighlight = Color(0xFFD1D1D6);
-  static const Color lightDivider = Color(0xFFEEEEF0);
+  static const Color lightBorder = Color(0xFFD5DCE2);
+  static const Color lightBorderHighlight = Color(0xFFC2CCD5);
+  static const Color lightDivider = Color(0xFFE2E7EC);
 
   // Status colors (Light)
   static const Color lightSuccess = Color(0xFF2ECC71);
@@ -61,24 +65,36 @@ abstract final class AppColors {
   static const LinearGradient darkBackgroundGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF16161B), Color(0xFF0F0F12)],
+    colors: [Color(0xFF151216), Color(0xFF0B0A0C)],
   );
 
   static const LinearGradient darkCardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF24242C), Color(0xFF1A1A20)],
+    colors: [Color(0xFF241E23), Color(0xFF171317)],
   );
 
   static const LinearGradient darkAccentGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF0B27A), Color(0xFFE59866)],
+    colors: [Color(0xFFF3DADD), Color(0xFFE8C5C9)],
+  );
+
+  static const LinearGradient lightBackgroundGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFEEF1F4), Color(0xFFE9ECEF), Color(0xFFF1ECEB)],
+  );
+
+  static const LinearGradient lightCardGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFAFFFFFF), Color(0xF0F6F8FA)],
   );
 
   static const LinearGradient champagneGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF9E79F), Color(0xFFE5C07B)],
+    colors: [Color(0xFFF3DADD), Color(0xFFC799A0)],
   );
 }

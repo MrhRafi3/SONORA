@@ -5,6 +5,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' as ja;
+import '../domain/stream_url_resolver.dart';
 import '../domain/ui_track.dart';
 
 /// Single production audio handler integrating [just_audio] with the platform's
@@ -40,6 +41,7 @@ class SonoraAudioHandler extends BaseAudioHandler
           player ??
           ja.AudioPlayer(
             handleInterruptions: false,
+            useProxyForRequestHeaders: false,
             audioPipeline: (_equalizer != null || _loudnessEnhancer != null)
                 ? ja.AudioPipeline(
                     androidAudioEffects: [?_loudnessEnhancer, ?_equalizer],
@@ -116,7 +118,9 @@ class SonoraAudioHandler extends BaseAudioHandler
     _playbackEventSubscription = _player.playbackEventStream.listen(
       _broadcastState,
       onError: (Object e, StackTrace st) {
-        debugPrint('SonoraAudioHandler playbackEvent error: $e');
+        debugPrint(
+          'SonoraAudioHandler playbackEvent error [stage=playback_event]: $e',
+        );
         if (!_playbackErrorController.isClosed) {
           _playbackErrorController.add(e);
         }
@@ -281,8 +285,15 @@ class SonoraAudioHandler extends BaseAudioHandler
         isUri || (uri != null && uri.hasScheme && uri.scheme != 'file');
 
     if (shouldUseUri) {
+      final parsedUri = Uri.parse(source);
+      debugPrint(
+        'SonoraAudioHandler load [stage=player_load] '
+        'uri=${redactUriForLogging(parsedUri)} '
+        'hasHeaders=${headers != null && headers.isNotEmpty} '
+        'live=$isLiveStream',
+      );
       await _player.setAudioSource(
-        ja.AudioSource.uri(Uri.parse(source), headers: headers),
+        ja.AudioSource.uri(parsedUri, headers: headers),
       );
     } else {
       final cleanPath = (uri != null && uri.scheme == 'file')

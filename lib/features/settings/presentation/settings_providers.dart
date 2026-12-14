@@ -4,56 +4,111 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/app_preferences_service.dart';
 
-/// Immutable container holding user playback, audio processing, and system preferences.
+/// Streaming quality preference for online playback.
+enum StreamingAudioQuality {
+  auto('Auto (Adaptive)'),
+  high('High (256–320 kbps)'),
+  standard('Standard (128–160 kbps)'),
+  dataSaver('Data Saver (64–96 kbps)');
+
+  const StreamingAudioQuality(this.label);
+  final String label;
+
+  static StreamingAudioQuality fromName(String? raw) {
+    for (final q in values) {
+      if (q.name == raw) return q;
+    }
+    return StreamingAudioQuality.auto;
+  }
+}
+
+/// Immutable container holding user playback, streaming, lyrics, and system preferences.
 @immutable
 class SettingsState {
   const SettingsState({
-    this.bitPerfectOutput = true,
-    this.replayGain = true,
+    this.audioQuality = StreamingAudioQuality.auto,
+    this.wifiOnlyStreaming = false,
+    this.radioAutoplay = true,
     this.gaplessPlayback = true,
-    this.crossfadeSeconds = 2.0,
+    this.crossfadeSeconds = 0.0,
+    this.replayGain = true,
     this.pauseOnDisconnect = true,
-    this.highResDirectDac = true,
     this.systemMediaControls = true,
     this.lockScreenArtwork = true,
+    this.autoFetchLyrics = true,
+    this.autoScrollLyrics = true,
+    this.reducedMotion = false,
+    // Legacy aliases preserved for internal engine compatibility
+    this.bitPerfectOutput = false,
+    this.highResDirectDac = false,
   });
 
-  final bool bitPerfectOutput;
-  final bool replayGain;
+  final StreamingAudioQuality audioQuality;
+  final bool wifiOnlyStreaming;
+  final bool radioAutoplay;
   final bool gaplessPlayback;
   final double crossfadeSeconds;
+  final bool replayGain;
   final bool pauseOnDisconnect;
-  final bool highResDirectDac;
   final bool systemMediaControls;
   final bool lockScreenArtwork;
+  final bool autoFetchLyrics;
+  final bool autoScrollLyrics;
+  final bool reducedMotion;
+  final bool bitPerfectOutput;
+  final bool highResDirectDac;
 
   SettingsState copyWith({
-    bool? bitPerfectOutput,
-    bool? replayGain,
+    StreamingAudioQuality? audioQuality,
+    bool? wifiOnlyStreaming,
+    bool? radioAutoplay,
     bool? gaplessPlayback,
     double? crossfadeSeconds,
+    bool? replayGain,
     bool? pauseOnDisconnect,
-    bool? highResDirectDac,
     bool? systemMediaControls,
     bool? lockScreenArtwork,
+    bool? autoFetchLyrics,
+    bool? autoScrollLyrics,
+    bool? reducedMotion,
+    bool? bitPerfectOutput,
+    bool? highResDirectDac,
   }) {
     return SettingsState(
-      bitPerfectOutput: bitPerfectOutput ?? this.bitPerfectOutput,
-      replayGain: replayGain ?? this.replayGain,
+      audioQuality: audioQuality ?? this.audioQuality,
+      wifiOnlyStreaming: wifiOnlyStreaming ?? this.wifiOnlyStreaming,
+      radioAutoplay: radioAutoplay ?? this.radioAutoplay,
       gaplessPlayback: gaplessPlayback ?? this.gaplessPlayback,
       crossfadeSeconds: crossfadeSeconds ?? this.crossfadeSeconds,
+      replayGain: replayGain ?? this.replayGain,
       pauseOnDisconnect: pauseOnDisconnect ?? this.pauseOnDisconnect,
-      highResDirectDac: highResDirectDac ?? this.highResDirectDac,
       systemMediaControls: systemMediaControls ?? this.systemMediaControls,
       lockScreenArtwork: lockScreenArtwork ?? this.lockScreenArtwork,
+      autoFetchLyrics: autoFetchLyrics ?? this.autoFetchLyrics,
+      autoScrollLyrics: autoScrollLyrics ?? this.autoScrollLyrics,
+      reducedMotion: reducedMotion ?? this.reducedMotion,
+      bitPerfectOutput: bitPerfectOutput ?? this.bitPerfectOutput,
+      highResDirectDac: highResDirectDac ?? this.highResDirectDac,
     );
   }
 }
 
-/// StateNotifier managing app-wide settings persistence and reactive updates.
+/// Notifier managing app-wide settings persistence and reactive updates.
 class SettingsNotifier extends Notifier<SettingsState> {
   static const _pauseOnDisconnectKey = 'pause_on_disconnect';
-  bool _hasPauseOnDisconnectOverride = false;
+  static const _audioQualityKey = 'streaming_audio_quality';
+  static const _wifiOnlyKey = 'wifi_only_streaming';
+  static const _radioAutoplayKey = 'radio_autoplay';
+  static const _gaplessKey = 'gapless_playback';
+  static const _crossfadeKey = 'crossfade_seconds';
+  static const _replayGainKey = 'replay_gain';
+  static const _systemMediaKey = 'system_media_controls';
+  static const _lockArtworkKey = 'lock_screen_artwork';
+  static const _autoFetchLyricsKey = 'auto_fetch_lyrics';
+  static const _autoScrollLyricsKey = 'auto_scroll_lyrics';
+  static const _reducedMotionKey = 'reduced_motion';
+
+  bool _hasUserOverride = false;
 
   @override
   SettingsState build() {
@@ -65,11 +120,46 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   Future<void> _hydrate() async {
     final prefs = await const AppPreferencesService().loadAll();
-    if (!ref.mounted || _hasPauseOnDisconnectOverride) return;
-    final pauseOnDisconnect = prefs[_pauseOnDisconnectKey];
-    if (pauseOnDisconnect is bool) {
-      state = state.copyWith(pauseOnDisconnect: pauseOnDisconnect);
+    if (!ref.mounted || _hasUserOverride) return;
+
+    state = state.copyWith(
+      audioQuality: StreamingAudioQuality.fromName(
+        prefs[_audioQualityKey] as String?,
+      ),
+      wifiOnlyStreaming: prefs[_wifiOnlyKey] as bool?,
+      radioAutoplay: prefs[_radioAutoplayKey] as bool?,
+      gaplessPlayback: prefs[_gaplessKey] as bool?,
+      crossfadeSeconds: (prefs[_crossfadeKey] as num?)?.toDouble(),
+      replayGain: prefs[_replayGainKey] as bool?,
+      pauseOnDisconnect: prefs[_pauseOnDisconnectKey] as bool?,
+      systemMediaControls: prefs[_systemMediaKey] as bool?,
+      lockScreenArtwork: prefs[_lockArtworkKey] as bool?,
+      autoFetchLyrics: prefs[_autoFetchLyricsKey] as bool?,
+      autoScrollLyrics: prefs[_autoScrollLyricsKey] as bool?,
+      reducedMotion: prefs[_reducedMotionKey] as bool?,
+    );
+  }
+
+  void _save(String key, dynamic value) {
+    _hasUserOverride = true;
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      unawaited(const AppPreferencesService().updateKey(key, value));
     }
+  }
+
+  void setAudioQuality(StreamingAudioQuality quality) {
+    state = state.copyWith(audioQuality: quality);
+    _save(_audioQualityKey, quality.name);
+  }
+
+  void setWifiOnlyStreaming(bool enabled) {
+    state = state.copyWith(wifiOnlyStreaming: enabled);
+    _save(_wifiOnlyKey, enabled);
+  }
+
+  void setRadioAutoplay(bool enabled) {
+    state = state.copyWith(radioAutoplay: enabled);
+    _save(_radioAutoplayKey, enabled);
   }
 
   void setBitPerfect(bool enabled) {
@@ -78,24 +168,23 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   void setReplayGain(bool enabled) {
     state = state.copyWith(replayGain: enabled);
+    _save(_replayGainKey, enabled);
   }
 
   void setGapless(bool enabled) {
     state = state.copyWith(gaplessPlayback: enabled);
+    _save(_gaplessKey, enabled);
   }
 
   void setCrossfade(double seconds) {
-    state = state.copyWith(crossfadeSeconds: seconds.clamp(0.0, 8.0));
+    final clamped = seconds.clamp(0.0, 8.0);
+    state = state.copyWith(crossfadeSeconds: clamped);
+    _save(_crossfadeKey, clamped);
   }
 
   void setPauseOnDisconnect(bool enabled) {
-    _hasPauseOnDisconnectOverride = true;
     state = state.copyWith(pauseOnDisconnect: enabled);
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-      unawaited(
-        const AppPreferencesService().updateKey(_pauseOnDisconnectKey, enabled),
-      );
-    }
+    _save(_pauseOnDisconnectKey, enabled);
   }
 
   void setHighResDirectDac(bool enabled) {
@@ -104,10 +193,27 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   void setSystemMediaControls(bool enabled) {
     state = state.copyWith(systemMediaControls: enabled);
+    _save(_systemMediaKey, enabled);
   }
 
   void setLockScreenArtwork(bool enabled) {
     state = state.copyWith(lockScreenArtwork: enabled);
+    _save(_lockArtworkKey, enabled);
+  }
+
+  void setAutoFetchLyrics(bool enabled) {
+    state = state.copyWith(autoFetchLyrics: enabled);
+    _save(_autoFetchLyricsKey, enabled);
+  }
+
+  void setAutoScrollLyrics(bool enabled) {
+    state = state.copyWith(autoScrollLyrics: enabled);
+    _save(_autoScrollLyricsKey, enabled);
+  }
+
+  void setReducedMotion(bool enabled) {
+    state = state.copyWith(reducedMotion: enabled);
+    _save(_reducedMotionKey, enabled);
   }
 }
 

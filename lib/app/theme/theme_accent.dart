@@ -4,8 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/services/app_preferences_service.dart';
 
-/// Available audiophile accent color palettes in SONORA.
+/// Available accent color palettes in SONORA.
 enum ThemeAccent {
+  roseBlush(
+    id: 'rose',
+    name: 'Rose Blush',
+    accentColor: Color(0xFFE8C5C9),
+    accentLight: Color(0xFFF3DADD),
+    accentGold: Color(0xFFC799A0),
+    accentGlow: Color(0x33E8C5C9),
+  ),
   amberWarmth(
     id: 'amber',
     name: 'Amber Warmth',
@@ -74,7 +82,7 @@ class ThemeAccentNotifier extends Notifier<ThemeAccent> {
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
       unawaited(_hydrate());
     }
-    return ThemeAccent.amberWarmth;
+    return ThemeAccent.roseBlush;
   }
 
   Future<void> _hydrate() async {
@@ -97,7 +105,7 @@ class ThemeAccentNotifier extends Notifier<ThemeAccent> {
   }
 }
 
-/// Provider for active audiophile accent palette.
+/// Provider for active accent palette.
 final themeAccentProvider = NotifierProvider<ThemeAccentNotifier, ThemeAccent>(
   ThemeAccentNotifier.new,
 );

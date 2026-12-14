@@ -8,8 +8,8 @@ class SonoraArtwork extends StatelessWidget {
   const SonoraArtwork({
     super.key,
     required this.size,
-    this.primaryColor = const Color(0xFF1E1E24),
-    this.accentColor = const Color(0xFFE59866),
+    this.primaryColor = const Color(0xFF1E1A1E),
+    this.accentColor = const Color(0xFFE8C5C9),
     this.borderRadius,
     this.showGlow = false,
     this.heroTag,

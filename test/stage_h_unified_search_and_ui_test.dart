@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sonora/features/library/domain/entities.dart';
-import 'package:sonora/features/library/domain/library_repository.dart';
-import 'package:sonora/features/library/presentation/library_providers.dart';
+import 'package:sonora/features/collection/data/online_collection_service.dart';
 import 'package:sonora/features/player/data/fake_audio_player_facade.dart';
 import 'package:sonora/features/player/presentation/player_screen.dart';
 import 'package:sonora/features/player/presentation/player_state.dart';
@@ -15,27 +13,6 @@ import 'package:sonora/features/streaming/domain/remote_track.dart';
 import 'package:sonora/features/streaming/presentation/streaming_providers.dart';
 import 'package:sonora/shared/widgets/mini_player.dart';
 import 'package:sonora/shared/widgets/track_options_sheet.dart';
-
-class _FakeLocalRepo implements MusicLibraryRepository {
-  _FakeLocalRepo(this.localTracks);
-
-  final List<AudioTrack> localTracks;
-
-  @override
-  Future<List<AudioTrack>> searchTracks(String query) async {
-    final q = query.toLowerCase();
-    return localTracks.where((t) => t.title.toLowerCase().contains(q)).toList();
-  }
-
-  @override
-  Stream<List<AudioTrack>> watchTracks({
-    String sortBy = 'title',
-    bool ascending = true,
-  }) => Stream.value(localTracks);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 class _FakeOnlineProvider implements MusicCatalogProvider {
   _FakeOnlineProvider({this.shouldThrow = false});
@@ -88,18 +65,7 @@ class _FakeOnlineProvider implements MusicCatalogProvider {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final localTrack = AudioTrack(
-    id: 'local-1',
-    sourceUri: '/music/ambient_local.flac',
-    filePath: '/music/ambient_local.flac',
-    title: 'Ambient Local Master',
-    artist: 'Local Artist',
-    album: 'Local Album',
-    duration: const Duration(minutes: 4),
-    fileExtension: 'flac',
-    fileSizeBytes: 24000000,
-    dateAdded: DateTime(2026, 1, 1),
-  );
+  setUp(OnlineCollectionService.resetForTesting);
 
   const remoteTrack = RemoteTrack(
     providerId: 'audius',
@@ -111,9 +77,9 @@ void main() {
     licenseInfo: 'CC BY 4.0',
   );
 
-  group('Stage H/I/J — Unified Search & Remote-Safe UI', () {
+  group('Stage H/I/J — Online Search & Streaming UI', () {
     testWidgets(
-      'SearchScreen debounces online search, shows mixed results, supports filters and Load More',
+      'SearchScreen debounces online search, shows online categories, and classifies versions',
       (tester) async {
         final onlineProvider = _FakeOnlineProvider();
         final catalogRepo = UnifiedCatalogRepository(
@@ -123,9 +89,6 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              musicLibraryRepositoryProvider.overrideWithValue(
-                _FakeLocalRepo([localTrack]),
-              ),
               unifiedCatalogRepositoryProvider.overrideWithValue(catalogRepo),
             ],
             child: const MaterialApp(home: SearchScreen()),
@@ -133,40 +96,29 @@ void main() {
         );
 
         expect(find.text('All'), findsOneWidget);
-        expect(find.text('Local'), findsOneWidget);
-        expect(find.text('Online'), findsOneWidget);
+        expect(find.text('Songs'), findsOneWidget);
+        expect(find.text('Artists'), findsOneWidget);
+        expect(find.text('Local'), findsNothing);
 
         await tester.enterText(find.byType(TextField), 'ambient');
         await tester.pump(const Duration(milliseconds: 100));
-        // Debounce has not fired yet
         expect(onlineProvider.searchCalls, equals(0));
 
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
 
-        expect(onlineProvider.searchCalls, equals(1));
-        expect(find.text('Local Library'), findsOneWidget);
-        expect(find.text('Online Streaming'), findsOneWidget);
-        expect(find.text('Ambient Local Master'), findsOneWidget);
-        expect(find.text('Ambient Stream Page 1'), findsOneWidget);
-        expect(find.text('AUDIUS'), findsOneWidget);
-
-        // Load More online results
-        await tester.tap(find.text('Load More Online Results'));
-        await tester.pumpAndSettle();
         expect(onlineProvider.searchCalls, equals(2));
+        expect(find.text('Ambient Stream Page 1'), findsOneWidget);
         expect(find.text('Ambient Stream Page 2'), findsOneWidget);
-
-        // Switch to Local filter -> hides online results
-        await tester.tap(find.text('Local'));
-        await tester.pumpAndSettle();
-        expect(find.text('Ambient Local Master'), findsOneWidget);
-        expect(find.text('Ambient Stream Page 1'), findsNothing);
+        expect(
+          find.textContaining('Audius Artist • Original'),
+          findsNWidgets(2),
+        );
       },
     );
 
     testWidgets(
-      'SearchScreen preserves local results when online provider fails',
+      'SearchScreen shows retryable error state when online provider fails',
       (tester) async {
         final failingProvider = _FakeOnlineProvider(shouldThrow: true);
         final catalogRepo = UnifiedCatalogRepository(
@@ -176,9 +128,6 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              musicLibraryRepositoryProvider.overrideWithValue(
-                _FakeLocalRepo([localTrack]),
-              ),
               unifiedCatalogRepositoryProvider.overrideWithValue(catalogRepo),
             ],
             child: const MaterialApp(home: SearchScreen()),
@@ -189,14 +138,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 450));
         await tester.pumpAndSettle();
 
-        expect(find.text('Ambient Local Master'), findsOneWidget);
-        expect(find.text('Online search unavailable'), findsOneWidget);
+        expect(find.text('Search unavailable'), findsOneWidget);
         expect(find.text('Retry'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'TrackOptionsSheet hides local-only SQLite actions for remote tracks',
+      'TrackOptionsSheet exposes online collection actions for remote tracks',
       (tester) async {
         final fakeFacade = FakeAudioPlayerFacade();
         addTearDown(fakeFacade.dispose);
@@ -226,9 +174,10 @@ void main() {
 
         expect(find.text('Play Next'), findsOneWidget);
         expect(find.text('Add to Queue'), findsOneWidget);
-        expect(find.text('Add to Favorites'), findsNothing);
-        expect(find.text('Add to Playlist'), findsNothing);
-        expect(find.text('Find Album Artwork'), findsNothing);
+        expect(find.text('Start Track Radio'), findsOneWidget);
+        expect(find.text('Add to Liked Songs'), findsOneWidget);
+        expect(find.text('Add to Playlist'), findsOneWidget);
+        expect(find.text('Save Album'), findsOneWidget);
       },
     );
 
@@ -252,8 +201,12 @@ void main() {
     );
 
     testWidgets(
-      'MiniPlayer and PlayerScreen show buffering indicator and disable favorite on remote track',
+      'MiniPlayer and PlayerScreen show buffering indicator and allow liking remote tracks',
       (tester) async {
+        tester.view.physicalSize = const Size(1080, 1920);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
         final fakeFacade = FakeAudioPlayerFacade();
         final uiRemote = remoteTrack.toUiTrack();
         late WidgetRef capturedRef;
@@ -288,11 +241,11 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(2));
+        expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(1));
         final favButton = tester.widget<IconButton>(
           find.widgetWithIcon(IconButton, Icons.favorite_border_rounded),
         );
-        expect(favButton.onPressed, isNull);
+        expect(favButton.onPressed, isNotNull);
       },
     );
   });

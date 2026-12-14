@@ -9,6 +9,7 @@ class SearchBarField extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onChanged,
+    this.onSubmitted,
     this.hintText = 'Search songs, artists, albums...',
     this.onClear,
     this.focusNode,
@@ -16,6 +17,7 @@ class SearchBarField extends StatelessWidget {
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onSubmitted;
   final String hintText;
   final VoidCallback? onClear;
   final FocusNode? focusNode;
@@ -49,6 +51,7 @@ class SearchBarField extends StatelessWidget {
               controller: controller,
               focusNode: focusNode,
               onChanged: onChanged,
+              onSubmitted: onSubmitted,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurface,
               ),

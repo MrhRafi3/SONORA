@@ -535,39 +535,32 @@ Chorus starts here
       expect(find.text('95% match'), findsOneWidget);
     });
 
-    testWidgets('LyricsSheet switches between lyrics and online search view', (
-      tester,
-    ) async {
-      const testTrack = UiTrack(
-        id: 'track-ui-sample',
-        title: 'Autumn Leaves',
-        artist: 'Bill Evans',
-        album: 'Portrait in Jazz',
-        duration: Duration(minutes: 5, seconds: 25),
-        audioFormat: 'FLAC',
-      );
+    testWidgets(
+      'LyricsSheet shows unavailable state and LRCLIB search trigger',
+      (tester) async {
+        const testTrack = UiTrack(
+          id: 'track-ui-sample',
+          title: 'Autumn Leaves',
+          artist: 'Bill Evans',
+          album: 'Portrait in Jazz',
+          duration: Duration(minutes: 5, seconds: 25),
+          audioFormat: 'FLAC',
+        );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: AppTheme.darkTheme,
-            home: const Scaffold(body: LyricsSheet(track: testTrack)),
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const Scaffold(body: LyricsSheet(track: testTrack)),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Synced Lyrics'), findsOneWidget);
-      expect(find.text('Autumn Leaves'), findsOneWidget);
-
-      // Tap search online icon (header icon)
-      final searchIcons = find.byIcon(Icons.travel_explore_rounded);
-      expect(searchIcons, findsAtLeastNWidgets(1));
-      await tester.tap(searchIcons.first);
-      await tester.pumpAndSettle();
-
-      // Should now render the search bar
-      expect(find.byType(TextField), findsOneWidget);
-    });
+        expect(find.text('Autumn Leaves'), findsOneWidget);
+        expect(find.text('Lyrics unavailable'), findsOneWidget);
+        expect(find.text('Search LRCLIB'), findsOneWidget);
+      },
+    );
   });
 }

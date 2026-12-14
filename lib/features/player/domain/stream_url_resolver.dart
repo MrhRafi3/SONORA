@@ -2,6 +2,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'media_source_ref.dart';
 
+/// Returns a redacted representation of [uri] with query parameters and
+/// fragment stripped so signed URLs or tokens are never logged.
+String redactUriForLogging(Uri uri) {
+  if (!uri.hasScheme) return uri.path;
+  final portPart = uri.hasPort ? ':${uri.port}' : '';
+  return '${uri.scheme}://${uri.host}$portPart${uri.path}';
+}
+
 /// Ephemeral resolved stream URL and request headers for a remote track.
 ///
 /// Never persisted to disk or SQLite; held in memory only until [expiresAt].
@@ -12,12 +20,16 @@ class ResolvedStream {
     Map<String, String>? headers,
     this.expiresAt,
     this.isLiveStream = false,
+    this.contentType,
+    this.providerId,
   }) : headers = headers != null ? Map.unmodifiable(headers) : null;
 
   final Uri uri;
   final Map<String, String>? headers;
   final DateTime? expiresAt;
   final bool isLiveStream;
+  final String? contentType;
+  final String? providerId;
 
   /// Returns true if this stream URL has expired or falls within [safetyMargin]
   /// of [expiresAt].
@@ -39,12 +51,18 @@ class StreamResolutionException implements Exception {
     this.cause,
     this.isNetworkError = false,
     this.isExpired = false,
+    this.providerId,
+    this.statusCode,
+    this.stage,
   });
 
   final String message;
   final Object? cause;
   final bool isNetworkError;
   final bool isExpired;
+  final String? providerId;
+  final int? statusCode;
+  final String? stage;
 
   @override
   String toString() => message;

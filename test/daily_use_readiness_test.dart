@@ -8,7 +8,6 @@ import 'package:sonora/app/theme/app_theme.dart';
 import 'package:sonora/app/theme/theme_accent.dart';
 import 'package:sonora/core/database/app_database.dart';
 import 'package:sonora/core/services/app_preferences_service.dart';
-import 'package:sonora/features/library/presentation/library_providers.dart';
 import 'package:sonora/features/library/presentation/library_screen.dart';
 import 'package:sonora/features/player/data/fake_audio_player_facade.dart';
 import 'package:sonora/features/player/data/sonora_audio_handler.dart';
@@ -377,29 +376,10 @@ void main() {
     );
 
     testWidgets(
-      'LibraryScreen real Albums/Artists open collection sheet and Playlist delete requires confirmation',
+      'LibraryScreen Online Collection tabs switch cleanly and support Playlists',
       (tester) async {
-        final db = AppDatabase(NativeDatabase.memory());
-        final now = DateTime.now();
-        await db.insertTrack(
-          TracksCompanion.insert(
-            id: 'ms-album-1',
-            sourceUri: 'content://media/external/audio/media/701',
-            filePath: '/storage/emulated/0/Music/track.flac',
-            title: 'Glass Horizon',
-            artist: 'Mira',
-            album: 'Horizon LP',
-            durationMs: 240000,
-            fileExtension: 'flac',
-            fileSizeBytes: 18000000,
-            dateAdded: now,
-          ),
-        );
-        await db.createPlaylist('pl-confirm', 'Roadtrip');
-
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [appDatabaseProvider.overrideWithValue(db)],
             child: MaterialApp(
               theme: AppTheme.darkTheme,
               home: const LibraryScreen(),
@@ -408,55 +388,20 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Tap Albums tab -> tap Horizon LP card
         await tester.tap(find.text('Albums'));
         await tester.pumpAndSettle();
-        expect(find.text('Horizon LP'), findsOneWidget);
-        await tester.tap(find.text('Horizon LP'));
-        await tester.pumpAndSettle();
-        expect(find.text('Play All'), findsOneWidget);
-        expect(find.text('Glass Horizon'), findsWidgets);
-        await tester.tap(find.byIcon(Icons.close_rounded).last);
-        await tester.pumpAndSettle();
+        expect(find.text('No saved albums'), findsOneWidget);
 
-        // Tap Artists tab -> tap Mira row
         await tester.tap(find.text('Artists'));
         await tester.pumpAndSettle();
-        expect(find.text('Mira'), findsOneWidget);
-        await tester.tap(find.text('Mira'));
-        await tester.pumpAndSettle();
-        expect(find.text('Shuffle'), findsOneWidget);
-        await tester.tap(find.byIcon(Icons.close_rounded).last);
-        await tester.pumpAndSettle();
+        expect(find.text('No followed artists'), findsOneWidget);
 
-        // Tap Playlists tab -> scroll to Roadtrip -> tap Delete icon -> Cancel keeps -> Delete removes
         await tester.tap(find.text('Playlists'));
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('Roadtrip'),
-          150.0,
-          scrollable: find.byType(Scrollable).last,
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Roadtrip'), findsOneWidget);
-
-        await tester.ensureVisible(find.byTooltip('Delete Playlist'));
-        await tester.tap(find.byTooltip('Delete Playlist'));
-        await tester.pumpAndSettle();
-        expect(find.text('Delete Playlist'), findsOneWidget);
-        await tester.tap(find.text('Cancel'));
-        await tester.pumpAndSettle();
-        expect(find.text('Roadtrip'), findsOneWidget);
-
-        await tester.tap(find.byTooltip('Delete Playlist'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Delete'));
-        await tester.pumpAndSettle();
-        expect(find.text('Roadtrip'), findsNothing);
+        expect(find.text('New Playlist'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 100));
-        await db.close();
       },
     );
 
@@ -488,15 +433,12 @@ void main() {
         await tester.pumpAndSettle();
 
         final expectedCount = kShowcaseTracks.length;
-        expect(find.text('Up Next In Queue ($expectedCount)'), findsOneWidget);
+        expect(find.text('Up Next ($expectedCount)'), findsOneWidget);
         expect(find.byTooltip('Remove from queue'), findsWidgets);
 
         await tester.tap(find.byTooltip('Remove from queue').last);
         await tester.pumpAndSettle();
-        expect(
-          find.text('Up Next In Queue (${expectedCount - 1})'),
-          findsOneWidget,
-        );
+        expect(find.text('Up Next (${expectedCount - 1})'), findsOneWidget);
 
         await tester.tap(find.text('Clear'));
         await tester.pumpAndSettle();

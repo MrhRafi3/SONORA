@@ -7,7 +7,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("com.android.tools.build:gradle:8.7.0")
+        classpath("com.android.tools.build:gradle:9.3.1")
     }
 }
 
@@ -22,7 +22,8 @@ apply plugin: "com.android.library"
 
 android {
     namespace = "com.mrhrafi3.sonora_audio_engine"
-    compileSdk = 35
+    compileSdk = 36
+    ndkVersion = android.ndkVersion
 
     defaultConfig {
         minSdk = 24

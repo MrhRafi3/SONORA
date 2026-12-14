@@ -167,6 +167,8 @@ class AppearanceSettingsScreen extends ConsumerWidget {
 
   String _getAccentDescription(ThemeAccent accent) {
     switch (accent) {
+      case ThemeAccent.roseBlush:
+        return 'Warm muted rose blush on deep obsidian surfaces';
       case ThemeAccent.amberWarmth:
         return 'Classic vacuum tube glow and warm acoustic tonality';
       case ThemeAccent.roseCopper:

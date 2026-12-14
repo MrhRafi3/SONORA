@@ -65,19 +65,19 @@ void main() {
       // Verify header sections
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('Appearance'), findsOneWidget);
-      expect(find.text('Configuration Categories'), findsOneWidget);
+      expect(find.text('Account & Preferences'), findsOneWidget);
 
-      // Verify all 7 consolidated category cards
-      expect(find.text('Playback & Audio'), findsOneWidget);
+      // Verify all consolidated category cards
+      expect(find.text('Profile & Listening Stats'), findsOneWidget);
+      expect(find.text('Playback & Streaming'), findsOneWidget);
       expect(find.text('Equalizer & Sound'), findsOneWidget);
       expect(find.text('Appearance & Personalization'), findsOneWidget);
-      expect(find.text('Library & Storage'), findsOneWidget);
+      expect(find.text('Storage, Cache & Downloads'), findsOneWidget);
       expect(find.text('Notifications & Media Session'), findsOneWidget);
-      expect(find.text('Privacy & Permissions'), findsOneWidget);
+      expect(find.text('Privacy'), findsOneWidget);
       expect(find.text('About SONORA'), findsOneWidget);
 
-      // Verify Developer Credit pill on main card
-      expect(find.text('Mrh Rafi'), findsOneWidget);
+      expect(find.text('v1.0.1'), findsOneWidget);
 
       // Clean unmount
       await tester.pumpWidget(const SizedBox.shrink());
@@ -100,18 +100,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Bit-Perfect Direct Output'), findsOneWidget);
-      expect(find.text('High-Res DAC Streaming'), findsOneWidget);
-      expect(find.text('ReplayGain Normalization'), findsOneWidget);
+      expect(find.text('Streaming Quality'), findsOneWidget);
+      expect(find.text('Stream on Wi-Fi Only'), findsOneWidget);
+      expect(find.text('Radio Autoplay'), findsOneWidget);
       expect(find.text('Gapless Playback'), findsOneWidget);
-      expect(find.text('Crossfade Transition'), findsOneWidget);
+      expect(find.text('Crossfade'), findsOneWidget);
       expect(find.text('Pause on Disconnect'), findsOneWidget);
 
       // Initial state is true
       expect(container.read(settingsProvider).gaplessPlayback, isTrue);
 
       // Tap crossfade tile to open dialog
-      await tester.tap(find.text('Crossfade Transition'));
+      await tester.tap(find.text('Crossfade'));
       await tester.pumpAndSettle();
 
       expect(find.text('Crossfade Duration'), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
     });
 
     testWidgets(
-      'AboutSettingsScreen prominently displays developer credit Mrh Rafi',
+      'AboutSettingsScreen prominently displays developer credit MRH RAFI',
       (tester) async {
         tester.view.physicalSize = const Size(1200, 1600);
         tester.view.devicePixelRatio = 1.0;
@@ -143,26 +143,21 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Header Branding
         expect(find.text('SONORA'), findsOneWidget);
+        expect(find.text('VERSION 1.0.1'), findsOneWidget);
         expect(
-          find.text('Premium High-Resolution Offline Audio Player'),
+          find.text('A modern online music streaming application.'),
           findsOneWidget,
         );
 
-        // Developer Credit Requirement 3
-        expect(find.text('DEVELOPER & ARCHITECT'), findsOneWidget);
-        expect(find.text('Mrh Rafi'), findsOneWidget);
-        expect(
-          find.text('Audio Engineering, DSP & Flutter Architecture'),
-          findsOneWidget,
-        );
+        expect(find.text('DEVELOPER'), findsOneWidget);
+        expect(find.text('MRH RAFI'), findsOneWidget);
 
-        // Engine Architecture & Repository
-        expect(find.text('Engine Architecture'), findsOneWidget);
-        expect(find.text('C++17 DSP Core & Dart FFI'), findsOneWidget);
-        expect(find.text('GitHub Repository'), findsOneWidget);
+        expect(find.text('License'), findsOneWidget);
+        expect(find.text('GitHub'), findsOneWidget);
         expect(find.text('https://github.com/MrhRafi3/SONORA'), findsOneWidget);
+        expect(find.text('Third-Party Acknowledgements'), findsNothing);
+        expect(find.text('Privacy Information'), findsNothing);
 
         // Clean unmount
         await tester.pumpWidget(const SizedBox.shrink());
@@ -226,15 +221,15 @@ void main() {
       // Navigate to /settings
       router.go('/settings');
       await tester.pumpAndSettle();
-      expect(find.text('Configuration Categories'), findsOneWidget);
+      expect(find.text('Account & Preferences'), findsOneWidget);
 
       // Tap on About SONORA card
       await tester.tap(find.text('About SONORA'));
       await tester.pumpAndSettle();
 
-      // Should be on About page with Mrh Rafi credit
-      expect(find.text('Mrh Rafi'), findsOneWidget);
-      expect(find.text('DEVELOPER & ARCHITECT'), findsOneWidget);
+      // Should be on About page with MRH RAFI credit
+      expect(find.text('MRH RAFI'), findsOneWidget);
+      expect(find.text('DEVELOPER'), findsOneWidget);
 
       // Clean unmount
       await tester.pumpWidget(const SizedBox.shrink());

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../domain/music_catalog_provider.dart';
 import '../../domain/remote_track.dart';
+import '../providers/youtube_music_provider_adapter.dart';
 
 /// Aggregated search response across one or more online [MusicCatalogProvider]s.
 @immutable
@@ -128,8 +129,13 @@ class UnifiedCatalogRepository {
         }
       }
 
+      final ranked = YouTubeMusicProviderAdapter.rankOriginalTracks(
+        combined,
+        query,
+      );
+
       final result = UnifiedSearchResult(
-        tracks: List.unmodifiable(combined),
+        tracks: List.unmodifiable(ranked),
         hasMore: anyHasMore,
         providerErrors: Map.unmodifiable(providerErrors),
       );

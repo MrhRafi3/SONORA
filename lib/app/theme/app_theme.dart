@@ -113,12 +113,12 @@ extension SonoraThemeContext on BuildContext {
 
 /// Reusable Theme configuration for SONORA.
 abstract final class AppTheme {
-  /// Default Dark Theme: Audiophile deep charcoal with warm amber accents.
+  /// Default Dark Theme: Obsidian near-black with warm rose blush accents.
   static ThemeData get darkTheme => buildDarkTheme();
 
   /// Builds custom dark theme using the selected [ThemeAccent].
   static ThemeData buildDarkTheme({
-    ThemeAccent accent = ThemeAccent.amberWarmth,
+    ThemeAccent accent = ThemeAccent.roseBlush,
   }) {
     final textTheme = AppTypography.createDarkTextTheme();
 
@@ -277,10 +277,10 @@ abstract final class AppTheme {
 
   /// Builds custom light theme using the selected [ThemeAccent].
   static ThemeData buildLightTheme({
-    ThemeAccent accent = ThemeAccent.amberWarmth,
+    ThemeAccent accent = ThemeAccent.roseBlush,
   }) {
     final textTheme = AppTypography.createLightTextTheme();
-    final isDefault = accent == ThemeAccent.amberWarmth;
+    final isDefault = accent == ThemeAccent.roseBlush;
     final primaryColor = isDefault ? AppColors.lightAccent : accent.accentColor;
     final glowColor = isDefault ? AppColors.lightAccentGlow : accent.accentGlow;
     final goldColor = isDefault ? AppColors.lightAccentGold : accent.accentGold;
@@ -290,12 +290,8 @@ abstract final class AppTheme {
       surfaceOverlay: AppColors.lightSurfaceOverlay,
       accentGlow: glowColor,
       accentGold: goldColor,
-      backgroundGradient: const LinearGradient(
-        colors: [AppColors.lightBackground, AppColors.lightSurfaceElevated],
-      ),
-      cardGradient: const LinearGradient(
-        colors: [AppColors.lightSurface, AppColors.lightSurfaceElevated],
-      ),
+      backgroundGradient: AppColors.lightBackgroundGradient,
+      cardGradient: AppColors.lightCardGradient,
       accentGradient: LinearGradient(
         colors: [accent.accentLight, primaryColor],
       ),
@@ -335,7 +331,8 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: AppColors.lightSurface,
-        elevation: 0,
+        elevation: 0.5,
+        shadowColor: Colors.black.withValues(alpha: 0.08),
         shape: RoundedRectangleBorder(
           borderRadius: AppSpacing.roundedMd,
           side: const BorderSide(color: AppColors.lightBorder, width: 1),
