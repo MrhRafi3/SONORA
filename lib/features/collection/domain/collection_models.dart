@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/widgets/sonora_artwork_collage.dart';
 import '../../player/domain/media_source_ref.dart';
 import '../../player/domain/ui_track.dart';
 
@@ -84,6 +85,25 @@ class OnlinePlaylist {
   final List<UiTrack> tracks;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  bool get hasCustomCover =>
+      (coverImagePath != null && coverImagePath!.trim().isNotEmpty) ||
+      (artworkUrl != null && artworkUrl!.trim().isNotEmpty);
+
+  List<ArtworkSource> get collageArtworkSources {
+    final seen = <String>{};
+    final result = <ArtworkSource>[];
+    for (final track in tracks) {
+      final src = ArtworkSource(path: track.artworkPath, url: track.artworkUrl);
+      final key = src.dedupeKey;
+      if (key == null) continue;
+      if (seen.add(key)) {
+        result.add(src);
+        if (result.length == 4) break;
+      }
+    }
+    return result;
+  }
 
   String? get effectiveArtworkUrl {
     if (artworkUrl != null && artworkUrl!.isNotEmpty) return artworkUrl;
@@ -174,6 +194,16 @@ class SavedAlbum {
   final String? artworkUrl;
   final List<UiTrack> tracks;
   final DateTime savedAt;
+
+  String? get effectiveArtworkUrl {
+    if (artworkUrl != null && artworkUrl!.trim().isNotEmpty) return artworkUrl;
+    for (final track in tracks) {
+      if (track.artworkUrl != null && track.artworkUrl!.trim().isNotEmpty) {
+        return track.artworkUrl;
+      }
+    }
+    return null;
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,

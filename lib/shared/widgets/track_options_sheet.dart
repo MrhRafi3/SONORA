@@ -1,13 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../app/shell_overlay_controller.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_theme.dart';
 import '../../features/collection/domain/collection_models.dart';
 import '../../features/collection/presentation/collection_providers.dart';
 import '../../features/player/domain/ui_track.dart';
 import '../../features/player/presentation/player_state.dart';
+import '../../features/player/presentation/widgets/audio_inspector_sheet.dart';
 import '../../features/playlists/presentation/widgets/playlist_editor_dialog.dart';
 import 'sonora_artwork.dart';
+import 'sonora_artwork_collage.dart';
+import 'sonora_overlay_host.dart';
 
 /// Opens a context actions sheet for [track]: Play Next, Add to Queue,
 /// Like/Unlike, Add to Playlist (with duplicate detection), Save Album,
@@ -18,222 +22,251 @@ Future<void> showTrackOptionsSheet(
   UiTrack track, {
   List<UiTrack>? queue,
 }) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: context.sonoraTheme.surfaceElevated,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: AppSpacing.cornerLg),
-    ),
-    builder: (sheetContext) {
-      return Consumer(
-        builder: (context, ref, _) {
-          final collection = ref.watch(onlineCollectionProvider);
-          final isLiked = collection.isLiked(track.canonicalId);
-          final primaryArtist = track.artist
-              .split(RegExp(r'[,&•]'))
-              .first
-              .trim();
-          final isFollowed = collection.isArtistFollowed(primaryArtist);
-          final albumTitle = track.album.isNotEmpty && track.album != 'Single'
-              ? track.album
-              : track.title;
-          final albumId =
-              'alb_${'${track.artist.toLowerCase()}::${albumTitle.toLowerCase()}'.hashCode}';
-          final isAlbumSaved = collection.isAlbumSaved(albumId);
+  final useCapsule = isInsideCompactAppShell(context);
+  final overlayNotifier = ref.read(shellOverlayProvider.notifier);
+  final flowToken = useCapsule ? overlayNotifier.acquire() : null;
+  Future<void> Function()? chainedAction;
 
-          return SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      AppSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        SonoraArtwork(
-                          size: 48,
-                          primaryColor: track.artworkColor,
-                          accentColor: track.accentColor,
-                          artworkPath: track.artworkPath,
-                          artworkUrl: track.artworkUrl,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                track.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(sheetContext)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                              Text(
-                                '${track.artist} • ${track.album}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(sheetContext)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(sheetContext)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.6),
-                                    ),
-                              ),
-                            ],
+  try {
+    await showSonoraOverlaySheet<void>(
+      context: context,
+      ref: ref,
+      backgroundColor: context.sonoraTheme.surfaceElevated,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: AppSpacing.cornerLg),
+      ),
+      builder: (sheetContext) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final collection = ref.watch(onlineCollectionProvider);
+            final isLiked = collection.isLiked(track.canonicalId);
+            final primaryArtist = track.artist
+                .split(RegExp(r'[,&•]'))
+                .first
+                .trim();
+            final isFollowed = collection.isArtistFollowed(primaryArtist);
+            final albumTitle = track.album.isNotEmpty && track.album != 'Single'
+                ? track.album
+                : track.title;
+            final albumId =
+                'alb_${'${track.artist.toLowerCase()}::${albumTitle.toLowerCase()}'.hashCode}';
+            final isAlbumSaved = collection.isAlbumSaved(albumId);
+
+            return SafeArea(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                        AppSpacing.sm,
+                      ),
+                      child: Row(
+                        children: [
+                          SonoraArtwork(
+                            size: 48,
+                            primaryColor: track.artworkColor,
+                            accentColor: track.accentColor,
+                            artworkPath: track.artworkPath,
+                            artworkUrl: track.artworkUrl,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.playlist_play_rounded),
-                    title: const Text('Play Next'),
-                    onTap: () async {
-                      Navigator.pop(sheetContext);
-                      await ref.read(playerProvider.notifier).playNext(track);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Queued "${track.title}" to play next',
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  track.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(sheetContext)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                Text(
+                                  '${track.artist} • ${track.album}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(sheetContext)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(sheetContext)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.6),
+                                      ),
+                                ),
+                              ],
                             ),
                           ),
-                        );
-                      }
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.add_to_queue_rounded),
-                    title: const Text('Add to Queue'),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      ref.read(playerProvider.notifier).addToQueue(track);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Added "${track.title}" to queue'),
-                        ),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.radio_rounded),
-                    title: const Text('Start Track Radio'),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      ref
-                          .read(playerProvider.notifier)
-                          .startRadioFromTrack(track);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      isLiked
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      color: isLiked
-                          ? Theme.of(sheetContext).colorScheme.primary
-                          : null,
+                        ],
+                      ),
                     ),
-                    title: Text(
-                      isLiked
-                          ? 'Remove from Liked Songs'
-                          : 'Add to Liked Songs',
-                    ),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      final nowLiked = ref
-                          .read(onlineCollectionProvider.notifier)
-                          .toggleLike(track);
-                      ref
-                          .read(playerProvider.notifier)
-                          .syncTrackFavorite(track.canonicalId, nowLiked);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.playlist_add_rounded),
-                    title: const Text('Add to Playlist'),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      _showPlaylistPicker(context, ref, track);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      isAlbumSaved
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      color: isAlbumSaved
-                          ? Theme.of(sheetContext).colorScheme.primary
-                          : null,
-                    ),
-                    title: Text(
-                      isAlbumSaved ? 'Remove Saved Album' : 'Save Album',
-                    ),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      ref
-                          .read(onlineCollectionProvider.notifier)
-                          .toggleSaveAlbum(
-                            SavedAlbum(
-                              id: albumId,
-                              title: albumTitle,
-                              artist: track.artist,
-                              artworkUrl: track.artworkUrl,
-                              tracks: queue != null && queue.isNotEmpty
-                                  ? queue
-                                  : [track],
-                              savedAt: DateTime.now(),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.playlist_play_rounded),
+                      title: const Text('Play Next'),
+                      onTap: () async {
+                        Navigator.pop(sheetContext);
+                        await ref.read(playerProvider.notifier).playNext(track);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Queued "${track.title}" to play next',
+                              ),
                             ),
                           );
-                    },
-                  ),
-                  if (primaryArtist.isNotEmpty)
+                        }
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.add_to_queue_rounded),
+                      title: const Text('Add to Queue'),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        ref.read(playerProvider.notifier).addToQueue(track);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Added "${track.title}" to queue'),
+                          ),
+                        );
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.radio_rounded),
+                      title: const Text('Start Track Radio'),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        ref
+                            .read(playerProvider.notifier)
+                            .startRadioFromTrack(track);
+                      },
+                    ),
                     ListTile(
                       leading: Icon(
-                        isFollowed
-                            ? Icons.person_remove_outlined
-                            : Icons.person_add_outlined,
+                        isLiked
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: isLiked
+                            ? Theme.of(sheetContext).colorScheme.primary
+                            : null,
                       ),
                       title: Text(
-                        isFollowed
-                            ? 'Unfollow $primaryArtist'
-                            : 'Follow $primaryArtist',
+                        isLiked
+                            ? 'Remove from Liked Songs'
+                            : 'Add to Liked Songs',
+                      ),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        final nowLiked = ref
+                            .read(onlineCollectionProvider.notifier)
+                            .toggleLike(track);
+                        ref
+                            .read(playerProvider.notifier)
+                            .syncTrackFavorite(track.canonicalId, nowLiked);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.playlist_add_rounded),
+                      title: const Text('Add to Playlist'),
+                      onTap: () {
+                        chainedAction = () =>
+                            _showPlaylistPicker(context, ref, track);
+                        Navigator.pop(sheetContext);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.info_outline_rounded),
+                      title: const Text('Song Info & Audio Specs'),
+                      onTap: () {
+                        chainedAction = () => showSonoraOverlaySheet<void>(
+                          context: context,
+                          ref: ref,
+                          isScrollControlled: true,
+                          builder: (_) => AudioInspectorSheet(track: track),
+                        );
+                        Navigator.pop(sheetContext);
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(
+                        isAlbumSaved
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        color: isAlbumSaved
+                            ? Theme.of(sheetContext).colorScheme.primary
+                            : null,
+                      ),
+                      title: Text(
+                        isAlbumSaved ? 'Remove Saved Album' : 'Save Album',
                       ),
                       onTap: () {
                         Navigator.pop(sheetContext);
                         ref
                             .read(onlineCollectionProvider.notifier)
-                            .toggleFollowArtist(
-                              FollowedArtist(
-                                id: 'art_${primaryArtist.toLowerCase().hashCode}',
-                                name: primaryArtist,
+                            .toggleSaveAlbum(
+                              SavedAlbum(
+                                id: albumId,
+                                title: albumTitle,
+                                artist: track.artist,
                                 artworkUrl: track.artworkUrl,
-                                followedAt: DateTime.now(),
+                                tracks: queue != null && queue.isNotEmpty
+                                    ? queue
+                                    : [track],
+                                savedAt: DateTime.now(),
                               ),
                             );
                       },
                     ),
-                ],
+                    if (primaryArtist.isNotEmpty)
+                      ListTile(
+                        leading: Icon(
+                          isFollowed
+                              ? Icons.person_remove_outlined
+                              : Icons.person_add_outlined,
+                        ),
+                        title: Text(
+                          isFollowed
+                              ? 'Unfollow $primaryArtist'
+                              : 'Follow $primaryArtist',
+                        ),
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          ref
+                              .read(onlineCollectionProvider.notifier)
+                              .toggleFollowArtist(
+                                FollowedArtist(
+                                  id: 'art_${primaryArtist.toLowerCase().hashCode}',
+                                  name: primaryArtist,
+                                  artworkUrl: track.artworkUrl,
+                                  followedAt: DateTime.now(),
+                                ),
+                              );
+                        },
+                      ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
-      );
-    },
-  );
+            );
+          },
+        );
+      },
+    );
+    if (chainedAction != null && context.mounted) {
+      await chainedAction!();
+    }
+  } finally {
+    if (flowToken != null) {
+      overlayNotifier.release(flowToken);
+    }
+  }
 }
 
 Future<void> _showPlaylistPicker(
@@ -241,8 +274,10 @@ Future<void> _showPlaylistPicker(
   WidgetRef ref,
   UiTrack track,
 ) async {
-  await showModalBottomSheet<void>(
+  bool openCreateDialog = false;
+  await showSonoraOverlaySheet<void>(
     context: context,
+    ref: ref,
     backgroundColor: context.sonoraTheme.surfaceElevated,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: AppSpacing.cornerLg),
@@ -277,9 +312,9 @@ Future<void> _showPlaylistPicker(
                       TextButton.icon(
                         icon: const Icon(Icons.add_rounded),
                         label: const Text('New'),
-                        onPressed: () async {
+                        onPressed: () {
+                          openCreateDialog = true;
                           Navigator.pop(sheetContext);
-                          await _createAndAddPlaylist(context, ref, track);
                         },
                       ),
                     ],
@@ -309,10 +344,10 @@ Future<void> _showPlaylistPicker(
                           (t) => t.canonicalId == track.canonicalId,
                         );
                         return ListTile(
-                          leading: SonoraArtwork(
+                          leading: SonoraPlaylistArtwork(
+                            playlist: pl,
                             size: 42,
                             borderRadius: AppSpacing.roundedSm,
-                            artworkUrl: pl.effectiveArtworkUrl,
                           ),
                           title: Text(pl.name),
                           subtitle: Text(
@@ -354,6 +389,9 @@ Future<void> _showPlaylistPicker(
       );
     },
   );
+  if (openCreateDialog && context.mounted) {
+    await _createAndAddPlaylist(context, ref, track);
+  }
 }
 
 Future<void> _createAndAddPlaylist(
@@ -361,8 +399,9 @@ Future<void> _createAndAddPlaylist(
   WidgetRef ref,
   UiTrack track,
 ) async {
-  final result = await showDialog<PlaylistEditorResult>(
+  final result = await showSonoraOverlayDialog<PlaylistEditorResult>(
     context: context,
+    ref: ref,
     builder: (_) => const PlaylistEditorDialog(
       title: 'New Playlist',
       confirmLabel: 'Create',

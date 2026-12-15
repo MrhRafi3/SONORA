@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../features/collection/presentation/liked_songs_screen.dart';
+import '../features/collection/presentation/recently_played_screen.dart';
 import '../features/discover/presentation/category_detail_screen.dart';
 import '../features/discover/presentation/discover_screen.dart';
 import '../features/equalizer/presentation/equalizer_screen.dart';
@@ -148,6 +150,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => AppMotion.buildPage(
           key: state.pageKey,
           child: const DiscoverScreen(),
+          transitionType: AppTransitionType.sharedAxis,
+        ),
+      ),
+      GoRoute(
+        path: '/liked-songs',
+        name: 'liked_songs',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => AppMotion.buildPage(
+          key: state.pageKey,
+          child: const LikedSongsScreen(),
+          transitionType: AppTransitionType.sharedAxis,
+        ),
+      ),
+      GoRoute(
+        path: '/recently-played',
+        name: 'recently_played',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => AppMotion.buildPage(
+          key: state.pageKey,
+          child: const RecentlyPlayedScreen(),
           transitionType: AppTransitionType.sharedAxis,
         ),
       ),

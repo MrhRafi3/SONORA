@@ -29,10 +29,13 @@ class SonoraGlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final effectiveTint =
         tintColor ??
-        (isDark ? const Color(0xB8181418) : const Color(0xE0F8FAFC));
+        (isDark
+            ? theme.colorScheme.surface.withValues(alpha: 0.72)
+            : const Color(0xE0F8FAFC));
     final effectiveBorder =
         borderColor ??
         (isDark

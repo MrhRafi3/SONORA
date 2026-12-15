@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../app/app.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/theme_accent.dart';
 import '../../../../shared/widgets/section_header.dart';
 
-/// Subpage for app theme mode and audiophile accent palette customization.
+/// Subpage for Dynamic Dark Gray theme info and fallback accent customization.
 class AppearanceSettingsScreen extends ConsumerWidget {
   const AppearanceSettingsScreen({super.key});
 
@@ -14,7 +13,6 @@ class AppearanceSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final sonora = context.sonoraTheme;
-    final currentThemeMode = ref.watch(themeModeProvider);
     final currentAccent = ref.watch(themeAccentProvider);
 
     return Scaffold(
@@ -24,38 +22,55 @@ class AppearanceSettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           children: [
             const SectionHeader(
-              title: 'Interface Theme',
-              subtitle: 'Select visual appearance mode',
+              title: 'Dynamic Dark Gray Theme',
+              subtitle:
+                  'Unified dark-gray surfaces subtly tinted by active artwork',
             ),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
                 vertical: AppSpacing.xs,
               ),
-              child: SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.dark,
-                    icon: Icon(Icons.dark_mode_rounded),
-                    label: Text('Dark'),
+              child: Container(
+                padding: AppSpacing.insetsMd,
+                decoration: BoxDecoration(
+                  color: sonora.surfaceElevated,
+                  borderRadius: AppSpacing.roundedMd,
+                  border: Border.all(
+                    color: theme.colorScheme.outline.withValues(alpha: 0.2),
                   ),
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.light,
-                    icon: Icon(Icons.light_mode_rounded),
-                    label: Text('Light'),
-                  ),
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.system,
-                    icon: Icon(Icons.brightness_auto_rounded),
-                    label: Text('System'),
-                  ),
-                ],
-                selected: {currentThemeMode},
-                onSelectionChanged: (newSelection) {
-                  ref
-                      .read(themeModeProvider.notifier)
-                      .setThemeMode(newSelection.first);
-                },
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.colorScheme.primary.withValues(
+                          alpha: 0.16,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.auto_awesome_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        'SONORA automatically blends muted tones from the currently playing song artwork into its dark-gray interface while preserving readability.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.78,
+                          ),
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.md),

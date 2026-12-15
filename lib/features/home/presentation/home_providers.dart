@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../player/domain/ui_track.dart';
 import '../../streaming/presentation/streaming_providers.dart';
+import '../data/home_feed_cache_service.dart';
 
 @immutable
 class HomeAlbumSummary {
@@ -92,15 +94,44 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
     'Jazz',
   ];
 
+  static const _cacheService = HomeFeedCacheService();
+
   bool _didLoadInitial = false;
+  int _loadSeq = 0;
 
   @override
   HomeFeedState build() {
     if (!Platform.environment.containsKey('FLUTTER_TEST') && !_didLoadInitial) {
       _didLoadInitial = true;
-      Future.microtask(() => loadFeed());
+      Future.microtask(_hydrateAndRefresh);
     }
     return const HomeFeedState();
+  }
+
+  Future<void> _hydrateAndRefresh() async {
+    final cached = await _cacheService.load();
+    if (!ref.mounted) return;
+    if (cached != null &&
+        (cached.trending.isNotEmpty ||
+            cached.discover.isNotEmpty ||
+            cached.newReleases.isNotEmpty)) {
+      final allTracks = [
+        ...cached.trending,
+        ...cached.discover,
+        ...cached.newReleases,
+      ];
+      state = state.copyWith(
+        selectedGenre: cached.genre,
+        trendingTracks: List.unmodifiable(cached.trending),
+        discoverTracks: List.unmodifiable(cached.discover),
+        newReleaseTracks: List.unmodifiable(cached.newReleases),
+        recommendedAlbums: List.unmodifiable(_groupAlbums(allTracks)),
+        popularArtists: List.unmodifiable(_groupArtists(allTracks)),
+        isLoading: false,
+        clearError: true,
+      );
+    }
+    await loadFeed(genre: cached?.genre);
   }
 
   Future<void> selectGenre(String genre) async {
@@ -111,7 +142,10 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
 
   Future<void> loadFeed({String? genre}) async {
     final activeGenre = genre ?? state.selectedGenre;
-    state = state.copyWith(isLoading: true, clearError: true);
+    final seq = ++_loadSeq;
+    final hasWarmData =
+        state.trendingTracks.isNotEmpty || state.discoverTracks.isNotEmpty;
+    state = state.copyWith(isLoading: !hasWarmData, clearError: true);
 
     try {
       final repo = ref.read(unifiedCatalogRepositoryProvider);
@@ -125,42 +159,84 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
           ? 'new music 2025 2026 official'
           : 'new $activeGenre releases';
 
-      final results = await Future.wait([
-        repo.searchTracks(trendingQuery, limit: 14),
-        repo.searchTracks(discoverQuery, limit: 12),
-        repo.searchTracks(newReleasesQuery, limit: 12),
+      var trending = state.trendingTracks;
+      var discover = state.discoverTracks;
+      var newReleases = state.newReleaseTracks;
+      var failedCount = 0;
+
+      void emitProgressive({required bool isFinal}) {
+        if (!ref.mounted || seq != _loadSeq) return;
+        final allTracks = [...trending, ...discover, ...newReleases];
+        state = state.copyWith(
+          trendingTracks: List.unmodifiable(trending),
+          discoverTracks: List.unmodifiable(discover),
+          newReleaseTracks: List.unmodifiable(newReleases),
+          recommendedAlbums: List.unmodifiable(_groupAlbums(allTracks)),
+          popularArtists: List.unmodifiable(_groupArtists(allTracks)),
+          isLoading: !isFinal && trending.isEmpty && discover.isEmpty,
+          errorMessage: isFinal && allTracks.isEmpty && failedCount >= 3
+              ? 'Unable to reach online music catalog. Pull to refresh.'
+              : null,
+        );
+      }
+
+      Future<void> runQuery(
+        String query,
+        int limit,
+        void Function(List<UiTrack> tracks) apply,
+      ) async {
+        try {
+          final res = await repo.searchTracks(
+            query,
+            limit: limit,
+            onPartialResult: (partial) {
+              if (!ref.mounted || seq != _loadSeq || partial.tracks.isEmpty) {
+                return;
+              }
+              apply(partial.tracks.map((t) => t.toUiTrack()).toList());
+              emitProgressive(isFinal: false);
+            },
+          );
+          if (!ref.mounted || seq != _loadSeq) return;
+          if (res.tracks.isNotEmpty) {
+            apply(res.tracks.map((t) => t.toUiTrack()).toList());
+          } else if (res.providerErrors.isNotEmpty) {
+            failedCount++;
+          }
+          emitProgressive(isFinal: false);
+        } catch (_) {
+          failedCount++;
+        }
+      }
+
+      await Future.wait<void>([
+        runQuery(trendingQuery, 14, (list) => trending = list),
+        runQuery(discoverQuery, 12, (list) => discover = list),
+        runQuery(newReleasesQuery, 12, (list) => newReleases = list),
       ]);
 
-      if (!ref.mounted) return;
+      if (!ref.mounted || seq != _loadSeq) return;
+      emitProgressive(isFinal: true);
 
-      final trending = results[0].tracks.map((t) => t.toUiTrack()).toList();
-      final discover = results[1].tracks.map((t) => t.toUiTrack()).toList();
-      final newReleases = results[2].tracks.map((t) => t.toUiTrack()).toList();
-
-      final allTracks = [...trending, ...discover, ...newReleases];
-      final albums = _groupAlbums(allTracks);
-      final artists = _groupArtists(allTracks);
-
-      final allFailed =
-          allTracks.isEmpty &&
-          results.every((r) => r.providerErrors.isNotEmpty);
-
-      state = state.copyWith(
-        trendingTracks: List.unmodifiable(trending),
-        discoverTracks: List.unmodifiable(discover),
-        newReleaseTracks: List.unmodifiable(newReleases),
-        recommendedAlbums: List.unmodifiable(albums),
-        popularArtists: List.unmodifiable(artists),
-        isLoading: false,
-        errorMessage: allFailed
-            ? 'Unable to reach online music catalog. Pull to refresh.'
-            : null,
-      );
+      if (trending.isNotEmpty ||
+          discover.isNotEmpty ||
+          newReleases.isNotEmpty) {
+        unawaited(
+          _cacheService.save(
+            genre: activeGenre,
+            trending: trending,
+            discover: discover,
+            newReleases: newReleases,
+          ),
+        );
+      }
     } catch (_) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || seq != _loadSeq) return;
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Unable to load online music feed. Check connection.',
+        errorMessage: state.trendingTracks.isEmpty
+            ? 'Unable to load online music feed. Check connection.'
+            : null,
       );
     }
   }
@@ -179,11 +255,17 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
       final title = first.album.isNotEmpty && first.album != 'Single'
           ? first.album
           : first.title;
+      final artworkUrl = entry.value
+          .map((t) => t.artworkUrl)
+          .firstWhere(
+            (url) => url != null && url.trim().isNotEmpty,
+            orElse: () => null,
+          );
       return HomeAlbumSummary(
         id: 'alb_${entry.key.hashCode}',
         title: title,
         artist: first.artist,
-        artworkUrl: first.artworkUrl,
+        artworkUrl: artworkUrl,
         tracks: List.unmodifiable(entry.value),
       );
     }).toList();
@@ -197,9 +279,15 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
       map.putIfAbsent(artist, () => []).add(t);
     }
     return map.entries.take(10).map((entry) {
+      final artworkUrl = entry.value
+          .map((t) => t.artworkUrl)
+          .firstWhere(
+            (url) => url != null && url.trim().isNotEmpty,
+            orElse: () => null,
+          );
       return HomeArtistSummary(
         name: entry.key,
-        artworkUrl: entry.value.first.artworkUrl,
+        artworkUrl: artworkUrl,
         tracks: List.unmodifiable(entry.value),
       );
     }).toList();

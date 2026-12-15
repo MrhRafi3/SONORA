@@ -1,7 +1,7 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/animated_play_pause_button.dart';
@@ -13,7 +13,10 @@ import '../../../shared/widgets/track_tile.dart';
 import '../../collection/presentation/collection_providers.dart';
 import '../domain/ui_track.dart';
 import 'player_state.dart';
+import 'widgets/audio_inspector_sheet.dart';
+import 'widgets/live_lyrics_view.dart';
 import 'widgets/lyrics_sheet.dart';
+import 'widgets/now_playing_backdrop.dart';
 
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key});
@@ -194,253 +197,282 @@ class PlayerScreen extends ConsumerWidget {
     }
 
     final isLiked = collection.isLiked(track.canonicalId) || track.isFavorite;
+    final disableAnimations =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
-    final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? const [Color(0xFF2B2024), AppColors.darkBackground]
-                : [
-                    theme.colorScheme.primary.withValues(alpha: 0.12),
-                    theme.scaffoldBackgroundColor,
-                  ],
-          ),
-        ),
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final artSize = (constraints.maxHeight * 0.32).clamp(
-                140.0,
-                320.0,
-              );
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Column(
-                  children: [
-                    // Top bar
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Close',
-                          icon: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 30,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          NowPlayingBackdrop(track: track),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompactHeight = constraints.maxHeight < 680;
+                final artSize = math
+                    .min(
+                      constraints.maxWidth - 40,
+                      constraints.maxHeight * (isCompactHeight ? 0.28 : 0.35),
+                    )
+                    .clamp(124.0, 310.0);
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  child: Column(
+                    children: [
+                      // 1. Top navigation/actions
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Close',
+                            icon: const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 30,
+                            ),
+                            onPressed: () => context.pop(),
                           ),
-                          onPressed: () => context.pop(),
-                        ),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                'NOW PLAYING',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  letterSpacing: 1.4,
-                                  color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.6,
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'NOW PLAYING',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    letterSpacing: 1.4,
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.65),
                                   ),
                                 ),
-                              ),
-                              Text(
-                                _providerLabel(track.providerId),
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                Text(
+                                  _providerLabel(track.providerId),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'More options',
-                          icon: const Icon(Icons.more_horiz_rounded),
-                          onPressed: () =>
-                              showTrackOptionsSheet(context, ref, track),
-                        ),
-                      ],
-                    ),
-
-                    const Spacer(),
-
-                    // Cinematic Album Artwork
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      child: SizedBox(
-                        key: ValueKey(track.canonicalId),
-                        width: artSize,
-                        height: artSize,
-                        child: SonoraArtwork(
-                          size: artSize,
-                          borderRadius: BorderRadius.circular(24),
-                          showGlow: true,
-                          heroTag: 'now-playing-art',
-                          artworkPath: track.artworkPath,
-                          artworkUrl: track.artworkUrl,
-                          primaryColor: track.artworkColor,
-                          accentColor: theme.colorScheme.primary,
-                        ),
+                          IconButton(
+                            tooltip: 'More options',
+                            icon: const Icon(Icons.more_horiz_rounded),
+                            onPressed: () =>
+                                showTrackOptionsSheet(context, ref, track),
+                          ),
+                        ],
                       ),
-                    ),
 
-                    const Spacer(),
+                      SizedBox(height: isCompactHeight ? 6 : 12),
 
-                    // Track Metadata + Like button
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                track.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                track.album.isNotEmpty &&
-                                        track.album != 'Single'
-                                    ? '${track.artist} • ${track.album}'
-                                    : track.artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.72,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SonoraAnimatedLikeButton(
-                          isLiked: isLiked,
-                          onPressed: () => ref
-                              .read(playerProvider.notifier)
-                              .toggleFavorite(),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        FormatBadge(label: track.audioFormat),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${track.sampleRate} • ${track.bitDepth}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.55,
+                      // 2. Large, sharp, centered album artwork
+                      Center(
+                        child: AnimatedSwitcher(
+                          duration: disableAnimations
+                              ? Duration.zero
+                              : const Duration(milliseconds: 300),
+                          child: SizedBox(
+                            key: ValueKey(track.canonicalId),
+                            width: artSize,
+                            height: artSize,
+                            child: SonoraArtwork(
+                              size: artSize,
+                              borderRadius: BorderRadius.circular(24),
+                              showGlow: true,
+                              heroTag: 'now-playing-art',
+                              artworkPath: track.artworkPath,
+                              artworkUrl: track.artworkUrl,
+                              primaryColor: track.artworkColor,
+                              accentColor: theme.colorScheme.primary,
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
 
-                    const SizedBox(height: 16),
+                      SizedBox(height: isCompactHeight ? 10 : 16),
 
-                    // Isolated Seek Bar
-                    _PlayerSeekBar(),
-
-                    const SizedBox(height: 16),
-
-                    // Transport Controls
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        IconButton(
-                          tooltip: 'Shuffle',
-                          icon: Icon(
-                            Icons.shuffle_rounded,
-                            color: isShuffle
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.7,
+                      // 3. Song title + artist name + like & format badge
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  track.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style:
+                                      (isCompactHeight
+                                              ? theme.textTheme.titleLarge
+                                              : theme.textTheme.headlineSmall)
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  track.album.isNotEmpty &&
+                                          track.album != 'Single'
+                                      ? '${track.artist} • ${track.album}'
+                                      : track.artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.74),
                                   ),
+                                ),
+                              ],
+                            ),
                           ),
-                          onPressed: () =>
-                              ref.read(playerProvider.notifier).toggleShuffle(),
-                        ),
-                        IconButton(
-                          tooltip: 'Previous',
-                          icon: const Icon(
-                            Icons.skip_previous_rounded,
-                            size: 36,
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => _showAudioInspector(context, track),
+                            child: FormatBadge(label: track.audioFormat),
                           ),
-                          onPressed: () =>
-                              ref.read(playerProvider.notifier).previousTrack(),
-                        ),
-                        AnimatedPlayPauseButton(
-                          size: 68,
-                          iconSize: 34,
-                          isPlaying: isPlaying,
-                          backgroundColor: theme.colorScheme.primary,
-                          iconColor: theme.colorScheme.onPrimary,
-                          onPressed: () => ref
-                              .read(playerProvider.notifier)
-                              .togglePlayPause(),
-                        ),
-                        IconButton(
-                          tooltip: 'Next',
-                          icon: const Icon(Icons.skip_next_rounded, size: 36),
-                          onPressed: () =>
-                              ref.read(playerProvider.notifier).nextTrack(),
-                        ),
-                        IconButton(
-                          tooltip: 'Repeat',
-                          icon: Icon(
-                            repeatMode == PlaybackRepeatMode.one
-                                ? Icons.repeat_one_rounded
-                                : Icons.repeat_rounded,
-                            color: repeatMode != PlaybackRepeatMode.off
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.7,
-                                  ),
+                          SonoraAnimatedLikeButton(
+                            isLiked: isLiked,
+                            onPressed: () => ref
+                                .read(playerProvider.notifier)
+                                .toggleFavorite(),
                           ),
-                          onPressed: () =>
-                              ref.read(playerProvider.notifier).toggleRepeat(),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
 
-                    const SizedBox(height: 18),
+                      SizedBox(height: isCompactHeight ? 4 : 8),
 
-                    // Bottom Utility Bar (Lyrics, Queue, Equalizer)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        TextButton.icon(
-                          icon: const Icon(Icons.lyrics_outlined, size: 20),
-                          label: const Text('Lyrics'),
-                          onPressed: () => _showLyricsSheet(context, track),
+                      // 4. Compact 3-line inline synchronized lyrics
+                      SizedBox(
+                        height: isCompactHeight ? 98 : 114,
+                        child: LiveLyricsView(
+                          key: const Key('now_playing_inline_lyrics'),
+                          track: track,
+                          isInline: true,
                         ),
-                        TextButton.icon(
-                          icon: const Icon(Icons.queue_music_rounded, size: 20),
-                          label: const Text('Queue'),
-                          onPressed: () => _showQueueSheet(context, ref),
-                        ),
-                        TextButton.icon(
-                          icon: const Icon(Icons.graphic_eq_rounded, size: 20),
-                          label: const Text('EQ'),
-                          onPressed: () => context.push('/equalizer'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                ),
-              );
-            },
+                      ),
+
+                      const Spacer(),
+
+                      SizedBox(height: isCompactHeight ? 4 : 8),
+
+                      // 5. Playback progress timeline and duration
+                      _PlayerSeekBar(),
+
+                      SizedBox(height: isCompactHeight ? 4 : 10),
+
+                      // 6. Playback controls
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            tooltip: 'Shuffle',
+                            icon: Icon(
+                              Icons.shuffle_rounded,
+                              color: isShuffle
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.72,
+                                    ),
+                            ),
+                            onPressed: () => ref
+                                .read(playerProvider.notifier)
+                                .toggleShuffle(),
+                          ),
+                          IconButton(
+                            tooltip: 'Previous',
+                            icon: const Icon(
+                              Icons.skip_previous_rounded,
+                              size: 34,
+                            ),
+                            onPressed: () => ref
+                                .read(playerProvider.notifier)
+                                .previousTrack(),
+                          ),
+                          AnimatedPlayPauseButton(
+                            size: isCompactHeight ? 58 : 66,
+                            iconSize: isCompactHeight ? 30 : 34,
+                            isPlaying: isPlaying,
+                            backgroundColor: theme.colorScheme.primary,
+                            iconColor: theme.colorScheme.onPrimary,
+                            onPressed: () => ref
+                                .read(playerProvider.notifier)
+                                .togglePlayPause(),
+                          ),
+                          IconButton(
+                            tooltip: 'Next',
+                            icon: const Icon(Icons.skip_next_rounded, size: 34),
+                            onPressed: () =>
+                                ref.read(playerProvider.notifier).nextTrack(),
+                          ),
+                          IconButton(
+                            tooltip: 'Repeat',
+                            icon: Icon(
+                              repeatMode == PlaybackRepeatMode.one
+                                  ? Icons.repeat_one_rounded
+                                  : Icons.repeat_rounded,
+                              color: repeatMode != PlaybackRepeatMode.off
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.72,
+                                    ),
+                            ),
+                            onPressed: () => ref
+                                .read(playerProvider.notifier)
+                                .toggleRepeat(),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: isCompactHeight ? 4 : 10),
+
+                      // Bottom Utility Bar (Lyrics, Queue, Equalizer)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          TextButton.icon(
+                            icon: const Icon(Icons.lyrics_outlined, size: 19),
+                            label: const Text('Lyrics'),
+                            onPressed: () => _showLyricsSheet(context, track),
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(
+                              Icons.queue_music_rounded,
+                              size: 19,
+                            ),
+                            label: const Text('Queue'),
+                            onPressed: () => _showQueueSheet(context, ref),
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(
+                              Icons.graphic_eq_rounded,
+                              size: 19,
+                            ),
+                            label: const Text('EQ'),
+                            onPressed: () => context.push('/equalizer'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
-        ),
+        ],
       ),
+    );
+  }
+
+  void _showAudioInspector(BuildContext context, UiTrack track) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.sonoraTheme.surfaceElevated,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: AppSpacing.cornerXl),
+      ),
+      builder: (_) => AudioInspectorSheet(track: track),
     );
   }
 

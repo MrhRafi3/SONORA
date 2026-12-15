@@ -376,7 +376,7 @@ void main() {
       expect(find.text('Jazz'), findsOneWidget);
     });
 
-    testWidgets('SonoraApp switches smoothly between Dark and Light themes', (
+    testWidgets('SonoraApp enforces single Dynamic Dark Gray theme mode', (
       tester,
     ) async {
       final container = ProviderContainer();
@@ -390,10 +390,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(container.read(themeModeProvider), ThemeMode.dark);
-      container.read(themeModeProvider.notifier).setThemeMode(ThemeMode.light);
-      await tester.pumpAndSettle();
-      expect(container.read(themeModeProvider), ThemeMode.light);
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.themeMode, ThemeMode.dark);
+      expect(app.theme?.brightness, Brightness.dark);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 100));

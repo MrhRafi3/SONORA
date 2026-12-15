@@ -113,7 +113,8 @@ class _PlaylistEditorDialogState extends State<PlaylistEditorDialog> {
     final sonora = context.sonoraTheme;
 
     return AlertDialog(
-      backgroundColor: sonora.surfaceElevated,
+      backgroundColor:
+          theme.dialogTheme.backgroundColor ?? sonora.surfaceElevated,
       shape: const RoundedRectangleBorder(borderRadius: AppSpacing.roundedLg),
       title: Text(widget.title),
       content: SingleChildScrollView(

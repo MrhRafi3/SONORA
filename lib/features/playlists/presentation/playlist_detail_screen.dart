@@ -5,8 +5,9 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/services/local_image_service.dart';
 import '../../../shared/widgets/empty_state_view.dart';
-import '../../../shared/widgets/sonora_artwork.dart';
+import '../../../shared/widgets/sonora_artwork_collage.dart';
 import '../../../shared/widgets/sonora_buttons.dart';
+import '../../../shared/widgets/sonora_overlay_host.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/domain/collection_models.dart';
@@ -32,8 +33,9 @@ class PlaylistDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     OnlinePlaylist playlist,
   ) async {
-    final result = await showDialog<PlaylistEditorResult>(
+    final result = await showSonoraOverlayDialog<PlaylistEditorResult>(
       context: context,
+      ref: ref,
       builder: (_) => PlaylistEditorDialog(
         title: 'Edit Playlist',
         confirmLabel: 'Save',
@@ -70,8 +72,9 @@ class PlaylistDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     OnlinePlaylist playlist,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showSonoraOverlayDialog<bool>(
       context: context,
+      ref: ref,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Playlist'),
         content: Text('Delete "${playlist.name}"? This cannot be undone.'),
@@ -173,11 +176,10 @@ class PlaylistDetailScreen extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    SonoraArtwork(
+                    SonoraPlaylistArtwork(
+                      playlist: playlist,
                       size: 84,
                       borderRadius: AppSpacing.roundedLg,
-                      artworkPath: playlist.coverImagePath,
-                      artworkUrl: playlist.effectiveArtworkUrl,
                     ),
                     const SizedBox(width: 16),
                     Expanded(

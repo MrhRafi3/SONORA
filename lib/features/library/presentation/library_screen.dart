@@ -6,7 +6,9 @@ import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/search_bar_field.dart';
 import '../../../shared/widgets/sonora_artwork.dart';
+import '../../../shared/widgets/sonora_artwork_collage.dart';
 import '../../../shared/widgets/sonora_buttons.dart';
+import '../../../shared/widgets/sonora_overlay_host.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/domain/collection_models.dart';
@@ -39,8 +41,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   Future<void> _showCreatePlaylistDialog() async {
-    final result = await showDialog<PlaylistEditorResult>(
+    final result = await showSonoraOverlayDialog<PlaylistEditorResult>(
       context: context,
+      ref: ref,
       builder: (_) => const PlaylistEditorDialog(
         title: 'Create Playlist',
         confirmLabel: 'Create',
@@ -212,11 +215,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       itemBuilder: (context, index) {
         final pl = collection.playlists[index];
         return ListTile(
-          leading: SonoraArtwork(
+          leading: SonoraPlaylistArtwork(
+            playlist: pl,
             size: 52,
             borderRadius: AppSpacing.roundedMd,
-            artworkPath: pl.coverImagePath,
-            artworkUrl: pl.effectiveArtworkUrl,
           ),
           title: Text(
             pl.name,
@@ -460,7 +462,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           leading: SonoraArtwork(
             size: 52,
             borderRadius: AppSpacing.roundedSm,
-            artworkUrl: album.artworkUrl,
+            artworkUrl: album.effectiveArtworkUrl,
           ),
           title: Text(
             album.title,

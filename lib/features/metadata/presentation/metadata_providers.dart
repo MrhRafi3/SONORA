@@ -24,6 +24,31 @@ final trackLyricsProvider = FutureProvider.family<TrackLyricsData?, String>((
   return repo.getCachedLyrics(trackId);
 });
 
+/// Persistent per-track lyrics timing offset (in milliseconds) so user-tuned
+/// sync offsets survive reopening Now Playing and switching between inline/sheet.
+class LyricsOffsetNotifier extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() => const {};
+
+  int offsetFor(String trackId) => state[trackId] ?? 0;
+
+  void setOffset(String trackId, int offsetMs) {
+    final clamped = offsetMs.clamp(-5000, 5000);
+    if (clamped == 0) {
+      if (!state.containsKey(trackId)) return;
+      final next = Map<String, int>.from(state)..remove(trackId);
+      state = Map.unmodifiable(next);
+      return;
+    }
+    state = Map.unmodifiable({...state, trackId: clamped});
+  }
+}
+
+final lyricsOffsetProvider =
+    NotifierProvider<LyricsOffsetNotifier, Map<String, int>>(
+      LyricsOffsetNotifier.new,
+    );
+
 /// Set of normalized albumKeys currently being fetched over the network.
 class ArtworkFetchingNotifier extends Notifier<Set<String>> {
   @override

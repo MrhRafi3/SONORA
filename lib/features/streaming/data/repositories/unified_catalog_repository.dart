@@ -35,6 +35,7 @@ class UnifiedCatalogRepository {
     DateTime Function()? clock,
     this.cacheTtl = const Duration(minutes: 5),
     this.maxCacheEntries = 50,
+    this.providerTimeout = const Duration(seconds: 6),
   }) : _providers = List.unmodifiable(providers),
        _clock = clock ?? DateTime.now;
 
@@ -42,16 +43,21 @@ class UnifiedCatalogRepository {
   final DateTime Function() _clock;
   final Duration cacheTtl;
   final int maxCacheEntries;
+  final Duration providerTimeout;
 
   final Map<String, _CachedSearchEntry> _cache = {};
   final Map<String, Future<UnifiedSearchResult>> _inFlight = {};
 
   /// Searches all enabled providers (or a single [providerId]) in parallel.
+  ///
+  /// When [onPartialResult] is provided, progressive results are emitted as
+  /// each provider completes so faster providers render immediately.
   Future<UnifiedSearchResult> searchTracks(
     String query, {
     int limit = 20,
     int page = 1,
     String? providerId,
+    void Function(UnifiedSearchResult partial)? onPartialResult,
   }) {
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
@@ -78,6 +84,7 @@ class UnifiedCatalogRepository {
       page: page,
       providerId: providerId,
       cacheKey: cacheKey,
+      onPartialResult: onPartialResult,
     );
     _inFlight[cacheKey] = future;
     return future;
@@ -89,6 +96,7 @@ class UnifiedCatalogRepository {
     required int page,
     required String? providerId,
     required String cacheKey,
+    void Function(UnifiedSearchResult partial)? onPartialResult,
   }) async {
     try {
       final targets = providerId == null
@@ -100,45 +108,50 @@ class UnifiedCatalogRepository {
       }
 
       final providerErrors = <String, String>{};
-      final pages = await Future.wait(
-        targets.map((provider) async {
-          try {
-            return await provider.searchTracks(query, limit: limit, page: page);
-          } catch (e) {
-            providerErrors[provider.providerId] = e.toString();
-            return null;
-          }
-        }),
-      );
-
       final seenCanonical = <String>{};
       final seenTitleArtist = <String>{};
       final combined = <RemoteTrack>[];
       var anyHasMore = false;
 
-      for (final resultPage in pages) {
-        if (resultPage == null) continue;
-        if (resultPage.hasMore) anyHasMore = true;
-
-        for (final track in resultPage.tracks) {
-          if (!seenCanonical.add(track.canonicalId)) continue;
-          final dedupeKey =
-              '${track.title.toLowerCase().trim()}::${track.artist.toLowerCase().trim()}';
-          if (!seenTitleArtist.add(dedupeKey)) continue;
-          combined.add(track);
-        }
+      UnifiedSearchResult buildSnapshot() {
+        final ranked = YouTubeMusicProviderAdapter.rankOriginalTracks(
+          combined,
+          query,
+        );
+        return UnifiedSearchResult(
+          tracks: List.unmodifiable(ranked),
+          hasMore: anyHasMore,
+          providerErrors: Map.unmodifiable(providerErrors),
+        );
       }
 
-      final ranked = YouTubeMusicProviderAdapter.rankOriginalTracks(
-        combined,
-        query,
+      await Future.wait(
+        targets.map((provider) async {
+          try {
+            final resultPage = await provider
+                .searchTracks(query, limit: limit, page: page)
+                .timeout(providerTimeout);
+            if (resultPage.hasMore) anyHasMore = true;
+
+            var added = false;
+            for (final track in resultPage.tracks) {
+              if (!seenCanonical.add(track.canonicalId)) continue;
+              final dedupeKey =
+                  '${track.title.toLowerCase().trim()}::${track.artist.toLowerCase().trim()}';
+              if (!seenTitleArtist.add(dedupeKey)) continue;
+              combined.add(track);
+              added = true;
+            }
+            if (added && onPartialResult != null) {
+              onPartialResult(buildSnapshot());
+            }
+          } catch (e) {
+            providerErrors[provider.providerId] = e.toString();
+          }
+        }),
       );
 
-      final result = UnifiedSearchResult(
-        tracks: List.unmodifiable(ranked),
-        hasMore: anyHasMore,
-        providerErrors: Map.unmodifiable(providerErrors),
-      );
+      final result = buildSnapshot();
 
       // Only cache clean or partially successful responses
       if (providerErrors.length < targets.length) {

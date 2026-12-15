@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sonora/app/app.dart';
 import 'package:sonora/app/router.dart';
 import 'package:sonora/app/theme/app_theme.dart';
+import 'package:sonora/app/theme/theme_accent.dart';
 import 'package:sonora/features/settings/presentation/settings_providers.dart';
 import 'package:sonora/features/settings/presentation/settings_screen.dart';
 import 'package:sonora/features/settings/presentation/subpages/about_settings_screen.dart';
@@ -12,37 +12,35 @@ import 'package:sonora/features/settings/presentation/subpages/playback_settings
 
 void main() {
   group('SettingsScreen — UI/UX Restructuring & Categories', () {
-    testWidgets('Allows interactive theme mode switching', (tester) async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+    testWidgets(
+      'Uses single Dynamic Dark Gray theme without Light/System toggle and supports accent selection',
+      (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: AppTheme.darkTheme,
-            home: const SettingsScreen(),
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const SettingsScreen(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Default theme mode is dark
-      expect(container.read(themeModeProvider), ThemeMode.dark);
+        expect(find.text('Dynamic Dark Gray'), findsOneWidget);
+        expect(find.text('Light'), findsNothing);
+        expect(find.text('System'), findsNothing);
 
-      // Tap Light segment
-      await tester.tap(find.text('Light'));
-      await tester.pumpAndSettle();
-      expect(container.read(themeModeProvider), ThemeMode.light);
+        await tester.tap(find.byTooltip('Amber Warmth'));
+        await tester.pumpAndSettle();
+        expect(container.read(themeAccentProvider), ThemeAccent.amberWarmth);
 
-      // Tap System segment
-      await tester.tap(find.text('System'));
-      await tester.pumpAndSettle();
-      expect(container.read(themeModeProvider), ThemeMode.system);
-
-      // Clean unmount
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
+        // Clean unmount
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
 
     testWidgets('Renders all consolidated category cards on main screen', (
       tester,

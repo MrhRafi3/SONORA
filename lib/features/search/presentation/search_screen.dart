@@ -81,7 +81,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return;
     }
 
-    _debounceTimer = Timer(const Duration(milliseconds: 350), () {
+    _debounceTimer = Timer(const Duration(milliseconds: 220), () {
       if (!mounted) return;
       _executeSearch(trimmed, page: 1);
     });
@@ -107,6 +107,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Future<void> _executeSearch(String query, {required int page}) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return;
+    if (page == 1 &&
+        _debouncedQuery.toLowerCase() == trimmed.toLowerCase() &&
+        (_isLoading || (_tracks.isNotEmpty && _error == null))) {
+      return;
+    }
 
     final seq = ++_requestSeq;
     setState(() {
@@ -129,6 +134,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         effectiveQuery,
         page: page,
         limit: 18,
+        onPartialResult: (partial) {
+          if (!mounted || seq != _requestSeq) return;
+          final mapped = partial.tracks.map((t) => t.toUiTrack()).toList();
+          final combined = page == 1 ? mapped : _mergeUnique(_tracks, mapped);
+          if (combined.isNotEmpty) {
+            setState(() {
+              _tracks = combined;
+              _hasMore = partial.hasMore;
+            });
+          }
+        },
       );
       if (!mounted || seq != _requestSeq) return;
 

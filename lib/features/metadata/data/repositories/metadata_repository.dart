@@ -28,10 +28,17 @@ class MetadataRepository {
   final Map<String, Future<String?>> _inFlightArtworkFetches = {};
   final Map<String, Future<List<LrclibSearchResult>>> _inFlightLyricsSearches =
       {};
+  final Map<String, Future<TrackLyricsData?>> _inFlightLyricsResolutions = {};
+
+  /// Bounded in-memory lyrics cache for instantaneous reopen & zero-flicker sync.
+  final Map<String, TrackLyricsData> _memoryLyricsCache = {};
+  static const int _maxMemoryLyricsEntries = 64;
 
   /// Negative cache timestamps (query key -> expiry timestamp) to avoid spamming failed lookups.
   final Map<String, DateTime> _artworkNegativeCache = {};
+  final Map<String, DateTime> _lyricsNegativeCache = {};
   static const Duration _negativeCacheDuration = Duration(minutes: 5);
+  static const Duration _lyricsNegativeCacheDuration = Duration(minutes: 3);
 
   /// Stored uncertain matches awaiting explicit user selection.
   final Map<String, List<ArtworkMatch>> _uncertainArtworkMatches = {};
@@ -40,11 +47,101 @@ class MetadataRepository {
   // Lyrics Operations
   // ==========================================
 
+  /// Synchronous in-memory cache lookup for zero-flicker UI restoration.
+  TrackLyricsData? getCachedLyricsSync(String trackId) =>
+      _memoryLyricsCache[trackId];
+
+  void _storeMemoryLyrics(TrackLyricsData data) {
+    if (_memoryLyricsCache.length >= _maxMemoryLyricsEntries) {
+      _memoryLyricsCache.remove(_memoryLyricsCache.keys.first);
+    }
+    _memoryLyricsCache[data.trackId] = data;
+    _lyricsNegativeCache.remove(data.trackId);
+  }
+
   /// Returns locally cached/persisted lyrics for [trackId], if any.
   Future<TrackLyricsData?> getCachedLyrics(String trackId) async {
+    final mem = _memoryLyricsCache[trackId];
+    if (mem != null) return mem;
     final row = await database.getLyricsForTrack(trackId);
     if (row == null) return null;
-    return _mapRowToLyrics(row);
+    final mapped = _mapRowToLyrics(row);
+    _storeMemoryLyrics(mapped);
+    return mapped;
+  }
+
+  /// Resolves lyrics for [trackId] with in-memory/SQLite cache, negative cache
+  /// cooldown, and in-flight deduplication so track changes never race.
+  Future<TrackLyricsData?> resolveLyricsForTrack({
+    required String trackId,
+    required String title,
+    required String artist,
+    String? album,
+    Duration? duration,
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh) {
+      final cached = await getCachedLyrics(trackId);
+      if (cached != null && !cached.isEmpty) return cached;
+
+      final negExpiry = _lyricsNegativeCache[trackId];
+      if (negExpiry != null && DateTime.now().isBefore(negExpiry)) {
+        return null;
+      }
+    }
+
+    final existingInFlight = _inFlightLyricsResolutions[trackId];
+    if (existingInFlight != null) {
+      return existingInFlight;
+    }
+
+    final future = _resolveAndPersistLyrics(
+      trackId: trackId,
+      title: title,
+      artist: artist,
+      album: album,
+      duration: duration,
+    );
+    _inFlightLyricsResolutions[trackId] = future;
+    try {
+      return await future;
+    } finally {
+      _inFlightLyricsResolutions.remove(trackId);
+    }
+  }
+
+  Future<TrackLyricsData?> _resolveAndPersistLyrics({
+    required String trackId,
+    required String title,
+    required String artist,
+    String? album,
+    Duration? duration,
+  }) async {
+    final results = await searchOnlineLyrics(
+      trackId: trackId,
+      title: title,
+      artist: artist,
+      album: album,
+      duration: duration,
+    );
+    if (results.isEmpty) {
+      _lyricsNegativeCache[trackId] = DateTime.now().add(
+        _lyricsNegativeCacheDuration,
+      );
+      return null;
+    }
+
+    final best = results.firstWhere(
+      (r) => r.isSynced,
+      orElse: () => results.first,
+    );
+    await saveLyrics(
+      trackId: trackId,
+      plainLyrics: best.plainLyrics,
+      syncedLyrics: best.syncedLyrics,
+      source: 'lrclib_auto',
+    );
+    return getCachedLyrics(trackId);
   }
 
   /// Watches persistent lyrics for [trackId]. Emits offline whenever database updates.
@@ -132,10 +229,21 @@ class MetadataRepository {
       syncedLyrics: syncedLyrics,
       source: source,
     );
+    _storeMemoryLyrics(
+      TrackLyricsData(
+        trackId: trackId,
+        plainLyrics: plainLyrics,
+        syncedLyrics: syncedLyrics,
+        source: source,
+        updatedAt: DateTime.now(),
+      ),
+    );
   }
 
   /// Removes persisted lyrics for [trackId].
   Future<void> removeLyrics(String trackId) async {
+    _memoryLyricsCache.remove(trackId);
+    _lyricsNegativeCache.remove(trackId);
     await database.deleteLyricsForTrack(trackId);
   }
 

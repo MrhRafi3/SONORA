@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../app/app.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/theme_accent.dart';
@@ -17,7 +16,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final currentThemeMode = ref.watch(themeModeProvider);
+    final sonora = context.sonoraTheme;
     final currentAccent = ref.watch(themeAccentProvider);
 
     return Scaffold(
@@ -34,34 +33,50 @@ class SettingsScreen extends ConsumerWidget {
             // Quick Appearance Section
             const SectionHeader(
               title: 'Appearance',
-              subtitle: 'Quick theme & accent controls',
+              subtitle: 'Dynamic Dark Gray & fallback accent palette',
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.dark,
-                    icon: Icon(Icons.dark_mode_rounded),
-                    label: Text('Dark'),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: sonora.surfaceElevated,
+                borderRadius: AppSpacing.roundedMd,
+                border: Border.all(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.2),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 20,
+                    color: theme.colorScheme.primary,
                   ),
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.light,
-                    icon: Icon(Icons.light_mode_rounded),
-                    label: Text('Light'),
-                  ),
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.system,
-                    icon: Icon(Icons.brightness_auto_rounded),
-                    label: Text('System'),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Dynamic Dark Gray',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Adapts subtly to the active song artwork',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.65,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-                selected: {currentThemeMode},
-                onSelectionChanged: (newSelection) {
-                  ref
-                      .read(themeModeProvider.notifier)
-                      .setThemeMode(newSelection.first);
-                },
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -172,7 +187,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             _SettingsCategoryCard(
               title: 'Appearance & Personalization',
-              subtitle: 'Theme mode, accent palette & visual preferences',
+              subtitle: 'Dynamic Dark Gray & fallback accent preferences',
               icon: Icons.palette_outlined,
               iconColor: currentAccent.accentColor,
               onTap: () => context.push('/settings/appearance'),

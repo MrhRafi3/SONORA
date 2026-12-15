@@ -28,7 +28,7 @@ class SonoraArtwork extends StatelessWidget {
   final String? artworkUrl;
   final bool isLoading;
 
-  static Uri? _parseValidHttpsUrl(String? raw) {
+  static Uri? parseValidHttpsUrl(String? raw) {
     if (raw == null) return null;
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return null;
@@ -65,7 +65,7 @@ class SonoraArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveRadius = borderRadius ?? AppSpacing.roundedMd;
     final hasRealArtwork = artworkPath != null && artworkPath!.isNotEmpty;
-    final remoteArtworkUri = _parseValidHttpsUrl(artworkUrl);
+    final remoteArtworkUri = parseValidHttpsUrl(artworkUrl);
 
     return LayoutBuilder(
       builder: (context, constraints) {

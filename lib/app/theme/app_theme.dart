@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
+import 'dynamic_theme_provider.dart';
 import 'theme_accent.dart';
 
 /// Extension for accessing SONORA specific audiophile theme tokens.
@@ -116,37 +117,55 @@ abstract final class AppTheme {
   /// Default Dark Theme: Obsidian near-black with warm rose blush accents.
   static ThemeData get darkTheme => buildDarkTheme();
 
-  /// Builds custom dark theme using the selected [ThemeAccent].
+  /// Builds SONORA's single Dynamic Dark Gray theme, optionally tinted by
+  /// [dynamicPalette] derived from the active track's artwork.
   static ThemeData buildDarkTheme({
     ThemeAccent accent = ThemeAccent.roseBlush,
+    DynamicThemePalette? dynamicPalette,
   }) {
     final textTheme = AppTypography.createDarkTextTheme();
+    final bg = dynamicPalette?.background ?? AppColors.darkBackground;
+    final surface = dynamicPalette?.surface ?? AppColors.darkSurface;
+    final surfaceElevated =
+        dynamicPalette?.surfaceElevated ?? AppColors.darkSurfaceElevated;
+    final surfaceOverlay =
+        dynamicPalette?.surfaceOverlay ?? AppColors.darkSurfaceOverlay;
+    final primary = dynamicPalette?.accent ?? accent.accentColor;
+    final primaryLight = dynamicPalette?.accentLight ?? accent.accentLight;
+    final gold = dynamicPalette?.accentGold ?? accent.accentGold;
+    final glow = dynamicPalette?.accentGlow ?? accent.accentGlow;
 
     final extension = SonoraThemeExtension(
-      surfaceElevated: AppColors.darkSurfaceElevated,
-      surfaceOverlay: AppColors.darkSurfaceOverlay,
-      accentGlow: accent.accentGlow,
-      accentGold: accent.accentGold,
-      backgroundGradient: AppColors.darkBackgroundGradient,
-      cardGradient: AppColors.darkCardGradient,
-      accentGradient: LinearGradient(
-        colors: [accent.accentLight, accent.accentColor],
+      surfaceElevated: surfaceElevated,
+      surfaceOverlay: surfaceOverlay,
+      accentGlow: glow,
+      accentGold: gold,
+      backgroundGradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [surface, bg],
       ),
+      cardGradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [surfaceElevated, surface],
+      ),
+      accentGradient: LinearGradient(colors: [primaryLight, primary]),
     );
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.darkBackground,
+      scaffoldBackgroundColor: bg,
       colorScheme: ColorScheme(
         brightness: Brightness.dark,
-        primary: accent.accentColor,
+        primary: primary,
         onPrimary: Colors.black,
-        secondary: accent.accentGold,
+        secondary: gold,
         onSecondary: Colors.black,
         error: AppColors.darkError,
         onError: Colors.white,
-        surface: AppColors.darkSurface,
+        surface: surface,
         onSurface: AppColors.darkTextPrimary,
         outline: AppColors.darkBorder,
         outlineVariant: AppColors.darkBorderHighlight,
@@ -167,7 +186,7 @@ abstract final class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.darkSurface,
+        color: surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppSpacing.roundedMd,
@@ -176,13 +195,13 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.darkSurface,
-        indicatorColor: AppColors.darkSurfaceOverlay,
+        backgroundColor: surface,
+        indicatorColor: surfaceOverlay,
         elevation: 0,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: accent.accentColor);
+            return IconThemeData(color: primary);
           }
           return const IconThemeData(color: AppColors.darkTextTertiary);
         }),
@@ -191,7 +210,7 @@ abstract final class AppTheme {
             return TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: accent.accentColor,
+              color: primary,
             );
           }
           return const TextStyle(
@@ -202,17 +221,17 @@ abstract final class AppTheme {
         }),
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: AppColors.darkSurfaceElevated,
-        indicatorColor: AppColors.darkSurfaceOverlay,
+        backgroundColor: surfaceElevated,
+        indicatorColor: surfaceOverlay,
         elevation: 0,
-        selectedIconTheme: IconThemeData(color: accent.accentColor),
+        selectedIconTheme: IconThemeData(color: primary),
         unselectedIconTheme: const IconThemeData(
           color: AppColors.darkTextTertiary,
         ),
         selectedLabelTextStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: accent.accentColor,
+          color: primary,
         ),
         unselectedLabelTextStyle: const TextStyle(
           fontSize: 12,
@@ -224,13 +243,13 @@ abstract final class AppTheme {
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return accent.accentColor.withValues(alpha: 0.18);
+              return primary.withValues(alpha: 0.18);
             }
-            return AppColors.darkSurfaceElevated;
+            return surfaceElevated;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return accent.accentColor;
+              return primary;
             }
             return AppColors.darkTextSecondary;
           }),
@@ -242,12 +261,12 @@ abstract final class AppTheme {
           ),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.darkSurfaceElevated,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaceElevated,
         surfaceTintColor: Colors.transparent,
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.darkSurfaceElevated,
+        backgroundColor: surfaceElevated,
         side: const BorderSide(color: AppColors.darkBorder),
         shape: const RoundedRectangleBorder(borderRadius: AppSpacing.roundedSm),
         labelStyle: const TextStyle(
@@ -256,10 +275,10 @@ abstract final class AppTheme {
         ),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: accent.accentColor,
-        inactiveTrackColor: AppColors.darkSurfaceOverlay,
-        thumbColor: accent.accentColor,
-        overlayColor: accent.accentGlow,
+        activeTrackColor: primary,
+        inactiveTrackColor: surfaceOverlay,
+        thumbColor: primary,
+        overlayColor: glow,
         trackHeight: 3,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),

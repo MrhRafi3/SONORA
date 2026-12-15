@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/services/app_preferences_service.dart';
+import '../features/collection/presentation/collection_providers.dart';
+import '../features/home/presentation/home_providers.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
+import 'theme/dynamic_theme_provider.dart';
 import 'theme/theme_accent.dart';
 
 /// Notifier for managing active [ThemeMode]. Defaults to [ThemeMode.dark].
@@ -51,21 +54,37 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
 );
 
 /// The root application widget for SONORA.
+///
+/// Uses a single cohesive Dynamic Dark Gray theme derived from the active
+/// track's artwork, and warms collection/home providers in the background
+/// during splash without blocking first frame rendering.
 class SonoraApp extends ConsumerWidget {
   const SonoraApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
-    final themeMode = ref.watch(themeModeProvider);
     final themeAccent = ref.watch(themeAccentProvider);
+    final dynamicPalette = ref.watch(dynamicThemeProvider);
+
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      ref.read(onlineCollectionProvider);
+      ref.read(homeFeedProvider);
+    }
+
+    final activeTheme = AppTheme.buildDarkTheme(
+      accent: themeAccent,
+      dynamicPalette: dynamicPalette,
+    );
 
     return MaterialApp.router(
       title: 'SONORA',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.buildLightTheme(accent: themeAccent),
-      darkTheme: AppTheme.buildDarkTheme(accent: themeAccent),
-      themeMode: themeMode,
+      theme: activeTheme,
+      darkTheme: activeTheme,
+      themeMode: ThemeMode.dark,
+      themeAnimationDuration: const Duration(milliseconds: 450),
+      themeAnimationCurve: Curves.easeOutCubic,
       routerConfig: router,
     );
   }

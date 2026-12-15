@@ -2,13 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// Design tokens for SONORA's LastWave-inspired dark obsidian & warm rose palette.
 abstract final class AppColors {
-  // --- Dark Palette (Obsidian & Warm Rose Identity) ---
-  static const Color darkBackground = Color(0xFF0B0A0C);
-  static const Color darkSurface = Color(0xFF151316);
-  static const Color darkSurfaceElevated = Color(0xFF1E1A1E);
-  static const Color darkSurfaceOverlay = Color(0xFF2B252A);
+  // --- Dark Gray Palette (Cohesive Dark Gray & Artwork-Adaptive Identity) ---
+  static const Color darkBackground = Color(0xFF141518);
+  static const Color darkSurface = Color(0xFF1C1E22);
+  static const Color darkSurfaceElevated = Color(0xFF24272C);
+  static const Color darkSurfaceOverlay = Color(0xFF2E3238);
 
-  static const Color darkGlassFill = Color(0xCC1B171B);
+  static const Color darkGlassFill = Color(0xA61C1E22);
   static const Color darkGlassBorder = Color(0x26FFFFFF);
   static const Color darkRoseGlass = Color(0x29E8C5C9);
 
@@ -23,9 +23,9 @@ abstract final class AppColors {
   static const Color darkTextTertiary = Color(0xFF7D7477);
   static const Color darkTextDisabled = Color(0xFF524B4E);
 
-  static const Color darkBorder = Color(0xFF282227);
-  static const Color darkBorderHighlight = Color(0xFF3E353C);
-  static const Color darkDivider = Color(0xFF1C181C);
+  static const Color darkBorder = Color(0xFF33373E);
+  static const Color darkBorderHighlight = Color(0xFF454A54);
+  static const Color darkDivider = Color(0xFF25282E);
 
   // Status colors (Dark)
   static const Color darkSuccess = Color(0xFF58C479);
@@ -65,13 +65,13 @@ abstract final class AppColors {
   static const LinearGradient darkBackgroundGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF151216), Color(0xFF0B0A0C)],
+    colors: [Color(0xFF1A1C20), Color(0xFF141518)],
   );
 
   static const LinearGradient darkCardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF241E23), Color(0xFF171317)],
+    colors: [Color(0xFF272A30), Color(0xFF1C1E22)],
   );
 
   static const LinearGradient darkAccentGradient = LinearGradient(

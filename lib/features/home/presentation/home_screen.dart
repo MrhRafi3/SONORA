@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/sonora_artwork.dart';
+import '../../../shared/widgets/sonora_artwork_collage.dart';
 import '../../../shared/widgets/sonora_buttons.dart';
 import '../../../shared/widgets/sonora_glass.dart';
 import '../../../shared/widgets/sonora_skeleton.dart';
@@ -65,8 +66,47 @@ class HomeScreen extends ConsumerWidget {
 
     final now = DateTime.now();
     final heroArtwork =
-        collection.recentlyPlayed.firstOrNull?.artworkUrl ??
-        feed.trendingTracks.firstOrNull?.artworkUrl;
+        collection.recentlyPlayed
+            .map((t) => t.artworkUrl)
+            .firstWhere(
+              (u) => SonoraArtwork.parseValidHttpsUrl(u) != null,
+              orElse: () => null,
+            ) ??
+        collection.likedSongs
+            .map((t) => t.artworkUrl)
+            .firstWhere(
+              (u) => SonoraArtwork.parseValidHttpsUrl(u) != null,
+              orElse: () => null,
+            ) ??
+        feed.trendingTracks
+            .map((t) => t.artworkUrl)
+            .firstWhere(
+              (u) => SonoraArtwork.parseValidHttpsUrl(u) != null,
+              orElse: () => null,
+            );
+
+    final likedArtworks = [
+      for (final t in collection.likedSongs)
+        ArtworkSource(path: t.artworkPath, url: t.artworkUrl),
+    ];
+    final discoverSourceTracks = feed.discoverTracks.isNotEmpty
+        ? feed.discoverTracks
+        : feed.trendingTracks;
+    final discoverArtworks = [
+      for (final t in discoverSourceTracks)
+        ArtworkSource(path: t.artworkPath, url: t.artworkUrl),
+    ];
+    final recentArtworks = [
+      for (final t in collection.recentlyPlayed)
+        ArtworkSource(path: t.artworkPath, url: t.artworkUrl),
+    ];
+    final playlistArtworks = <ArtworkSource>[
+      for (final pl in collection.playlists)
+        if (pl.hasCustomCover)
+          ArtworkSource(path: pl.coverImagePath, url: pl.artworkUrl)
+        else
+          ...pl.collageArtworkSources,
+    ];
 
     return Scaffold(
       body: SafeArea(
@@ -203,6 +243,7 @@ class HomeScreen extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             children: [
                               _QuickAccessCard(
+                                key: const Key('quick_access_liked'),
                                 title: 'Liked Songs',
                                 subtitle:
                                     '${collection.likedSongs.length} tracks',
@@ -211,10 +252,12 @@ class HomeScreen extends ConsumerWidget {
                                   Color(0xFF6B4249),
                                   Color(0xFF3A2227),
                                 ],
-                                onTap: () => context.go('/library'),
+                                artworks: likedArtworks,
+                                onTap: () => context.push('/liked-songs'),
                               ),
                               const SizedBox(width: 12),
                               _QuickAccessCard(
+                                key: const Key('quick_access_discover'),
                                 title: 'Discover',
                                 subtitle: 'Made for you',
                                 icon: Icons.explore_rounded,
@@ -222,10 +265,12 @@ class HomeScreen extends ConsumerWidget {
                                   Color(0xFF5D6242),
                                   Color(0xFF2D301F),
                                 ],
+                                artworks: discoverArtworks,
                                 onTap: () => context.push('/discover'),
                               ),
                               const SizedBox(width: 12),
                               _QuickAccessCard(
+                                key: const Key('quick_access_recent'),
                                 title: 'Recently Played',
                                 subtitle:
                                     '${collection.recentlyPlayed.length} played',
@@ -234,21 +279,12 @@ class HomeScreen extends ConsumerWidget {
                                   Color(0xFF4F465C),
                                   Color(0xFF26212E),
                                 ],
-                                onTap: () {
-                                  if (collection.recentlyPlayed.isNotEmpty) {
-                                    ref
-                                        .read(playerProvider.notifier)
-                                        .playTrack(
-                                          collection.recentlyPlayed.first,
-                                          queue: collection.recentlyPlayed,
-                                        );
-                                  } else {
-                                    context.go('/library');
-                                  }
-                                },
+                                artworks: recentArtworks,
+                                onTap: () => context.push('/recently-played'),
                               ),
                               const SizedBox(width: 12),
                               _QuickAccessCard(
+                                key: const Key('quick_access_playlists'),
                                 title: 'Playlists',
                                 subtitle:
                                     '${collection.playlists.length} lists',
@@ -257,6 +293,7 @@ class HomeScreen extends ConsumerWidget {
                                   Color(0xFF3E5663),
                                   Color(0xFF1D2930),
                                 ],
+                                artworks: playlistArtworks,
                                 onTap: () => context.go('/library'),
                               ),
                             ],
@@ -610,13 +647,14 @@ class _InfiniteRadioCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (artworkUrl != null && artworkUrl!.isNotEmpty)
+            if (SonoraArtwork.parseValidHttpsUrl(artworkUrl) != null)
               Opacity(
                 opacity: 0.42,
                 child: Image.network(
                   artworkUrl!,
                   fit: BoxFit.cover,
                   cacheWidth: 640,
+                  gaplessPlayback: true,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
@@ -703,10 +741,12 @@ class _InfiniteRadioCard extends StatelessWidget {
 
 class _QuickAccessCard extends StatelessWidget {
   const _QuickAccessCard({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.icon,
     required this.gradientColors,
+    this.artworks = const [],
     required this.onTap,
   });
 
@@ -714,11 +754,23 @@ class _QuickAccessCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final List<Color> gradientColors;
+  final List<ArtworkSource> artworks;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasArt = artworks.any((a) => a.hasImage);
+
+    final fallbackBox = Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: Colors.white.withValues(alpha: 0.14),
+      ),
+      child: Icon(icon, size: 32, color: Colors.white),
+    );
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -740,14 +792,38 @@ class _QuickAccessCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: Colors.white.withValues(alpha: 0.14),
-                  ),
-                  child: Icon(icon, size: 32, color: Colors.white),
-                ),
+                child: hasArt
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          SonoraArtworkCollage(
+                            sources: artworks,
+                            borderRadius: BorderRadius.circular(14),
+                            separatorColor: gradientColors.last.withValues(
+                              alpha: 0.85,
+                            ),
+                            fallback: fallbackBox,
+                          ),
+                          Positioned(
+                            right: 6,
+                            bottom: 6,
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.black.withValues(alpha: 0.58),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Icon(icon, size: 13, color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      )
+                    : fallbackBox,
               ),
               const SizedBox(height: 10),
               Text(

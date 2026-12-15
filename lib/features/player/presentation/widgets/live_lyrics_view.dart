@@ -18,11 +18,13 @@ class LiveLyricsView extends ConsumerStatefulWidget {
     super.key,
     required this.track,
     this.isFullScreen = false,
+    this.isInline = false,
     this.onExpandFullScreen,
   });
 
   final UiTrack track;
   final bool isFullScreen;
+  final bool isInline;
   final VoidCallback? onExpandFullScreen;
 
   @override
@@ -32,9 +34,11 @@ class LiveLyricsView extends ConsumerStatefulWidget {
 class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
   final ScrollController _scrollController = ScrollController();
   bool _isManualScrolling = false;
-  bool _autoFetchTriggered = false;
+  String? _autoFetchedTrackId;
+  bool _isFetchingLyrics = false;
+  int _fetchSeq = 0;
   int _lastActiveIndex = -1;
-  int _offsetMs = 0;
+  bool _didInitialScroll = false;
   final List<GlobalKey> _lineKeys = [];
 
   @override
@@ -47,10 +51,12 @@ class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
   void didUpdateWidget(covariant LiveLyricsView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.track.canonicalId != widget.track.canonicalId) {
-      _autoFetchTriggered = false;
+      _autoFetchedTrackId = null;
+      _isFetchingLyrics = false;
+      _fetchSeq++;
       _lastActiveIndex = -1;
+      _didInitialScroll = false;
       _isManualScrolling = false;
-      _offsetMs = 0;
       _maybeAutoFetch();
     }
   }
@@ -62,41 +68,61 @@ class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
   }
 
   void _maybeAutoFetch() {
-    if (_autoFetchTriggered) return;
+    final targetTrackId = widget.track.canonicalId;
+    if (_autoFetchedTrackId == targetTrackId) return;
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     final autoFetch = ref.read(settingsProvider).autoFetchLyrics;
     if (!autoFetch) return;
-    _autoFetchTriggered = true;
+    _autoFetchedTrackId = targetTrackId;
+    final seq = ++_fetchSeq;
     Future.microtask(() async {
-      if (!mounted) return;
-      final existing = await ref.read(
-        trackLyricsProvider(widget.track.canonicalId).future,
-      );
-      if (!mounted || (existing != null && !existing.isEmpty)) return;
-      await _fetchBestMatch();
+      if (!mounted || widget.track.canonicalId != targetTrackId) return;
+      final repo = ref.read(metadataRepositoryProvider);
+      final existing = await repo.getCachedLyrics(targetTrackId);
+      if (!mounted ||
+          seq != _fetchSeq ||
+          widget.track.canonicalId != targetTrackId) {
+        return;
+      }
+      if (existing != null && !existing.isEmpty) return;
+      await _fetchBestMatch(targetTrackId: targetTrackId, seq: seq);
     });
   }
 
-  Future<void> _fetchBestMatch() async {
-    await ref
-        .read(lyricsSearchProvider.notifier)
-        .search(
-          trackId: widget.track.canonicalId,
-          title: widget.track.title,
-          artist: widget.track.artist,
-          album: widget.track.album,
-          duration: widget.track.duration,
-        );
-    if (!mounted) return;
-    final results = ref.read(lyricsSearchProvider).results;
-    if (results.isEmpty) return;
-    final best = results.firstWhere(
-      (r) => r.isSynced,
-      orElse: () => results.first,
-    );
-    await ref
-        .read(lyricsSearchProvider.notifier)
-        .applyResult(widget.track.canonicalId, best);
+  Future<void> _fetchBestMatch({String? targetTrackId, int? seq}) async {
+    final track = widget.track;
+    final trackId = targetTrackId ?? track.canonicalId;
+    final activeSeq = seq ?? ++_fetchSeq;
+    if (mounted) {
+      setState(() => _isFetchingLyrics = true);
+    }
+    try {
+      final repo = ref.read(metadataRepositoryProvider);
+      final resolved = await repo.resolveLyricsForTrack(
+        trackId: trackId,
+        title: track.title,
+        artist: track.artist,
+        album: track.album,
+        duration: track.duration,
+        forceRefresh: targetTrackId == null,
+      );
+      if (!mounted ||
+          activeSeq != _fetchSeq ||
+          widget.track.canonicalId != trackId) {
+        return;
+      }
+      if (resolved != null && !resolved.isEmpty) {
+        ref.invalidate(trackLyricsProvider(trackId));
+      }
+    } catch (_) {
+      // Errors fall back cleanly to unavailable state without blocking playback.
+    } finally {
+      if (mounted &&
+          activeSeq == _fetchSeq &&
+          widget.track.canonicalId == trackId) {
+        setState(() => _isFetchingLyrics = false);
+      }
+    }
   }
 
   int _findActiveIndex(List<LrcLyricLine> lines, Duration position) {
@@ -118,179 +144,334 @@ class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
 
   void _scrollToLine(int index) {
     if (!mounted || index < 0 || index >= _lineKeys.length) return;
-    final ctx = _lineKeys[index].currentContext;
-    if (ctx == null) return;
     final disableAnimations =
         (MediaQuery.maybeOf(context)?.disableAnimations ?? false) ||
         ref.read(settingsProvider).reducedMotion;
-    Scrollable.ensureVisible(
-      ctx,
-      alignment: 0.38,
-      duration: disableAnimations
-          ? Duration.zero
-          : const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
+    final duration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 300);
+
+    final ctx = _lineKeys[index].currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.38,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+      );
+      return;
+    }
+
+    // Off-screen item (e.g. after seeking far ahead or reopening mid-song):
+    // jump/animate near the estimated position first, then refine once built.
+    if (_scrollController.hasClients) {
+      final pos = _scrollController.position;
+      final estimatedOffset = (index * 56.0 - pos.viewportDimension * 0.35)
+          .clamp(0.0, pos.maxScrollExtent);
+      if (disableAnimations) {
+        _scrollController.jumpTo(estimatedOffset);
+      } else {
+        _scrollController.animateTo(
+          estimatedOffset,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+        );
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || index >= _lineKeys.length) return;
+        final builtCtx = _lineKeys[index].currentContext;
+        if (builtCtx != null) {
+          Scrollable.ensureVisible(
+            builtCtx,
+            alignment: 0.38,
+            duration: Duration.zero,
+          );
+        }
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final lyricsAsync = ref.watch(
-      trackLyricsProvider(widget.track.canonicalId),
+    final trackId = widget.track.canonicalId;
+    final lyricsAsync = ref.watch(trackLyricsProvider(trackId));
+    final syncCached = ref
+        .read(metadataRepositoryProvider)
+        .getCachedLyricsSync(trackId);
+    final offsetMs = ref.watch(
+      lyricsOffsetProvider.select((m) => m[trackId] ?? 0),
     );
-    final searchState = ref.watch(lyricsSearchProvider);
     final autoScroll = ref.watch(
       settingsProvider.select((s) => s.autoScrollLyrics),
     );
 
-    return lyricsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => _buildUnavailable(context, searchState.isLoading),
-      data: (data) {
-        if (data == null || data.isEmpty) {
-          return _buildUnavailable(context, searchState.isLoading);
-        }
+    Widget buildLyricsContent(TrackLyricsData? data) {
+      if (data == null || data.isEmpty) {
+        return _buildUnavailable(context, _isFetchingLyrics);
+      }
 
-        final lines = data.parseLines();
-        if (lines.isEmpty) {
-          return _buildUnavailable(context, searchState.isLoading);
-        }
+      final lines = data.parseLines();
+      if (lines.isEmpty) {
+        return _buildUnavailable(context, _isFetchingLyrics);
+      }
 
-        while (_lineKeys.length < lines.length) {
-          _lineKeys.add(GlobalKey());
-        }
+      final isSynced = data.hasSynced;
 
-        final isSynced = data.hasSynced;
-
-        return Column(
-          children: [
-            // Header controls bar
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 6,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.14),
-                      borderRadius: AppSpacing.roundedFull,
-                    ),
-                    child: Text(
-                      isSynced ? 'Synced Lyrics' : 'Static Lyrics',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (isSynced) ...[
-                    _OffsetControls(
-                      offsetMs: _offsetMs,
-                      onChanged: (next) =>
-                          setState(() => _offsetMs = next.clamp(-5000, 5000)),
-                    ),
-                    _LyricStepControls(
-                      lines: lines,
-                      offsetMs: _offsetMs,
-                      onSeekToLine: (idx) {
-                        setState(() => _isManualScrolling = false);
-                        final targetMs =
-                            (lines[idx].timestamp.inMilliseconds - _offsetMs)
-                                .clamp(0, 1 << 30);
-                        ref
-                            .read(playerProvider.notifier)
-                            .seekTo(Duration(milliseconds: targetMs));
-                        _scrollToLine(idx);
-                      },
-                    ),
-                  ],
-                  if (!widget.isFullScreen && widget.onExpandFullScreen != null)
-                    IconButton(
-                      tooltip: 'Full screen lyrics',
-                      icon: const Icon(Icons.open_in_full_rounded, size: 18),
-                      onPressed: widget.onExpandFullScreen,
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  NotificationListener<ScrollNotification>(
-                    onNotification: (notification) {
-                      if (notification is ScrollStartNotification &&
-                          notification.dragDetails != null) {
-                        if (!_isManualScrolling) {
-                          setState(() => _isManualScrolling = true);
-                        }
-                      }
-                      return false;
-                    },
-                    child: _LyricsLineList(
-                      lines: lines,
-                      isSynced: isSynced,
-                      lineKeys: _lineKeys,
-                      scrollController: _scrollController,
-                      autoScroll: autoScroll && !_isManualScrolling,
-                      findActiveIndex: _findActiveIndex,
-                      offsetMs: _offsetMs,
-                      lastActiveIndex: _lastActiveIndex,
-                      onActiveIndexChanged: (idx) {
-                        _lastActiveIndex = idx;
-                        if (autoScroll && !_isManualScrolling) {
-                          WidgetsBinding.instance.addPostFrameCallback(
-                            (_) => _scrollToLine(idx),
-                          );
-                        }
-                      },
-                      onTapLine: (line) {
-                        if (!isSynced) return;
-                        setState(() => _isManualScrolling = false);
-                        final targetMs =
-                            (line.timestamp.inMilliseconds - _offsetMs).clamp(
-                              0,
-                              1 << 30,
-                            );
-                        ref
-                            .read(playerProvider.notifier)
-                            .seekTo(Duration(milliseconds: targetMs));
-                      },
-                    ),
-                  ),
-                  if (isSynced && _isManualScrolling)
-                    Positioned(
-                      right: 16,
-                      bottom: 16,
-                      child: SonoraPillButton(
-                        label: 'Sync',
-                        icon: Icons.my_location_rounded,
-                        onPressed: () {
-                          setState(() => _isManualScrolling = false);
-                          final pos = ref.read(playerProvider).position;
-                          final idx = _findActiveIndex(lines, pos);
-                          _scrollToLine(idx);
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+      if (widget.isInline) {
+        return _InlineThreeLineLyrics(
+          trackId: trackId,
+          lines: lines,
+          isSynced: isSynced,
+          offsetMs: offsetMs,
+          findActiveIndex: _findActiveIndex,
+          onTapLine: (line) {
+            if (!isSynced) return;
+            final targetMs = (line.timestamp.inMilliseconds - offsetMs).clamp(
+              0,
+              1 << 30,
+            );
+            ref
+                .read(playerProvider.notifier)
+                .seekTo(Duration(milliseconds: targetMs));
+          },
         );
+      }
+
+      while (_lineKeys.length < lines.length) {
+        _lineKeys.add(GlobalKey());
+      }
+
+      final lyricsStack = Stack(
+        children: [
+          NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification is ScrollStartNotification &&
+                  notification.dragDetails != null) {
+                if (!_isManualScrolling) {
+                  setState(() => _isManualScrolling = true);
+                }
+              }
+              return false;
+            },
+            child: _LyricsLineList(
+              lines: lines,
+              isSynced: isSynced,
+              lineKeys: _lineKeys,
+              scrollController: _scrollController,
+              autoScroll: autoScroll && !_isManualScrolling,
+              findActiveIndex: _findActiveIndex,
+              offsetMs: offsetMs,
+              lastActiveIndex: _lastActiveIndex,
+              onActiveIndexChanged: (idx) {
+                _lastActiveIndex = idx;
+                if (autoScroll && !_isManualScrolling) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _didInitialScroll = true;
+                    _scrollToLine(idx);
+                  });
+                }
+              },
+              onTapLine: (line) {
+                if (!isSynced) return;
+                setState(() => _isManualScrolling = false);
+                final targetMs = (line.timestamp.inMilliseconds - offsetMs)
+                    .clamp(0, 1 << 30);
+                ref
+                    .read(playerProvider.notifier)
+                    .seekTo(Duration(milliseconds: targetMs));
+              },
+            ),
+          ),
+          if (isSynced && _isManualScrolling)
+            Positioned(
+              right: 16,
+              bottom: 16,
+              child: SonoraPillButton(
+                label: 'Sync',
+                icon: Icons.my_location_rounded,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                onPressed: () {
+                  setState(() => _isManualScrolling = false);
+                  final pos = ref.read(playerProvider).position;
+                  final effective = Duration(
+                    milliseconds: (pos.inMilliseconds + offsetMs).clamp(
+                      0,
+                      1 << 30,
+                    ),
+                  );
+                  final idx = _findActiveIndex(lines, effective);
+                  _scrollToLine(idx);
+                },
+              ),
+            ),
+        ],
+      );
+
+      if (!_didInitialScroll && isSynced && autoScroll) {
+        _didInitialScroll = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final pos = ref.read(playerProvider).position;
+          final effective = Duration(
+            milliseconds: (pos.inMilliseconds + offsetMs).clamp(0, 1 << 30),
+          );
+          final idx = _findActiveIndex(lines, effective);
+          _lastActiveIndex = idx;
+          _scrollToLine(idx);
+        });
+      }
+
+      return Column(
+        children: [
+          // Header controls bar
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: 6,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.14),
+                    borderRadius: AppSpacing.roundedFull,
+                  ),
+                  child: Text(
+                    isSynced ? 'Synced Lyrics' : 'Static Lyrics',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                if (isSynced) ...[
+                  _OffsetControls(
+                    offsetMs: offsetMs,
+                    onChanged: (next) => ref
+                        .read(lyricsOffsetProvider.notifier)
+                        .setOffset(trackId, next),
+                  ),
+                  _LyricStepControls(
+                    lines: lines,
+                    offsetMs: offsetMs,
+                    onSeekToLine: (idx) {
+                      setState(() => _isManualScrolling = false);
+                      final targetMs =
+                          (lines[idx].timestamp.inMilliseconds - offsetMs)
+                              .clamp(0, 1 << 30);
+                      ref
+                          .read(playerProvider.notifier)
+                          .seekTo(Duration(milliseconds: targetMs));
+                      _scrollToLine(idx);
+                    },
+                  ),
+                ],
+                if (!widget.isFullScreen && widget.onExpandFullScreen != null)
+                  IconButton(
+                    tooltip: 'Full screen lyrics',
+                    icon: const Icon(Icons.open_in_full_rounded, size: 18),
+                    onPressed: widget.onExpandFullScreen,
+                  ),
+              ],
+            ),
+          ),
+          Expanded(child: lyricsStack),
+        ],
+      );
+    }
+
+    return lyricsAsync.when(
+      loading: () {
+        if (syncCached != null) {
+          return buildLyricsContent(syncCached);
+        }
+        return widget.isInline
+            ? _buildInlineLoading(context)
+            : const Center(child: CircularProgressIndicator());
       },
+      error: (_, _) => _buildUnavailable(context, _isFetchingLyrics),
+      data: buildLyricsContent,
+    );
+  }
+
+  Widget _buildInlineLoading(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Loading lyrics...',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildUnavailable(BuildContext context, bool isLoading) {
     final theme = Theme.of(context);
+    if (widget.isInline) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.lyrics_outlined,
+                  size: 18,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  isLoading ? 'Searching LRCLIB...' : 'Lyrics unavailable',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (!isLoading) ...[
+                  const SizedBox(width: 10),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    icon: const Icon(Icons.search_rounded, size: 15),
+                    label: const Text('Find'),
+                    onPressed: _fetchBestMatch,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Center(
       child: Padding(
         padding: AppSpacing.insetsLg,
@@ -415,6 +596,172 @@ class _LyricStepControls extends ConsumerWidget {
           onPressed: current < lines.length - 1
               ? () => onSeekToLine(current + 1)
               : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// Declarative three-line synchronized lyrics window for Now Playing.
+///
+/// Always renders at most three lines:
+/// 1. Previous lyric (subtle, faded)
+/// 2. Current playing lyric (centered, emphasized)
+/// 3. Next upcoming lyric (subtle, faded)
+class _InlineThreeLineLyrics extends ConsumerWidget {
+  const _InlineThreeLineLyrics({
+    required this.trackId,
+    required this.lines,
+    required this.isSynced,
+    required this.offsetMs,
+    required this.findActiveIndex,
+    required this.onTapLine,
+  });
+
+  final String trackId;
+  final List<LrcLyricLine> lines;
+  final bool isSynced;
+  final int offsetMs;
+  final int Function(List<LrcLyricLine>, Duration) findActiveIndex;
+  final ValueChanged<LrcLyricLine> onTapLine;
+
+  String _displayText(LrcLyricLine? line) {
+    if (line == null) return '';
+    return line.text.isEmpty ? '♪' : line.text;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final disableAnimations =
+        (MediaQuery.maybeOf(context)?.disableAnimations ?? false) ||
+        ref.watch(settingsProvider.select((s) => s.reducedMotion));
+
+    final activeIndex = isSynced
+        ? ref.watch(
+            playerProvider.select(
+              (s) => findActiveIndex(
+                lines,
+                Duration(
+                  milliseconds: (s.position.inMilliseconds + offsetMs).clamp(
+                    0,
+                    1 << 30,
+                  ),
+                ),
+              ),
+            ),
+          )
+        : (lines.length > 1 ? 1 : 0);
+
+    final prevLine = activeIndex > 0 ? lines[activeIndex - 1] : null;
+    final currentLine = lines[activeIndex.clamp(0, lines.length - 1)];
+    final nextLine = activeIndex + 1 < lines.length
+        ? lines[activeIndex + 1]
+        : null;
+
+    final animDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // 1. Previous lyric (subtle & faded)
+        GestureDetector(
+          key: const Key('inline_lyric_prev'),
+          onTap: prevLine != null && isSynced
+              ? () => onTapLine(prevLine)
+              : null,
+          behavior: HitTestBehavior.opaque,
+          child: SizedBox(
+            height: 22,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: animDuration,
+                child: Text(
+                  _displayText(prevLine),
+                  key: ValueKey('prev_${trackId}_$activeIndex'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.38),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        // 2. Current playing lyric (centered & emphasized)
+        GestureDetector(
+          key: const Key('inline_lyric_current'),
+          onTap: isSynced ? () => onTapLine(currentLine) : null,
+          behavior: HitTestBehavior.opaque,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 28, maxHeight: 48),
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: animDuration,
+                transitionBuilder: (child, anim) {
+                  return FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.14),
+                        end: Offset.zero,
+                      ).animate(anim),
+                      child: child,
+                    ),
+                  );
+                },
+                child: Text(
+                  _displayText(currentLine),
+                  key: ValueKey('curr_${trackId}_$activeIndex'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 17.5,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        // 3. Next upcoming lyric (subtle & faded)
+        GestureDetector(
+          key: const Key('inline_lyric_next'),
+          onTap: nextLine != null && isSynced
+              ? () => onTapLine(nextLine)
+              : null,
+          behavior: HitTestBehavior.opaque,
+          child: SizedBox(
+            height: 22,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: animDuration,
+                child: Text(
+                  _displayText(nextLine),
+                  key: ValueKey('next_${trackId}_$activeIndex'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );
