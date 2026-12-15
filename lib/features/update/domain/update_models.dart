@@ -197,8 +197,8 @@ class UpdateException implements Exception {
 class UpdateState {
   const UpdateState({
     this.stage = UpdateStage.idle,
-    this.installedVersion = '1.0.2',
-    this.installedBuildNumber = 3,
+    this.installedVersion = '1.0.3',
+    this.installedBuildNumber = 4,
     this.supportedAbis = const <String>[],
     this.availableRelease,
     this.dismissedVersion,

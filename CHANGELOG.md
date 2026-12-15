@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3] - 2026-12-15
+
+### Fixed
+- Fixed critical Android playback crash (`java.lang.IllegalArgumentException: Invalid notification (no valid small icon)`) caused by `drawable/ic_stat_sonora` being removed during release resource shrinking (`isShrinkResources = true`).
+- Preserved `@drawable/ic_stat_sonora` and `@drawable/audio_service_*` resources via `android/app/src/main/res/raw/keep.xml`.
+- Added regression tests (`test/android_notification_icon_regression_test.dart`) to prevent recurrence.
+- Maintained existing playback, background audio, media notification, and lock-screen controls.
+
 ## [1.0.1] - 2026-12-14
 
 ### Highlights

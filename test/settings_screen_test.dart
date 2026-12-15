@@ -90,7 +90,7 @@ void main() {
       expect(find.text('Privacy'), findsOneWidget);
       expect(find.text('MRH RAFI'), findsOneWidget);
       expect(find.text('https://github.com/MrhRafi3/SONORA'), findsOneWidget);
-      expect(find.text('V1.0.2'), findsOneWidget);
+      expect(find.text('V1.0.3'), findsOneWidget);
 
       // Clean unmount
       await tester.pumpWidget(const SizedBox.shrink());
@@ -157,7 +157,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('SONORA'), findsOneWidget);
-        expect(find.text('VERSION 1.0.2'), findsOneWidget);
+        expect(find.text('VERSION 1.0.3'), findsOneWidget);
         expect(
           find.text('A modern online music streaming application.'),
           findsOneWidget,
