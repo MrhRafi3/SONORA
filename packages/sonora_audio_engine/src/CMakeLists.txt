@@ -36,7 +36,8 @@ set_target_properties(sonora_audio_engine PROPERTIES
 target_compile_definitions(sonora_audio_engine PUBLIC DART_SHARED_LIB)
 
 if (ANDROID)
-  # Support Android 15 16k page size
-  target_link_options(sonora_audio_engine PRIVATE "-Wl,-z,max-page-size=16384")
+  # Support Android 15 16k page size and strip unused C++ static STL sections
+  target_compile_options(sonora_audio_engine PRIVATE -ffunction-sections -fdata-sections)
+  target_link_options(sonora_audio_engine PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--gc-sections")
   target_link_libraries(sonora_audio_engine log m)
 endif()

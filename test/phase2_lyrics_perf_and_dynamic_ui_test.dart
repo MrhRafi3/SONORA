@@ -440,12 +440,17 @@ void main() {
         await tester.tap(find.text('New Playlist'));
         await tester.pumpAndSettle();
 
+        final blurBackdrop = find.byKey(const Key('overlay_background_blur'));
         final glassCard = find.byKey(const Key('floating_glass_info_card'));
         final capsule = find.byKey(const Key('smart_nav_capsule'));
+        expect(blurBackdrop, findsOneWidget);
         expect(glassCard, findsOneWidget);
         expect(capsule, findsOneWidget);
         expect(
-          find.descendant(of: glassCard, matching: find.byType(BackdropFilter)),
+          find.descendant(
+            of: blurBackdrop,
+            matching: find.byType(BackdropFilter),
+          ),
           findsOneWidget,
         );
 
@@ -495,7 +500,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Dynamic Dark Gray'), findsOneWidget);
+        expect(find.text('Advanced'), findsWidgets);
         expect(find.text('Light'), findsNothing);
         expect(find.byType(SegmentedButton<ThemeMode>), findsNothing);
 

@@ -1,19 +1,26 @@
 package com.mrhrafi3.sonora
 
 import android.content.ContentUris
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 class MainActivity : AudioServiceActivity() {
     private val channelName = "com.mrhrafi3.sonora/mediastore"
+    private val updateChannelName = "com.mrhrafi3.sonora/app_update"
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -33,6 +40,112 @@ class MainActivity : AudioServiceActivity() {
                                 result.error("MEDIASTORE_ERROR", e.localizedMessage, null)
                             }
                         }
+                    }
+                }
+                "openExternalUrl" -> {
+                    val rawUrl = call.argument<String>("url")
+                    val uri = rawUrl?.let { parseHttpsUri(it) }
+                    if (uri != null) {
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            applicationContext.startActivity(intent)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("OPEN_URL_ERROR", e.localizedMessage, null)
+                        }
+                    } else {
+                        result.error("INVALID_URL", "Only valid https:// URLs are supported.", null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, updateChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getSupportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
+                "getInstalledVersion" -> {
+                    try {
+                        val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            packageManager.getPackageInfo(
+                                packageName,
+                                PackageManager.PackageInfoFlags.of(0)
+                            )
+                        } else {
+                            @Suppress("DEPRECATION")
+                            packageManager.getPackageInfo(packageName, 0)
+                        }
+                        result.success(
+                            mapOf(
+                                "versionName" to (pkgInfo.versionName ?: "1.0.2"),
+                                "versionCode" to PackageInfoCompat.getLongVersionCode(pkgInfo)
+                            )
+                        )
+                    } catch (e: Exception) {
+                        result.error("VERSION_ERROR", e.localizedMessage, null)
+                    }
+                }
+                "canRequestPackageInstalls" -> {
+                    val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                        packageManager.canRequestPackageInstalls()
+                    result.success(allowed)
+                }
+                "openUnknownAppSourcesSettings" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        try {
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            ).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("SETTINGS_ERROR", e.localizedMessage, null)
+                        }
+                    } else {
+                        result.success(true)
+                    }
+                }
+                "installApk" -> {
+                    val filePath = call.argument<String>("filePath")
+                    if (filePath.isNullOrBlank()) {
+                        result.error("INVALID_ARGUMENT", "Missing APK filePath.", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val updatesDir = File(cacheDir, "sonora_updates").canonicalFile
+                        val apkFile = File(filePath).canonicalFile
+                        val updatesPrefix = updatesDir.path + File.separator
+                        if (!apkFile.path.startsWith(updatesPrefix)) {
+                            result.error(
+                                "INVALID_PATH",
+                                "APK must reside inside the sonora_updates cache directory.",
+                                null
+                            )
+                            return@setMethodCallHandler
+                        }
+                        if (!apkFile.exists() || !apkFile.isFile) {
+                            result.error("MISSING_APK", "Downloaded APK file not found.", null)
+                            return@setMethodCallHandler
+                        }
+                        val contentUri = FileProvider.getUriForFile(
+                            this,
+                            "$packageName.fileprovider",
+                            apkFile
+                        )
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(contentUri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("INSTALL_ERROR", e.localizedMessage, null)
                     }
                 }
                 else -> result.notImplemented()
@@ -162,5 +275,14 @@ class MainActivity : AudioServiceActivity() {
                 lower.contains("/ui/") ||
                 lower.contains("/.nomedia") ||
                 lower.contains("/.")
+    }
+
+    private fun parseHttpsUri(raw: String): Uri? {
+        return try {
+            val parsed = Uri.parse(raw)
+            if (parsed.scheme == "https" && !parsed.host.isNullOrEmpty()) parsed else null
+        } catch (_: Exception) {
+            null
+        }
     }
 }

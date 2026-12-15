@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,8 @@ import '../app/theme/app_spacing.dart';
 import '../app/theme/app_theme.dart';
 import '../features/player/presentation/player_state.dart';
 import '../features/settings/presentation/settings_providers.dart';
+import '../features/update/presentation/update_dialog.dart';
+import '../features/update/presentation/update_notifier.dart';
 import '../shared/widgets/animated_play_pause_button.dart';
 import '../shared/widgets/mini_player.dart';
 import '../shared/widgets/sonora_artwork.dart';
@@ -25,16 +28,29 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   final List<int> _branchHistory = [0];
   late final AppLifecycleListener _lifecycleListener;
+  bool _updateDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
     _lifecycleListener = AppLifecycleListener(
+      onResume: () {
+        if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+          ref.read(updateProvider.notifier).checkForUpdates(manual: false);
+        }
+      },
       onPause: () => ref.read(playerProvider.notifier).saveCurrentSession(),
       onInactive: () => ref.read(playerProvider.notifier).saveCurrentSession(),
       onDetach: () => ref.read(playerProvider.notifier).saveCurrentSession(),
       onHide: () => ref.read(playerProvider.notifier).saveCurrentSession(),
     );
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(updateProvider.notifier).checkForUpdates(manual: false);
+        }
+      });
+    }
   }
 
   @override
@@ -102,6 +118,25 @@ class _AppShellState extends ConsumerState<AppShell> {
       }
       Future.microtask(() {
         ref.read(playerProvider.notifier).clearPlaybackError();
+      });
+    });
+
+    ref.listen<bool>(updateProvider.select((s) => s.shouldPromptDialog), (
+      _,
+      shouldPrompt,
+    ) {
+      if (!shouldPrompt || _updateDialogOpen || !mounted) return;
+      _updateDialogOpen = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) {
+          _updateDialogOpen = false;
+          return;
+        }
+        try {
+          await showSonoraUpdateDialog(context);
+        } finally {
+          _updateDialogOpen = false;
+        }
       });
     });
 
@@ -232,6 +267,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     } else {
       shellLayout = Scaffold(
         extendBody: true,
+        resizeToAvoidBottomInset: false,
         backgroundColor: Colors.transparent,
         body: Stack(
           children: [
@@ -343,6 +379,7 @@ class _SmartShellChromeState extends ConsumerState<_SmartShellChrome>
     final isCapsuleActive = ref.watch(
       shellOverlayProvider.select((s) => s.isCapsuleActive),
     );
+    final isMiniPlayerDismissed = ref.watch(miniPlayerDismissedProvider);
     final reducedMotion = ref.watch(
       settingsProvider.select((s) => s.reducedMotion),
     );
@@ -387,7 +424,7 @@ class _SmartShellChromeState extends ConsumerState<_SmartShellChrome>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const MiniPlayer(),
-                            if (widget.hasActiveTrack)
+                            if (widget.hasActiveTrack && !isMiniPlayerDismissed)
                               const SizedBox(height: 10),
                             _FloatingGlassNavBar(
                               selectedIndex: widget.selectedIndex,
@@ -475,7 +512,10 @@ class _VerticalFloatingCapsule extends ConsumerWidget {
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    onTap: () => context.push('/player'),
+                    onTap: () {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      context.push('/player');
+                    },
                     customBorder: const CircleBorder(),
                     child: SonoraArtwork(
                       size: 42,
@@ -575,11 +615,11 @@ class _FloatingGlassNavBar extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
         child: SonoraGlassContainer(
-          borderRadius: BorderRadius.circular(36),
+          borderRadius: BorderRadius.circular(42),
           blurSigma: 24,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: List.generate(_items.length, (index) {
@@ -590,7 +630,7 @@ class _FloatingGlassNavBar extends StatelessWidget {
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: () => onSelected(index),
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(32),
                   splashColor: primary.withValues(alpha: 0.16),
                   highlightColor: primary.withValues(alpha: 0.08),
                   child: AnimatedContainer(
@@ -599,14 +639,14 @@ class _FloatingGlassNavBar extends StatelessWidget {
                         : const Duration(milliseconds: 260),
                     curve: Curves.easeOutCubic,
                     padding: EdgeInsets.symmetric(
-                      horizontal: isSelected ? 18 : 14,
-                      vertical: 10,
+                      horizontal: isSelected ? 20 : 16,
+                      vertical: 12,
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? primary.withValues(alpha: isDark ? 0.20 : 0.14)
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(32),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
@@ -628,7 +668,7 @@ class _FloatingGlassNavBar extends StatelessWidget {
                           curve: Curves.easeOutBack,
                           child: Icon(
                             isSelected ? item.selectedIcon : item.icon,
-                            size: 21,
+                            size: 23,
                             color: isSelected
                                 ? primary
                                 : theme.colorScheme.onSurface.withValues(

@@ -507,6 +507,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           track: track.copyWith(artist: subtitle),
           isPlaying: isCurrent && isPlaying,
           onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
             ref
                 .read(onlineCollectionProvider.notifier)
                 .addRecentSearch(_debouncedQuery);

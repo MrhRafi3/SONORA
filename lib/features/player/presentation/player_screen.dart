@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/animated_play_pause_button.dart';
 import '../../../shared/widgets/format_badge.dart';
 import '../../../shared/widgets/sonora_artwork.dart';
 import '../../../shared/widgets/sonora_buttons.dart';
+import '../../../shared/widgets/sonora_overlay_host.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/presentation/collection_providers.dart';
@@ -22,150 +22,140 @@ class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key});
 
   void _showQueueSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet<void>(
+    showSonoraOverlaySheet<void>(
       context: context,
-      backgroundColor: context.sonoraTheme.surfaceElevated,
+      ref: ref,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: AppSpacing.cornerXl),
-      ),
       builder: (sheetContext) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.65,
-          maxChildSize: 0.9,
-          builder: (context, scrollController) {
-            return Consumer(
-              builder: (context, ref, _) {
-                final queue = ref.watch(playerProvider.select((s) => s.queue));
-                final queueIndex = ref.watch(
-                  playerProvider.select((s) => s.queueIndex),
-                );
-                final currentId = ref.watch(
-                  playerProvider.select((s) => s.track?.canonicalId),
-                );
-                final isPlaying = ref.watch(
-                  playerProvider.select((s) => s.isPlaying),
-                );
+        return SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.65,
+          child: Consumer(
+            builder: (context, ref, _) {
+              final queue = ref.watch(playerProvider.select((s) => s.queue));
+              final queueIndex = ref.watch(
+                playerProvider.select((s) => s.queueIndex),
+              );
+              final currentId = ref.watch(
+                playerProvider.select((s) => s.track?.canonicalId),
+              );
+              final isPlaying = ref.watch(
+                playerProvider.select((s) => s.isPlaying),
+              );
 
-                return SafeArea(
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 10),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                queue.isEmpty
-                                    ? 'Queue'
-                                    : 'Up Next (${queue.length})',
-                                style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
+              return SafeArea(
+                child: Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              queue.isEmpty
+                                  ? 'Queue'
+                                  : 'Up Next (${queue.length})',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
-                            if (queue.isNotEmpty) ...[
-                              TextButton(
-                                onPressed: () {
-                                  ref
-                                      .read(onlineCollectionProvider.notifier)
-                                      .createPlaylist(
-                                        name: 'Queue Mix',
-                                        initialTracks: queue,
-                                      );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Saved queue as playlist'),
-                                    ),
-                                  );
-                                },
-                                child: const Text('Save'),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  ref
-                                      .read(playerProvider.notifier)
-                                      .clearQueue();
-                                  Navigator.pop(sheetContext);
-                                },
-                                child: const Text('Clear'),
-                              ),
-                            ],
-                            IconButton(
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () => Navigator.pop(sheetContext),
+                          ),
+                          if (queue.isNotEmpty) ...[
+                            TextButton(
+                              onPressed: () {
+                                ref
+                                    .read(onlineCollectionProvider.notifier)
+                                    .createPlaylist(
+                                      name: 'Queue Mix',
+                                      initialTracks: queue,
+                                    );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Saved queue as playlist'),
+                                  ),
+                                );
+                              },
+                              child: const Text('Save'),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                ref.read(playerProvider.notifier).clearQueue();
+                                Navigator.pop(sheetContext);
+                              },
+                              child: const Text('Clear'),
                             ),
                           ],
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () => Navigator.pop(sheetContext),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    if (queue.isEmpty)
+                      const Expanded(
+                        child: Center(child: Text('Your queue is empty.')),
+                      )
+                    else
+                      Expanded(
+                        child: ReorderableListView.builder(
+                          itemCount: queue.length,
+                          onReorderItem: (oldIndex, newIndex) => ref
+                              .read(playerProvider.notifier)
+                              .reorderQueue(
+                                oldIndex,
+                                newIndex > oldIndex ? newIndex + 1 : newIndex,
+                              ),
+                          itemBuilder: (context, index) {
+                            final track = queue[index];
+                            final isCurrent =
+                                index == queueIndex &&
+                                currentId == track.canonicalId;
+
+                            return Row(
+                              key: ValueKey('${track.canonicalId}_$index'),
+                              children: [
+                                Expanded(
+                                  child: TrackTile(
+                                    track: track,
+                                    isPlaying: isCurrent && isPlaying,
+                                    onTap: () {
+                                      ref
+                                          .read(playerProvider.notifier)
+                                          .playQueueIndex(index);
+                                      Navigator.pop(sheetContext);
+                                    },
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Remove from queue',
+                                  icon: const Icon(
+                                    Icons.remove_circle_outline_rounded,
+                                    size: 20,
+                                  ),
+                                  onPressed: () => ref
+                                      .read(playerProvider.notifier)
+                                      .removeFromQueue(index),
+                                ),
+                                ReorderableDragStartListener(
+                                  index: index,
+                                  child: const Padding(
+                                    padding: EdgeInsets.only(right: 12),
+                                    child: Icon(Icons.drag_handle_rounded),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
-                      const Divider(height: 1),
-                      if (queue.isEmpty)
-                        const Expanded(
-                          child: Center(child: Text('Your queue is empty.')),
-                        )
-                      else
-                        Expanded(
-                          child: ReorderableListView.builder(
-                            scrollController: scrollController,
-                            itemCount: queue.length,
-                            onReorderItem: (oldIndex, newIndex) => ref
-                                .read(playerProvider.notifier)
-                                .reorderQueue(
-                                  oldIndex,
-                                  newIndex > oldIndex ? newIndex + 1 : newIndex,
-                                ),
-                            itemBuilder: (context, index) {
-                              final track = queue[index];
-                              final isCurrent =
-                                  index == queueIndex &&
-                                  currentId == track.canonicalId;
-
-                              return Row(
-                                key: ValueKey('${track.canonicalId}_$index'),
-                                children: [
-                                  Expanded(
-                                    child: TrackTile(
-                                      track: track,
-                                      isPlaying: isCurrent && isPlaying,
-                                      onTap: () {
-                                        ref
-                                            .read(playerProvider.notifier)
-                                            .playQueueIndex(index);
-                                        Navigator.pop(sheetContext);
-                                      },
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Remove from queue',
-                                    icon: const Icon(
-                                      Icons.remove_circle_outline_rounded,
-                                      size: 20,
-                                    ),
-                                    onPressed: () => ref
-                                        .read(playerProvider.notifier)
-                                        .removeFromQueue(index),
-                                  ),
-                                  ReorderableDragStartListener(
-                                    index: index,
-                                    child: const Padding(
-                                      padding: EdgeInsets.only(right: 12),
-                                      child: Icon(Icons.drag_handle_rounded),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         );
       },
     );
@@ -201,6 +191,7 @@ class PlayerScreen extends ConsumerWidget {
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -209,14 +200,16 @@ class PlayerScreen extends ConsumerWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final isCompactHeight = constraints.maxHeight < 680;
-                final artSize = math
-                    .min(
-                      constraints.maxWidth - 40,
-                      constraints.maxHeight * (isCompactHeight ? 0.28 : 0.35),
-                    )
-                    .clamp(124.0, 310.0);
+                final reservedChrome = isCompactHeight ? 392.0 : 444.0;
+                final maxArtByHeight = (constraints.maxHeight - reservedChrome)
+                    .clamp(88.0, 348.0);
+                final maxArtByWidth = (constraints.maxWidth - 32).clamp(
+                  88.0,
+                  348.0,
+                );
+                final artSize = math.min(maxArtByHeight, maxArtByWidth);
 
-                return Padding(
+                final content = Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
                   ),
@@ -328,7 +321,8 @@ class PlayerScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 8),
                           GestureDetector(
-                            onTap: () => _showAudioInspector(context, track),
+                            onTap: () =>
+                                _showAudioInspector(context, ref, track),
                             child: FormatBadge(label: track.audioFormat),
                           ),
                           SonoraAnimatedLikeButton(
@@ -342,9 +336,11 @@ class PlayerScreen extends ConsumerWidget {
 
                       SizedBox(height: isCompactHeight ? 4 : 8),
 
-                      // 4. Compact 3-line inline synchronized lyrics
+                      // 4. Push floating 3-line lyrics closer to timeline & playback controls
+                      const Spacer(),
+
                       SizedBox(
-                        height: isCompactHeight ? 98 : 114,
+                        height: isCompactHeight ? 92 : 104,
                         child: LiveLyricsView(
                           key: const Key('now_playing_inline_lyrics'),
                           track: track,
@@ -352,7 +348,7 @@ class PlayerScreen extends ConsumerWidget {
                         ),
                       ),
 
-                      const Spacer(),
+                      SizedBox(height: isCompactHeight ? 4 : 8),
 
                       SizedBox(height: isCompactHeight ? 4 : 8),
 
@@ -362,66 +358,80 @@ class PlayerScreen extends ConsumerWidget {
                       SizedBox(height: isCompactHeight ? 4 : 10),
 
                       // 6. Playback controls
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          IconButton(
-                            tooltip: 'Shuffle',
-                            icon: Icon(
-                              Icons.shuffle_rounded,
-                              color: isShuffle
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface.withValues(
-                                      alpha: 0.72,
-                                    ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(
+                            width: math.max(
+                              260.0,
+                              constraints.maxWidth - AppSpacing.lg * 2,
                             ),
-                            onPressed: () => ref
-                                .read(playerProvider.notifier)
-                                .toggleShuffle(),
-                          ),
-                          IconButton(
-                            tooltip: 'Previous',
-                            icon: const Icon(
-                              Icons.skip_previous_rounded,
-                              size: 34,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Shuffle',
+                                  icon: Icon(
+                                    Icons.shuffle_rounded,
+                                    color: isShuffle
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurface
+                                              .withValues(alpha: 0.72),
+                                  ),
+                                  onPressed: () => ref
+                                      .read(playerProvider.notifier)
+                                      .toggleShuffle(),
+                                ),
+                                IconButton(
+                                  tooltip: 'Previous',
+                                  icon: const Icon(
+                                    Icons.skip_previous_rounded,
+                                    size: 34,
+                                  ),
+                                  onPressed: () => ref
+                                      .read(playerProvider.notifier)
+                                      .previousTrack(),
+                                ),
+                                AnimatedPlayPauseButton(
+                                  size: isCompactHeight ? 58 : 66,
+                                  iconSize: isCompactHeight ? 30 : 34,
+                                  isPlaying: isPlaying,
+                                  backgroundColor: theme.colorScheme.primary,
+                                  iconColor: theme.colorScheme.onPrimary,
+                                  onPressed: () => ref
+                                      .read(playerProvider.notifier)
+                                      .togglePlayPause(),
+                                ),
+                                IconButton(
+                                  tooltip: 'Next',
+                                  icon: const Icon(
+                                    Icons.skip_next_rounded,
+                                    size: 34,
+                                  ),
+                                  onPressed: () => ref
+                                      .read(playerProvider.notifier)
+                                      .nextTrack(),
+                                ),
+                                IconButton(
+                                  tooltip: 'Repeat',
+                                  icon: Icon(
+                                    repeatMode == PlaybackRepeatMode.one
+                                        ? Icons.repeat_one_rounded
+                                        : Icons.repeat_rounded,
+                                    color: repeatMode != PlaybackRepeatMode.off
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurface
+                                              .withValues(alpha: 0.72),
+                                  ),
+                                  onPressed: () => ref
+                                      .read(playerProvider.notifier)
+                                      .toggleRepeat(),
+                                ),
+                              ],
                             ),
-                            onPressed: () => ref
-                                .read(playerProvider.notifier)
-                                .previousTrack(),
                           ),
-                          AnimatedPlayPauseButton(
-                            size: isCompactHeight ? 58 : 66,
-                            iconSize: isCompactHeight ? 30 : 34,
-                            isPlaying: isPlaying,
-                            backgroundColor: theme.colorScheme.primary,
-                            iconColor: theme.colorScheme.onPrimary,
-                            onPressed: () => ref
-                                .read(playerProvider.notifier)
-                                .togglePlayPause(),
-                          ),
-                          IconButton(
-                            tooltip: 'Next',
-                            icon: const Icon(Icons.skip_next_rounded, size: 34),
-                            onPressed: () =>
-                                ref.read(playerProvider.notifier).nextTrack(),
-                          ),
-                          IconButton(
-                            tooltip: 'Repeat',
-                            icon: Icon(
-                              repeatMode == PlaybackRepeatMode.one
-                                  ? Icons.repeat_one_rounded
-                                  : Icons.repeat_rounded,
-                              color: repeatMode != PlaybackRepeatMode.off
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface.withValues(
-                                      alpha: 0.72,
-                                    ),
-                            ),
-                            onPressed: () => ref
-                                .read(playerProvider.notifier)
-                                .toggleRepeat(),
-                          ),
-                        ],
+                        ),
                       ),
 
                       SizedBox(height: isCompactHeight ? 4 : 10),
@@ -430,26 +440,41 @@ class PlayerScreen extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          TextButton.icon(
-                            icon: const Icon(Icons.lyrics_outlined, size: 19),
-                            label: const Text('Lyrics'),
-                            onPressed: () => _showLyricsSheet(context, track),
-                          ),
-                          TextButton.icon(
-                            icon: const Icon(
-                              Icons.queue_music_rounded,
-                              size: 19,
+                          Flexible(
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.lyrics_outlined, size: 19),
+                              label: const Text(
+                                'Lyrics',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onPressed: () => _showLyricsSheet(context, track),
                             ),
-                            label: const Text('Queue'),
-                            onPressed: () => _showQueueSheet(context, ref),
                           ),
-                          TextButton.icon(
-                            icon: const Icon(
-                              Icons.graphic_eq_rounded,
-                              size: 19,
+                          Flexible(
+                            child: TextButton.icon(
+                              icon: const Icon(
+                                Icons.queue_music_rounded,
+                                size: 19,
+                              ),
+                              label: const Text(
+                                'Queue',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onPressed: () => _showQueueSheet(context, ref),
                             ),
-                            label: const Text('EQ'),
-                            onPressed: () => context.push('/equalizer'),
+                          ),
+                          Flexible(
+                            child: TextButton.icon(
+                              icon: const Icon(
+                                Icons.graphic_eq_rounded,
+                                size: 19,
+                              ),
+                              label: const Text(
+                                'EQ',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onPressed: () => context.push('/equalizer'),
+                            ),
                           ),
                         ],
                       ),
@@ -457,6 +482,12 @@ class PlayerScreen extends ConsumerWidget {
                     ],
                   ),
                 );
+                if (constraints.maxHeight < 480) {
+                  return SingleChildScrollView(
+                    child: SizedBox(height: 480, child: content),
+                  );
+                }
+                return content;
               },
             ),
           ),
@@ -465,13 +496,11 @@ class PlayerScreen extends ConsumerWidget {
     );
   }
 
-  void _showAudioInspector(BuildContext context, UiTrack track) {
-    showModalBottomSheet<void>(
+  void _showAudioInspector(BuildContext context, WidgetRef ref, UiTrack track) {
+    showSonoraOverlaySheet<void>(
       context: context,
-      backgroundColor: context.sonoraTheme.surfaceElevated,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: AppSpacing.cornerXl),
-      ),
+      ref: ref,
+      isScrollControlled: true,
       builder: (_) => AudioInspectorSheet(track: track),
     );
   }

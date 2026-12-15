@@ -1,11 +1,12 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/external_link_service.dart';
 import '../../../../shared/widgets/format_badge.dart';
 import '../../../../shared/widgets/settings_tile.dart';
 
-/// Minimal, professional About SONORA 1.0.1 screen.
+/// Minimal, professional About SONORA screen.
 class AboutSettingsScreen extends StatelessWidget {
   const AboutSettingsScreen({super.key});
 
@@ -78,7 +79,10 @@ class AboutSettingsScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    const FormatBadge(label: 'Version 1.0.1', isGold: true),
+                    const FormatBadge(
+                      label: 'Version ${AppConstants.appVersion}',
+                      isGold: true,
+                    ),
                   ],
                 ),
               ),
@@ -146,8 +150,8 @@ class AboutSettingsScreen extends StatelessWidget {
               icon: Icons.policy_outlined,
               onTap: () => showLicensePage(
                 context: context,
-                applicationName: 'SONORA',
-                applicationVersion: '1.0.1',
+                applicationName: AppConstants.appName,
+                applicationVersion: AppConstants.appVersion,
               ),
             ),
 
@@ -156,15 +160,7 @@ class AboutSettingsScreen extends StatelessWidget {
               title: 'GitHub',
               subtitle: _repoUrl,
               icon: Icons.code_rounded,
-              onTap: () async {
-                await Clipboard.setData(const ClipboardData(text: _repoUrl));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Copied repository URL: $_repoUrl'),
-                  ),
-                );
-              },
+              onTap: () => ExternalLinkService.openUrl(context, _repoUrl),
             ),
             const SizedBox(height: AppSpacing.xl),
           ],

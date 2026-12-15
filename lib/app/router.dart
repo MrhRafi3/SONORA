@@ -16,6 +16,7 @@ import '../features/profile/presentation/profile_screen.dart';
 import '../features/search/presentation/search_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/subpages/about_settings_screen.dart';
+import '../features/settings/presentation/subpages/advanced_settings_screen.dart';
 import '../features/settings/presentation/subpages/appearance_settings_screen.dart';
 import '../features/settings/presentation/subpages/library_storage_settings_screen.dart';
 import '../features/settings/presentation/subpages/notifications_settings_screen.dart';
@@ -276,6 +277,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => AppMotion.buildPage(
           key: state.pageKey,
           child: const AboutSettingsScreen(),
+          transitionType: AppTransitionType.sharedAxis,
+        ),
+      ),
+      GoRoute(
+        path: '/settings/advanced',
+        name: 'settings_advanced',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => AppMotion.buildPage(
+          key: state.pageKey,
+          child: const AdvancedSettingsScreen(),
           transitionType: AppTransitionType.sharedAxis,
         ),
       ),

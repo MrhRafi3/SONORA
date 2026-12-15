@@ -1,17 +1,17 @@
 # Graph Report - SONORA  (2026-12-15)
 
 ## Corpus Check
-- 930 files · ~782,681 words
+- 942 files · ~792,804 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 66 file(s) not represented in the graph (top: (none) 27, .xml 15, .plist 4)
+- Unclassified: 67 file(s) not represented in the graph (top: (none) 27, .xml 16, .plist 4)
 
 ## Summary
-- 13897 nodes · 16476 edges · 871 communities (817 shown, 54 thin omitted)
+- 14152 nodes · 16908 edges · 868 communities (814 shown, 54 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 308 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4034611d`
+- Built from commit: `93ae398b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -33,7 +33,7 @@
 - Python Development Patterns
 - Git Workflow Patterns
 - Test-Driven Development Workflow
-- splash_screen_test.dart
+- Path
 - Autonomous Loops Skill
 - Laravel Security Best Practices
 - TypeScript Development Patterns
@@ -51,27 +51,27 @@
 - Orchestrator Pipeline (shared engine)
 - tables.dart
 - fake_audio_player_facade.dart
-- Path
+- _setup_sandbox
 - Quarkus Verification Loop
 - Examples
 - SonoraEngine
 - API Design Patterns
-- _promote_auto
+- _promote_specific
 - dependencies
 - Generating Python Installer (Commercial-Grade)
 - Go Development Patterns
 - Kotlin Development Patterns
-- test_runner.py
+- test_utf8.py
 - ledger.js
 - i18n Sync
 - Rust Development Patterns
-- ../../app/theme/app_theme.dart
+- package:material_ui/material_ui.dart
 - build-agreement.js
 - Django Security Best Practices
 - Kotlin Exposed Patterns
 - Code Examples
-- ConsumerWidget
-- daily_use_readiness_test.dart
+- dart:async
+- in_app_update_test.dart
 - Agentic OS
 - Modern Perl Development Patterns
 - Rust Testing Patterns
@@ -115,8 +115,8 @@
 - Examples
 - 3. Server-Side Performance (HIGH)
 - macos_ambient_backdrop.dart
-- playerProvider
-- load_all_instincts
+- home_screen.dart
+- update_models.dart
 - Carrier Relationship Management
 - Django + Celery Async Task Patterns
 - Docker Patterns
@@ -137,7 +137,7 @@
 - Laravel Plugin Discovery
 - Anti-Patterns
 - Best Practices
-- parse_spec
+- parse_trace
 - splash_screen.dart
 - Jira Integration Skill
 - Liquid Glass Design System (iOS 26)
@@ -179,7 +179,7 @@
 - IconError
 - /opensource fork PROJECT
 - Story Lifecycle
-- dart:io
+- waveform_progress_bar.dart
 - settings_providers.dart
 - Java Build Error Resolver
 - Performance Optimizer
@@ -229,7 +229,7 @@
 - Agent Eval Skill
 - Agent Payment Execution (x402)
 - Observer Agent
-- playback_settings_screen.dart
+- dart:io
 - review-with-codex.js
 - Crosspost
 - How It Works
@@ -324,7 +324,7 @@
 - Evolve Command
 - Go TDD Command
 - Rust TDD Command
-- sonora_buttons.dart
+- splash_screen_test.dart
 - SONORA — Technical Architecture Specification
 - Build Error Resolver
 - Documentation & Codemap Specialist
@@ -333,7 +333,7 @@
 - php-reviewer.md
 - planner.md
 - Refactor & Dead Code Cleaner
-- common-testing.md
+- Go Testing
 - Code Review Standards
 - common-hooks.md
 - Dart/Flutter Testing
@@ -411,13 +411,13 @@
 - /marketing-campaign
 - Resume Session Command
 - Rust Code Review
-- package:flutter_test/flutter_test.dart
+- package:material_ui/material_ui.dart
 - flutter-reviewer.md
 - Kotlin Build Error Resolver
 - PyTorch Build/Runtime Error Resolver
 - HarmonyOS / ArkTS Hooks
 - Dart/Flutter Patterns
-- react-patterns/SKILL.md
+- package:flutter/foundation.dart
 - Rust Testing
 - Recommended PostToolUse Hooks
 - Web Patterns
@@ -488,7 +488,7 @@
 - Parallel Execution Optimizer
 - Prompt Caching Strategy
 - Swift Actors for Thread-Safe Persistence
-- animated_sonora_wordmark.dart
+- unifiedCatalogRepositoryProvider
 - Aside Command
 - C++ Build and Fix
 - C++ Code Review
@@ -499,6 +499,7 @@
 - Kotlin Build and Fix
 - Rust Build and Fix
 - /skill-create - Local Skill Generation
+- MainActivity.kt
 - youtube_music_provider_adapter.dart
 - Analysis Process
 - fastapi-reviewer.md
@@ -606,7 +607,7 @@
 - React Native / Expo Security
 - Ruby Patterns
 - Ruby Security
-- Ruby Testing
+- common-testing.md
 - Vue Coding Style
 - Vue Hooks
 - Vue Security
@@ -653,8 +654,8 @@
 - Perl Coding Style
 - PHP Patterns
 - PHP Security
-- PHP Testing
-- stage_e_stream_resolution_test.dart
+- github_update_service.dart
+- daily_use_readiness_test.dart
 - React Native / Expo Testing
 - Ruby Coding Style
 - Swift Coding Style
@@ -702,7 +703,7 @@
 - Go Patterns
 - Python Coding Style
 - metadata_providers.dart
-- artwork_selector_dialog.dart
+- equalizer_screen.dart
 - Low-Score Example: Adding Retry Logic
 - Side Effects with `effect` and `afterRenderEffect`
 - Component Host Elements
@@ -710,7 +711,7 @@
 - How It Works
 - Classes & Class Hierarchies (C.*)
 - DeepSeek Harness Setup
-- React Performance
+- run.py
 - export-pdf.sh
 - Prediction Market Oracle Research
 - scan_dir_to_json
@@ -728,7 +729,7 @@
 - Agent Self-Evaluation Report Template
 - Dependent State with `linkedSignal`
 - Testing Fundamentals
-- package:flutter_riverpod/flutter_riverpod.dart
+- search_screen.dart
 - autonomy
 - Functions (F.*)
 - Resource Management (R.*)
@@ -814,57 +815,54 @@
 - hookify-list.md
 - LaunchImage.imageset/README.md
 - SonoraEngineOpaque
+- update_notifier.dart
 - skill-comply
 - lyrics_model.dart
 - cmd_status
 - dynamic_theme_provider.dart
-- playlist_editor_dialog.dart
-- home_providers.dart
-- parse_instinct_file
-- 4. Client-Side Data Fetching (MEDIUM-HIGH)
-- Examples
-- 8. Advanced Patterns (LOW)
 - edit_profile_screen.dart
-- @immutable
+- home_providers.dart
+- load_all_instincts
+- _validate_import_url
+- Examples
+- unified_catalog_repository.dart
+- report.py
+- parse_instinct_file
 - patch_globals
 - artwork_match.dart
-- shell_overlay_controller.dart
+- stage_h_unified_search_and_ui_test.dart
 - music_file_filter.dart
 - pubspec.yaml
-- _validate_import_url
+- @visibleForTesting
 - flutter_native_splash
 - dev_dependencies
 - flutter_launcher_icons
 - 1. Adapted Source Code (GPL-3.0)
 - 5. Performance
 - [1.0.1] - 2026-12-14
-- test_utf8.py
+- re
 - SettingsNotifier
 - flutter
 - sonora_audio_engine
 - _FakeScenario
-- _parse_stream_json
-- equalizer_screen.dart
-- How It Works
-- media_source_ref.dart
-- SEO
-- Notifier
-- Priority Order
-- report.py
-- app_constants.dart
 - failures.dart
-- React Native / Expo Performance
+- avatar_crop_dialog.dart
+- React Performance
+- Common Patterns
+- 4. Client-Side Data Fetching (MEDIUM-HIGH)
+- Notifier
+- 8. Advanced Patterns (LOW)
+- sonora_overlay_host.dart
+- SemanticVersion
 - Swift Testing
-- MainActivity
-- dart:math
-- Python Patterns
+- package:flutter_test/flutter_test.dart
 - Python Testing
 - FakeAudioPlayerFacade
 - SonoraAudioHandler
 
 ## God Nodes (most connected - your core abstractions)
-1. `playerProvider` - 43 edges
-2. `onlineCollectionProvider` - 37 edges
+1. `playerProvider` - 45 edges
+2. `onlineCollectionProvider` - 39 edges
 3. `BiquadFilter` - 36 edges
 4. `grade()` - 36 edges
 5. `ObservationEvent` - 32 edges
@@ -889,7 +887,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (871 total, 54 thin omitted)
+## Communities (868 total, 54 thin omitted)
 
 ### Community 0 - "app_database.dart"
 Cohesion: 0.03
@@ -900,28 +898,28 @@ Cohesion: 0.03
 Nodes (59): albumCount, albumsProvider, appDatabaseProvider, artistCount, artistsProvider, ascending, build, clear (+51 more)
 
 ### Community 2 - "audit-docs.py"
-Cohesion: 0.06
-Nodes (62): AxisScore, check_accuracy(), check_actionability(), check_clarity(), check_completeness(), check_conciseness(), _check_jargon(), _check_summary() (+54 more)
+Cohesion: 0.10
+Nodes (48): adr_identifier(), apply_custom_roles(), check_adr(), check_adr_lifecycle(), check_artifacts(), check_context(), check_derived_history_index(), check_log() (+40 more)
 
 ### Community 3 - "ffi_bindings.dart"
 Cohesion: 0.03
 Nodes (73): computeFft, computeSpectrumBands, configureEqBand, createEngine, destroyEngine, extractWaveform, getChannelCount, getEqBandCount (+65 more)
 
 ### Community 4 - "grade"
-Cohesion: 0.10
-Nodes (14): classify_events(), _check_temporal_order(), _demote_steps_resting_on_failures(), grade(), StepResult, ComplianceSpec, Detector, ObservationEvent (+6 more)
+Cohesion: 0.08
+Nodes (19): classify_events(), _check_temporal_order(), _demote_steps_resting_on_failures(), grade(), StepResult, ComplianceSpec, Detector, ObservationEvent (+11 more)
 
 ### Community 5 - "entities.dart"
 Cohesion: 0.05
 Nodes (41): album, albumArtist, albumCount, artist, artworkPath, bitDepth, bitrateKbps, copyWith (+33 more)
 
 ### Community 6 - "live_lyrics_view.dart"
-Cohesion: 0.06
-Nodes (30): _autoFetchedTrackId, autoScroll, _buildInlineLoading, _buildUnavailable, createState, _didInitialScroll, didUpdateWidget, _displayText (+22 more)
+Cohesion: 0.04
+Nodes (46): UiTrack, AudioInspectorSheet, build, _buildSpecRow, track, _autoFetchedTrackId, autoScroll, _buildInlineLoading (+38 more)
 
 ### Community 7 - "audius_provider_adapter.dart"
-Cohesion: 0.03
-Nodes (56): _apiHeaders, appName, baseUrl, _client, close, _computeExpiresAt, displayName, _extractHttpsArtwork (+48 more)
+Cohesion: 0.04
+Nodes (46): baseUrl, _client, close, getExactLyrics, _headers, LrclibClient, searchLyrics, _timeout (+38 more)
 
 ### Community 8 - "shared.mjs"
 Cohesion: 0.07
@@ -944,8 +942,8 @@ Cohesion: 0.03
 Nodes (67): _syncToFacade, addToQueue, archive, audioHandlerProvider, audioPlayerFacadeProvider, audius, bufferedPosition, build (+59 more)
 
 ### Community 13 - "runner.py"
-Cohesion: 0.10
-Nodes (13): _archive_member_safe(), _archive_operands(), _archive_safe(), _arg_stays_in_sandbox(), _attached_values(), _extracted_archives_safe(), _packages_allowed(), _path_stays_in_sandbox() (+5 more)
+Cohesion: 0.09
+Nodes (12): extract_pptx(), _archive_member_safe(), _archive_operands(), _archive_safe(), _arg_stays_in_sandbox(), _attached_values(), _extracted_archives_safe(), _path_stays_in_sandbox() (+4 more)
 
 ### Community 14 - "Python Development Patterns"
 Cohesion: 0.04
@@ -959,9 +957,9 @@ Nodes (47): Anti-Patterns, Branch Cleanup, Branch Management, Branching Strategi
 Cohesion: 0.04
 Nodes (47): 1. Tests BEFORE Code, 2. Coverage Requirements, 3. Test Types, 4. Git Checkpoints, API Integration Test Pattern, Best Practices, Bun Native Test Pattern (`bun:test`), CI/CD Integration (+39 more)
 
-### Community 17 - "splash_screen_test.dart"
-Cohesion: 0.17
-Nodes (4): buildTestRouter, buildTestSplash, fadeOpacityOf, main
+### Community 17 - "Path"
+Cohesion: 0.11
+Nodes (8): _packages_allowed(), _sandboxed_setup_command(), _tar_args_allowed(), _run_setup(), TestArchiveMembers, TestSandboxBaseOwnership, TestSetupCommandConfinement, TestUnzipArchiveBinding
 
 ### Community 18 - "Autonomous Loops Skill"
 Cohesion: 0.04
@@ -980,8 +978,8 @@ Cohesion: 0.07
 Nodes (18): accentGlow, accentGold, accentGradient, AppTheme, backgroundGradient, buildDarkTheme, buildLightTheme, cardGradient (+10 more)
 
 ### Community 22 - "waveform_progress_bar.dart"
-Cohesion: 0.03
-Nodes (62): accentColor, barCount, build, _controller, createState, _currentHeights, _decayToRest, didUpdateWidget (+54 more)
+Cohesion: 0.04
+Nodes (51): accentColor, barCount, build, _controller, createState, _currentHeights, _decayToRest, didUpdateWidget (+43 more)
 
 ### Community 23 - "app_colors.dart"
 Cohesion: 0.04
@@ -1031,9 +1029,9 @@ Nodes (39): album, albumArtist, AlbumArtworks, albumKey, artist, artworkPath, bi
 Cohesion: 0.04
 Nodes (49): _bufferedPosition, _bufferedPositionController, bufferedPositionStream, _bufferingController, _completedController, dispose, _duration, _durationController (+41 more)
 
-### Community 35 - "Path"
-Cohesion: 0.09
-Nodes (15): run_scenario(), _safe_sandbox_dir(), ScenarioRun, _setup_sandbox(), Scenario, _directory_symlink(), _run_setup(), TestDirectorySymlinkFixture (+7 more)
+### Community 35 - "_setup_sandbox"
+Cohesion: 0.13
+Nodes (8): _parse_stream_json(), _safe_sandbox_dir(), _serialize_report_value(), _directory_symlink(), TestDirectorySymlinkFixture, TestParseStreamJsonRedactsHomePath, TestSafeSandboxDirectory, TestSandboxBaseBoundary
 
 ### Community 36 - "Quarkus Verification Loop"
 Cohesion: 0.05
@@ -1051,7 +1049,7 @@ Nodes (23): Equalizer, bands_, channels_, enabled_, Equalizer::Equalizer(), samp
 Cohesion: 0.05
 Nodes (38): API Design Checklist, API Design Patterns, Authentication and Authorization, Authorization Patterns, Collection Response (with Pagination), Common Mistakes, Cursor-Based (Scalable), Error Response (+30 more)
 
-### Community 40 - "_promote_auto"
+### Community 40 - "_promote_specific"
 Cohesion: 0.07
 Nodes (16): _frontmatter_scalar(), _promote_auto(), _promote_specific(), _remove_instinct_blocks(), _remove_instinct_from_source(), _validate_instinct_id(), test_promote_auto_dry_run(), test_promote_auto_no_candidates() (+8 more)
 
@@ -1071,25 +1069,25 @@ Nodes (37): 1. Simplicity and Clarity, 2. Make the Zero Value Useful, 3. Accept 
 Cohesion: 0.05
 Nodes (37): 1. Null Safety, 2. Immutability by Default, 3. Expression Bodies and Single-Expression Functions, 4. Data Classes for Value Objects, Adding Functionality Without Inheritance, Anti-Patterns, Anti-Patterns to Avoid, build.gradle.kts Configuration (+29 more)
 
-### Community 45 - "test_runner.py"
-Cohesion: 0.08
-Nodes (10): check_disk(), check_stale_libs(), count_edits(), get_project_memory_dir(), main(), extract_pptx(), main(), generate_scenarios() (+2 more)
+### Community 45 - "test_utf8.py"
+Cohesion: 0.12
+Nodes (15): run_scenario(), ScenarioRun, Scenario, mock_cli(), execute(), checked_execute(), test_generators_preserve_utf8(), checked_execute() (+7 more)
 
 ### Community 46 - "ledger.js"
 Cohesion: 0.16
 Nodes (36): acquireLock(), allocate(), apply(), assertNoSymlinkDirs(), breakStaleLock(), describeError(), { execFileSync }, field() (+28 more)
 
 ### Community 47 - "i18n Sync"
-Cohesion: 0.15
-Nodes (13): 1. Establish the worklist, 2. Gather usage context, 3. Translate with project tone, 4. Prepare, apply, and validate the patch, 5. Report, Hook Integration, i18n Sync, Optional Locakit Reports (+5 more)
+Cohesion: 0.05
+Nodes (35): 1. Establish the worklist, 2. Gather usage context, 3. Translate with project tone, 4. Prepare, apply, and validate the patch, 5. Report, Hook Integration, i18n Sync, Optional Locakit Reports (+27 more)
 
 ### Community 48 - "Rust Development Patterns"
 Cohesion: 0.05
 Nodes (36): 1. Ownership and Borrowing, Accept Generics, Return Concrete Types, Anti-Patterns to Avoid, `Arc<Mutex<T>>` for Shared Mutable State, Async with Tokio, Builder Pattern for Complex Construction, Channels for Message Passing, Concurrency (+28 more)
 
-### Community 49 - "../../app/theme/app_theme.dart"
-Cohesion: 0.05
-Nodes (26): UiTrack, AudioInspectorSheet, build, _buildSpecRow, track, build, LyricsSheet, track (+18 more)
+### Community 49 - "package:material_ui/material_ui.dart"
+Cohesion: 0.04
+Nodes (49): LrclibSearchResult, album, _albumController, artist, _artistController, createState, dispose, initialMatches (+41 more)
 
 ### Community 50 - "build-agreement.js"
 Cohesion: 0.08
@@ -1107,13 +1105,13 @@ Nodes (34): Advanced Queries, Basic CRUD, Batch Operations, Composite Tables, DA
 Cohesion: 0.06
 Nodes (34): Acceptable vs unacceptable callbacks, Anti-Patterns, Background job shape, Background jobs, Best Practices, Callback chains, Code Examples, Core Concepts (+26 more)
 
-### Community 54 - "ConsumerWidget"
-Cohesion: 0.06
-Nodes (21): _hasUserOverride, _hydrate, _prefKey, setThemeMode, themeModeProvider, accentColor, accentGlow, accentGold (+13 more)
+### Community 54 - "dart:async"
+Cohesion: 0.14
+Nodes (13): accentColor, accentGlow, accentGold, accentLight, build, _hasUserOverride, _hydrate, id (+5 more)
 
-### Community 55 - "daily_use_readiness_test.dart"
-Cohesion: 0.06
-Nodes (22): AppDatabase, ArtworkCacheService, main, load, loadDelays, localTrackA, localTrackB, localTrackC (+14 more)
+### Community 55 - "in_app_update_test.dart"
+Cohesion: 0.05
+Nodes (29): ScanPermissionDeniedException, ResolvedStream, StreamResolutionException, CatalogProviderException, UpdateException, abis, cacheDir, canInstall (+21 more)
 
 ### Community 56 - "Agentic OS"
 Cohesion: 0.06
@@ -1285,15 +1283,15 @@ Nodes (10): 3. Server-Side Performance (HIGH), Authenticate Server Actions like 
 
 ### Community 98 - "macos_ambient_backdrop.dart"
 Cohesion: 0.07
-Nodes (26): _amberStops, _baseCharcoal, _basePaint, _blobPointCount, _blobPoints, _blobStops, build, _deepVignette (+18 more)
+Nodes (27): _amberStops, _baseCharcoal, _basePaint, _blobPointCount, _blobPoints, _blobStops, build, _deepVignette (+19 more)
 
-### Community 99 - "playerProvider"
-Cohesion: 0.05
-Nodes (52): build, _VerticalFloatingCapsule, SonoraApp, routerProvider, build, dynamicThemeProvider, themeAccentProvider, onlineCollectionProvider (+44 more)
+### Community 99 - "home_screen.dart"
+Cohesion: 0.04
+Nodes (47): _VerticalFloatingCapsule, _AlbumCarouselBlock, albums, _ArtistCarouselBlock, artists, artworks, artworkUrl, _formatCurrentDate (+39 more)
 
-### Community 100 - "load_all_instincts"
-Cohesion: 0.12
-Nodes (8): load_all_instincts(), load_project_only_instincts(), test_load_all_empty(), test_load_all_global_only(), test_load_all_project_and_global(), test_load_all_project_overrides_global(), test_load_project_only_excludes_global(), test_load_project_only_global_fallback_loads_global()
+### Community 100 - "update_models.dart"
+Cohesion: 0.04
+Nodes (46): AppReleaseInfo, assets, availableRelease, checksumAsset, compareTo, copyWith, dismissedVersion, downloadedApkPath (+38 more)
 
 ### Community 101 - "Carrier Relationship Management"
 Cohesion: 0.07
@@ -1337,7 +1335,7 @@ Nodes (7): SonoraEngine, SonoraEngine, SonoraEngine, WaveformExtractor, sonora_a
 
 ### Community 111 - "sonora_artwork_collage.dart"
 Cohesion: 0.03
-Nodes (57): _FloatingGlassNavBar, OnlinePlaylist, _InfiniteRadioCard, _QuickAccessCard, _OffsetControls, _ProfileAvatarPreview, MacosAmbientBackdrop, borderRadius (+49 more)
+Nodes (56): AppTypography, _buildTextTheme, createDarkTextTheme, createLightTextTheme, fontFamily, OnlinePlaylist, _AboutSummaryCard, children (+48 more)
 
 ### Community 112 - "Backend Development Patterns"
 Cohesion: 0.08
@@ -1375,13 +1373,9 @@ Nodes (25): Anti-Patterns, Best Practices, Breaking schema changes require multi
 Cohesion: 0.08
 Nodes (25): Assertions, Best Practices, Camel Route Testing, Coverage with JaCoCo, Event-Driven Testing, Integration Tests with Real Database, Key Testing Patterns, Maven Configuration (Complete) (+17 more)
 
-### Community 121 - "parse_spec"
-Cohesion: 0.10
-Nodes (9): parse_spec(), parse_trace(), compliant_trace(), _mock_compliant_classification(), _mock_noncompliant_classification(), noncompliant_trace(), tdd_spec(), TestParseSpec (+1 more)
-
 ### Community 122 - "splash_screen.dart"
-Cohesion: 0.05
-Nodes (35): _, AppMotion, AppTransitionType, buildPage, curveDecelerate, curveEmphasis, curveStandard, durationFast (+27 more)
+Cohesion: 0.06
+Nodes (26): _buildHistoryTab, _ambientController, _ambientCycleDuration, _backgroundFade, build, createState, didChangeDependencies, _dismissNativeSplash (+18 more)
 
 ### Community 123 - "Jira Integration Skill"
 Cohesion: 0.08
@@ -1496,8 +1490,8 @@ Cohesion: 0.09
 Nodes (22): AI/LLM Integration, Anti-Patterns, Content & Publishing, Data & APIs, Decision Matrix, Development Tooling, Example 1: "Add dead link checking", Example 2: "Add HTTP client wrapper" (+14 more)
 
 ### Community 151 - "app_shell.dart"
-Cohesion: 0.07
-Nodes (23): AppShell, _AppShellState, _branchHistory, build, _controller, createState, _curved, didUpdateWidget (+15 more)
+Cohesion: 0.04
+Nodes (55): AppShell, _AppShellState, _branchHistory, build, _controller, createState, _curved, didUpdateWidget (+47 more)
 
 ### Community 152 - "tinystruct-patterns/SKILL.md"
 Cohesion: 0.09
@@ -1543,9 +1537,9 @@ Nodes (21): Anti-Patterns, Best Practices, Commands, Open-Source Pipeline Skill,
 Cohesion: 0.09
 Nodes (21): 0. Bootstrap (run once per project), 1. create-epic, 2. create-stories, 3. plan-sprint, 4. implement, 5. status, Anti-Patterns, Authority (+13 more)
 
-### Community 163 - "dart:io"
-Cohesion: 0.04
-Nodes (38): clearCache, customCacheDir, defaultMaxDiskBytes, getCachedArtworkPath, getDiskUsage, hashKey, maxMemoryEntries, _memoryPathCache (+30 more)
+### Community 163 - "waveform_progress_bar.dart"
+Cohesion: 0.09
+Nodes (20): barCount, build, createState, didUpdateWidget, _dragProgress, duration, _generatePeaks, _handleDrag (+12 more)
 
 ### Community 164 - "settings_providers.dart"
 Cohesion: 0.04
@@ -1652,8 +1646,8 @@ Cohesion: 0.10
 Nodes (19): Command catalogue, Edge cases, Example 1 — Feature step with security and DB concerns (emitted), Example 2 — Fix step (emitted), Example 3 — Test step (fails closed), Examples, How It Works, Inputs (+11 more)
 
 ### Community 190 - "String?"
-Cohesion: 0.04
-Nodes (51): accentColor, filter, icon, id, label, matches, name, SmartPlaylistType (+43 more)
+Cohesion: 0.03
+Nodes (68): accentColor, filter, icon, id, label, matches, name, SmartPlaylistType (+60 more)
 
 ### Community 191 - "X API"
 Cohesion: 0.10
@@ -1668,8 +1662,8 @@ Cohesion: 0.11
 Nodes (6): Flutter, AppDelegate, SceneDelegate, RunnerTests, UIKit, XCTest
 
 ### Community 194 - "ui_track.dart"
-Cohesion: 0.07
-Nodes (27): accentColor, album, artist, artworkColor, artworkPath, artworkUrl, attributionUrl, audioFormat (+19 more)
+Cohesion: 0.05
+Nodes (37): acquire, activeCount, activeTokens, build, copyWith, isCapsuleActive, release, reset (+29 more)
 
 ### Community 195 - "HarmonyOS / ArkTS Patterns"
 Cohesion: 0.11
@@ -1743,9 +1737,9 @@ Nodes (17): Agent Payment Execution (x402), Available Tools (agent-callable), Be
 Cohesion: 0.11
 Nodes (17): 1. User Corrections, 2. Error Resolutions, 3. Repeated Workflows, 4. Tool Preferences, Confidence Calculation, Example Analysis Session, Global Instinct (universal patterns), Important Guidelines (+9 more)
 
-### Community 213 - "playback_settings_screen.dart"
-Cohesion: 0.11
-Nodes (20): lyricsOffsetProvider, trackLyricsProvider, build, _LiveLyricsViewState, _scrollToLine, settingsProvider, build, NotificationsSettingsScreen (+12 more)
+### Community 213 - "dart:io"
+Cohesion: 0.04
+Nodes (39): ArtworkCacheService, clearCache, customCacheDir, defaultMaxDiskBytes, getCachedArtworkPath, getDiskUsage, hashKey, maxMemoryEntries (+31 more)
 
 ### Community 214 - "review-with-codex.js"
 Cohesion: 0.18
@@ -1868,8 +1862,8 @@ Cohesion: 0.12
 Nodes (16): 1. Master Phase Matrix, 2. Completed Phase Details, 3. Remaining Roadmap & Objectives, 3. Remaining Roadmap & Objectives, 4. Known Limitations & Outstanding Hardware QA, 5. Architectural Decision Records (ADR) Log, Phase 01 to Phase 04 Summary, Phase 05: Background Playback & System Media Controls (+8 more)
 
 ### Community 244 - "frequency_response_graph.dart"
-Cohesion: 0.05
-Nodes (37): accentColor, baselineColor, build, _dbToY, _freqToX, FrequencyResponseGraph, _FrequencyResponsePainter, gridColor (+29 more)
+Cohesion: 0.12
+Nodes (16): accentColor, artworkPath, artworkUrl, borderRadius, build, _buildNetworkArtwork, _buildProceduralVinyl, heroTag (+8 more)
 
 ### Community 245 - "bengali-reviewer.md"
 Cohesion: 0.12
@@ -1904,8 +1898,8 @@ Cohesion: 0.12
 Nodes (15): ArkTS Language Constraints, Comments, Destructuring & Spread, Error Handling, File Organization, Formatting, Functions & Classes, HarmonyOS / ArkTS Coding Style (+7 more)
 
 ### Community 253 - "Web Performance Rules"
-Cohesion: 0.12
-Nodes (13): Build Troubleshooting, Context Window Management, Extended Thinking + Plan Mode, Model Selection Strategy, Performance Optimization, Animation Performance, Bundle Budget, Core Web Vitals Targets (+5 more)
+Cohesion: 0.06
+Nodes (29): Build Troubleshooting, Context Window Management, Extended Thinking + Plan Mode, Model Selection Strategy, Performance Optimization, Animations, Images & Assets, Lists (+21 more)
 
 ### Community 254 - "Architecture Decision Records"
 Cohesion: 0.12
@@ -1948,8 +1942,8 @@ Cohesion: 0.12
 Nodes (15): Anti-Patterns, Batch Writes, Dynamic SQL, Examples, How It Works, MyBatis Patterns, Pagination and Large Reads, Parameter Binding and SQL Safety (+7 more)
 
 ### Community 264 - "equalizer_preset.dart"
-Cohesion: 0.11
-Nodes (17): builtInPresets, copyWith, EqualizerPreset, fiveBandGains, frequency, gain, hashCode, index (+9 more)
+Cohesion: 0.06
+Nodes (28): appBuildNumber, AppConstants, appName, appTagline, appVersion, databaseName, databaseSchemaVersion, githubOwner (+20 more)
 
 ### Community 265 - "How It Works"
 Cohesion: 0.12
@@ -2123,9 +2117,9 @@ Nodes (14): Coverage Commands, Coverage Targets, Example Session, Go TDD Command
 Cohesion: 0.13
 Nodes (14): Async Tests, Coverage Commands, Coverage Targets, Example Session, Parameterized Tests with rstest, Property-Based Tests, Related, Related Commands (+6 more)
 
-### Community 308 - "sonora_buttons.dart"
-Cohesion: 0.12
-Nodes (15): build, createState, didUpdateWidget, icon, isLiked, isSecondary, label, onPressed (+7 more)
+### Community 308 - "splash_screen_test.dart"
+Cohesion: 0.07
+Nodes (21): _, _channel, ExternalLinkService, openUrl, canRequestPackageInstalls, _channel, getInstalledVersion, getSupportedAbis (+13 more)
 
 ### Community 309 - "SONORA — Technical Architecture Specification"
 Cohesion: 0.13
@@ -2159,9 +2153,9 @@ Nodes (13): 1. Requirements Analysis, 2. Architecture Review, 3. Step Breakdown,
 Cohesion: 0.14
 Nodes (13): 1. Analyze, 2. Verify, 3. Remove Safely, 4. Consolidate Duplicates, Core Responsibilities, Detection Commands, Key Principles, Prompt Defense Baseline (+5 more)
 
-### Community 317 - "common-testing.md"
-Cohesion: 0.14
-Nodes (10): ASP.NET Core Integration Tests, C# Testing, Coverage, Test Framework, Test Organization, Coverage, Framework, Go Testing (+2 more)
+### Community 317 - "Go Testing"
+Cohesion: 0.33
+Nodes (5): Coverage, Framework, Go Testing, Race Detection, Reference
 
 ### Community 318 - "Code Review Standards"
 Cohesion: 0.14
@@ -2273,7 +2267,7 @@ Nodes (13): Approval Criteria, Automated Checks Run, CRITICAL (Must Fix), Exampl
 
 ### Community 345 - "metadata_repository.dart"
 Cohesion: 0.04
-Nodes (49): baseUrl, _client, close, getExactLyrics, _headers, LrclibClient, searchLyrics, _timeout (+41 more)
+Nodes (41): _client, close, downloadImageBytes, OnlineArtworkClient, searchArtwork, _searchDeezer, _searchItunes, _searchMusicBrainz (+33 more)
 
 ### Community 346 - "agent-evaluator.md"
 Cohesion: 0.15
@@ -2300,12 +2294,12 @@ Cohesion: 0.15
 Nodes (12): Approval Criteria, CRITICAL - Error Handling, CRITICAL - Safety, Diagnostic Commands, HIGH - Code Quality, HIGH - Concurrency, HIGH - Memory Management, HIGH - Protocol-Oriented Design (+4 more)
 
 ### Community 352 - "Angular Testing"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (13): Angular Testing, Async Testing, Component Harnesses, Coverage, E2E Testing, HTTP Testing, Router Testing, Service Testing (+5 more)
 
 ### Community 353 - "common-patterns.md"
-Cohesion: 0.19
-Nodes (9): API Response Format, Common Patterns, Design Patterns, Repository Pattern, Skeleton Projects, API Response Format, Custom Hooks Pattern, Repository Pattern (+1 more)
+Cohesion: 0.18
+Nodes (9): Context Managers & Generators, Dataclasses as DTOs, Protocol (Duck Typing), Python Patterns, Reference, API Response Format, Custom Hooks Pattern, Repository Pattern (+1 more)
 
 ### Community 354 - "React Hooks"
 Cohesion: 0.15
@@ -2471,9 +2465,9 @@ Nodes (12): Candidate ranking for implicit and date-based lookup, Edge Cases, Ex
 Cohesion: 0.15
 Nodes (12): Approval Criteria, Automated Checks Run, CRITICAL (Must Fix), Example Usage, HIGH (Should Fix), Integration with Other Commands, MEDIUM (Consider), Related (+4 more)
 
-### Community 395 - "package:flutter_test/flutter_test.dart"
-Cohesion: 0.03
-Nodes (38): SonoraThemeExtension, main, main, main, main, _track, main, main (+30 more)
+### Community 395 - "package:material_ui/material_ui.dart"
+Cohesion: 0.04
+Nodes (32): SonoraThemeExtension, PlaylistEditorResult, AvatarCropResult, main, main, main, main, _track (+24 more)
 
 ### Community 396 - "flutter-reviewer.md"
 Cohesion: 0.17
@@ -2495,9 +2489,9 @@ Nodes (11): After Editing .ets/.ts Files, After Editing module.json5, After Edit
 Cohesion: 0.17
 Nodes (11): Clean Architecture Layer Boundaries, Dart/Flutter Patterns, Dependency Injection, Immutable State with freezed, Navigation (GoRouter), References, Repository Pattern, State Management: BLoC/Cubit (+3 more)
 
-### Community 401 - "react-patterns/SKILL.md"
-Cohesion: 0.24
-Nodes (3): Agent Support, E2E Testing, TypeScript/JavaScript Testing
+### Community 401 - "package:flutter/foundation.dart"
+Cohesion: 0.06
+Nodes (29): _file, _fileName, load, OnlineCollectionService, save, _testStore, canonicalId, contentUri (+21 more)
 
 ### Community 402 - "Rust Testing"
 Cohesion: 0.17
@@ -2779,9 +2773,9 @@ Nodes (10): Cost Comparison Calculator, Examples, How It Works, Preserve a stabl
 Cohesion: 0.18
 Nodes (10): Actor-Based Repository, Anti-Patterns to Avoid, Best Practices, Combining with @Observable ViewModel, Core Pattern, Key Design Decisions, Swift Actors for Thread-Safe Persistence, Usage (+2 more)
 
-### Community 472 - "animated_sonora_wordmark.dart"
-Cohesion: 0.17
-Nodes (8): AnimatedSonoraWordmark, build, letterProgresses, letters, spacingProgress, taglineProgress, taglineText, timeline
+### Community 472 - "unifiedCatalogRepositoryProvider"
+Cohesion: 0.33
+Nodes (6): _load, _continueWithRadioTracks, startRadioFromTrack, build, LibraryStorageSettingsScreen, unifiedCatalogRepositoryProvider
 
 ### Community 473 - "Aside Command"
 Cohesion: 0.18
@@ -2880,8 +2874,8 @@ Cohesion: 0.20
 Nodes (9): API Response Envelope, Builder Pattern, Enum State Machines, Newtype Pattern for Type Safety, References, Repository Pattern with Traits, Rust Patterns, Sealed Traits for Extensibility Control (+1 more)
 
 ### Community 498 - "music_catalog_provider.dart"
-Cohesion: 0.06
-Nodes (30): StreamUrlResolver, AudiusProviderAdapter, InternetArchiveProviderAdapter, YouTubeMusicProviderAdapter, UnifiedCatalogRepository, CatalogSearchPage, displayName, getTrendingTracks (+22 more)
+Cohesion: 0.10
+Nodes (18): StreamUrlResolver, AudiusProviderAdapter, InternetArchiveProviderAdapter, YouTubeMusicProviderAdapter, UnifiedCatalogRepository, MusicCatalogProvider, adapter, archive (+10 more)
 
 ### Community 499 - "Agent Runtime Gateway Smoke Test"
 Cohesion: 0.20
@@ -3112,7 +3106,7 @@ Cohesion: 0.22
 Nodes (8): Iterative Agent Workflow, ML Adoption Playbook, Phase 1: Problem Framing & Feasibility, Phase 2: Data Readiness, Phase 3: Architectural Integration & Decoupling, Phase 4: Model Implementation & Training, Phase 5: Handoff to MLOps, When to Activate
 
 ### Community 556 - "Next.js and Turbopack"
-Cohesion: 0.22
+Cohesion: 0.15
 Nodes (8): Best Practices, Commands, Examples, How It Works, Middleware File Naming, Next.js and Turbopack, Usage, When to Use
 
 ### Community 557 - "Step 5：头像风格 & 生图"
@@ -3251,9 +3245,9 @@ Nodes (7): Authentication, Background Jobs And Runtime Services, Frontend, Persi
 Cohesion: 0.25
 Nodes (7): Authentication And Sessions, Dependencies, Rails Defaults, Reference, Ruby Security, SQL And Active Record, Web Safety
 
-### Community 591 - "Ruby Testing"
-Cohesion: 0.25
-Nodes (7): Commands, Coverage, Fixtures And Factories, Framework, Reference, Ruby Testing, Test Pyramid
+### Community 591 - "common-testing.md"
+Cohesion: 0.08
+Nodes (21): ASP.NET Core Integration Tests, C# Testing, Coverage, Test Framework, Test Organization, Coverage, Framework, Inertia (+13 more)
 
 ### Community 592 - "Vue Coding Style"
 Cohesion: 0.25
@@ -3435,13 +3429,13 @@ Nodes (6): Boundaries, Dependency Injection, DTOs and Value Objects, PHP Pattern
 Cohesion: 0.29
 Nodes (6): Auth and Session Safety, Database Safety, Input and Output, PHP Security, Reference, Secrets and Dependencies
 
-### Community 638 - "PHP Testing"
-Cohesion: 0.29
-Nodes (6): Coverage, Framework, Inertia, PHP Testing, Reference, Test Organization
+### Community 638 - "github_update_service.dart"
+Cohesion: 0.06
+Nodes (29): abiLabel, add, asset, cancel, _cleanOldApks, close, _compareBySizeThenName, _DigestSink (+21 more)
 
-### Community 639 - "stage_e_stream_resolution_test.dart"
-Cohesion: 0.04
-Nodes (45): ScanPermissionDeniedException, ResolvedStream, StreamResolutionException, CatalogProviderException, callCount, main, providerId, resolveStreamUrl (+37 more)
+### Community 639 - "daily_use_readiness_test.dart"
+Cohesion: 0.05
+Nodes (39): main, load, loadDelays, localTrackA, localTrackB, localTrackC, main, play (+31 more)
 
 ### Community 640 - "React Native / Expo Testing"
 Cohesion: 0.29
@@ -3460,8 +3454,8 @@ Cohesion: 0.29
 Nodes (6): Actor Pattern, Dependency Injection, Protocol-Oriented Design, References, Swift Patterns, Value Types
 
 ### Community 644 - "collection_models.dart"
-Cohesion: 0.06
-Nodes (33): artist, artworkUrl, avatarColorValue, avatarPath, avatarZoom, bannerColorValue, bio, copyWith (+25 more)
+Cohesion: 0.04
+Nodes (49): artist, artworkUrl, avatarColorValue, avatarOffsetX, avatarOffsetY, avatarPath, avatarZoom, bannerColorValue (+41 more)
 
 ### Community 645 - "Web Coding Style"
 Cohesion: 0.29
@@ -3629,11 +3623,11 @@ Nodes (5): Formatting, Immutability, Python Coding Style, Reference, Standards
 
 ### Community 686 - "metadata_providers.dart"
 Cohesion: 0.06
-Nodes (34): MetadataRepository, applyMatch, applyResult, artworkFetchingProvider, ArtworkSearchNotifier, ArtworkSearchState, build, cache (+26 more)
+Nodes (36): MetadataRepository, applyMatch, applyResult, artworkFetchingProvider, ArtworkSearchNotifier, artworkSearchProvider, ArtworkSearchState, build (+28 more)
 
-### Community 687 - "artwork_selector_dialog.dart"
-Cohesion: 0.07
-Nodes (26): artworkSearchProvider, album, _albumController, artist, _artistController, ArtworkSelectorDialog, _ArtworkSelectorDialogState, build (+18 more)
+### Community 687 - "equalizer_screen.dart"
+Cohesion: 0.13
+Nodes (13): EqualizerBand, equalizerProvider, band, build, createState, _customPresetController, dispose, EqualizerScreen (+5 more)
 
 ### Community 688 - "Low-Score Example: Adding Retry Logic"
 Cohesion: 0.33
@@ -3663,9 +3657,9 @@ Nodes (6): Anti-Patterns, Class Hierarchy, Classes & Class Hierarchies (C.*), Ke
 Cohesion: 0.33
 Nodes (5): DeepSeek Harness Setup, How It Works, Limits, Updating, When to Use
 
-### Community 695 - "React Performance"
-Cohesion: 0.25
-Nodes (8): 7. JavaScript Performance (LOW-MEDIUM), Attribution, Automated Tools, Lighthouse / Web Vitals Mapping, Priority Index, React Performance, Related, When to Activate
+### Community 695 - "run.py"
+Cohesion: 0.12
+Nodes (6): parse_spec(), main(), generate_scenarios(), generate_spec(), extract_yaml(), TestParseSpec
 
 ### Community 696 - "export-pdf.sh"
 Cohesion: 0.53
@@ -3735,9 +3729,9 @@ Nodes (4): Advanced Usage: Accounting for Previous State, Basic Usage, Dependent
 Cohesion: 0.40
 Nodes (4): Basic Test Structure Example, Core Philosophy: Async-First, TestBed and ComponentFixture, Testing Fundamentals
 
-### Community 713 - "package:flutter_riverpod/flutter_riverpod.dart"
-Cohesion: 0.02
-Nodes (91): createState, dispose, _filter, _filterCtrl, _filteredAndSorted, LikedSongsSortOrder, _sortOrder, build (+83 more)
+### Community 713 - "search_screen.dart"
+Cohesion: 0.03
+Nodes (96): onlineCollectionProvider, build, createState, dispose, _filter, _filterCtrl, _filteredAndSorted, LikedSongsScreen (+88 more)
 
 ### Community 714 - "autonomy"
 Cohesion: 0.40
@@ -3972,8 +3966,8 @@ Cohesion: 0.33
 Nodes (5): analyzer, exclude, include, linter, rules
 
 ### Community 772 - "app_preferences_service.dart"
-Cohesion: 0.05
-Nodes (39): AppTypography, _buildTextTheme, createDarkTextTheme, createLightTextTheme, fontFamily, AppPreferencesService, _cachedMap, clearPlaybackSession (+31 more)
+Cohesion: 0.10
+Nodes (20): AppPreferencesService, _cachedMap, clearPlaybackSession, _extractSessionFromMap, _fileName, getCachedPlaybackSession, init, keyLastPlaybackPositionMs (+12 more)
 
 ### Community 776 - "对话语气指南"
 Cohesion: 0.67
@@ -4003,69 +3997,73 @@ Nodes (3): Testing Exception Attributes, Testing Exceptions, Testing Expected Ex
 Cohesion: 0.09
 Nodes (20): album, artist, artworkUrl, attributionUrl, audioFormat, bitDepth, canonicalId, copyWith (+12 more)
 
+### Community 803 - "update_notifier.dart"
+Cohesion: 0.11
+Nodes (21): GitHubUpdateService, UpdateCancelToken, UpdateState, _activeCancelToken, autoCheckCooldown, build, cancelDownload, checkForUpdates (+13 more)
+
 ### Community 811 - "lyrics_model.dart"
-Cohesion: 0.07
-Nodes (29): albumName, artistName, calculateMatchScore, duration, fromJson, hasContent, hashCode, hasPlain (+21 more)
+Cohesion: 0.06
+Nodes (31): albumName, artistName, calculateMatchScore, duration, fromJson, hasContent, hashCode, hasPlain (+23 more)
 
 ### Community 812 - "cmd_status"
 Cohesion: 0.11
 Nodes (11): cmd_status(), _confidence_bar(), _print_instincts_by_domain(), _stream_can_encode(), _warn_legacy_data(), test_cmd_status_handles_nonfinite_confidence(), test_cmd_status_no_instincts(), test_cmd_status_returns_int() (+3 more)
 
 ### Community 814 - "dynamic_theme_provider.dart"
-Cohesion: 0.04
-Nodes (39): accent, accentGlow, accentGold, accentLight, _artworkColorCache, background, _cacheKeyFor, DynamicThemeNotifier (+31 more)
+Cohesion: 0.03
+Nodes (48): build, _hasUserOverride, _hydrate, _prefKey, setThemeMode, SonoraApp, themeModeProvider, routerProvider (+40 more)
 
-### Community 815 - "playlist_editor_dialog.dart"
-Cohesion: 0.08
-Nodes (24): build, _clearCover, clearCoverImage, confirmLabel, coverImagePath, _coverPath, createState, _descCtrl (+16 more)
+### Community 815 - "edit_profile_screen.dart"
+Cohesion: 0.04
+Nodes (48): build, _clearCover, clearCoverImage, confirmLabel, coverImagePath, _coverPath, createState, _descCtrl (+40 more)
 
 ### Community 816 - "home_providers.dart"
 Cohesion: 0.07
 Nodes (27): artist, artworkUrl, build, _cacheService, copyWith, _didLoadInitial, discoverTracks, errorMessage (+19 more)
 
-### Community 817 - "parse_instinct_file"
+### Community 817 - "load_all_instincts"
 Cohesion: 0.12
-Nodes (17): parse_instinct_file(), test_empty_content_no_error(), test_multiple_instincts_preserve_content(), test_parse_confidence_is_float(), test_parse_confidence_preserves_valid_range(), test_parse_empty_string(), test_parse_garbage_input(), test_parse_initial_utf8_bom() (+9 more)
+Nodes (8): load_all_instincts(), load_project_only_instincts(), test_load_all_empty(), test_load_all_global_only(), test_load_all_project_and_global(), test_load_all_project_overrides_global(), test_load_project_only_excludes_global(), test_load_project_only_global_fallback_loads_global()
 
-### Community 818 - "4. Client-Side Data Fetching (MEDIUM-HIGH)"
-Cohesion: 0.40
-Nodes (5): 4. Client-Side Data Fetching (MEDIUM-HIGH), Deduplicate global event listeners, localStorage: version + minimize, Passive listeners for scroll, SWR / TanStack Query for deduplication
+### Community 818 - "_validate_import_url"
+Cohesion: 0.22
+Nodes (4): _validate_import_url(), test_validate_import_url_allows_public_https(), test_validate_import_url_rejects_http(), test_validate_import_url_rejects_private_hosts()
 
 ### Community 819 - "Examples"
 Cohesion: 0.18
 Nodes (10): Basic Action Declaration, Dependency Injection, Examples, How It Works, Mode Values, Parameterized Paths, Path Matching Priority, Regex Generation Rules (+2 more)
 
-### Community 820 - "8. Advanced Patterns (LOW)"
-Cohesion: 0.40
-Nodes (5): 8. Advanced Patterns (LOW), Event handler refs, Init once per app load, `useEffectEvent` deps, `useLatest` for stable callback refs
+### Community 820 - "unified_catalog_repository.dart"
+Cohesion: 0.09
+Nodes (18): LyricsOffsetNotifier, _cache, _CachedSearchEntry, cacheTtl, clearCache, _executeSearch, expiresAt, hasErrors (+10 more)
 
-### Community 821 - "edit_profile_screen.dart"
-Cohesion: 0.07
-Nodes (28): LikedSongsScreen, _LikedSongsScreenState, CategoryDetailScreen, _CategoryDetailScreenState, LibraryScreen, _LibraryScreenState, LiveLyricsView, _avatarColors (+20 more)
+### Community 821 - "report.py"
+Cohesion: 0.44
+Nodes (5): ComplianceResult, generate_report(), _overall_compliance(), _step_compliance_rate(), _steps_to_promote()
 
-### Community 822 - "@immutable"
+### Community 822 - "parse_instinct_file"
 Cohesion: 0.12
-Nodes (15): FollowedArtist, ListeningHistoryEntry, SavedAlbum, SavedRadioStation, UserProfile, HomeAlbumSummary, HomeArtistSummary, AudioAlbum (+7 more)
+Nodes (17): parse_instinct_file(), test_empty_content_no_error(), test_multiple_instincts_preserve_content(), test_parse_confidence_is_float(), test_parse_confidence_preserves_valid_range(), test_parse_empty_string(), test_parse_garbage_input(), test_parse_initial_utf8_bom() (+9 more)
 
 ### Community 826 - "artwork_match.dart"
 Cohesion: 0.14
 Nodes (13): album, artist, ArtworkMatch, ArtworkProvider, calculateConfidence, confidence, imageUrl, isHighConfidence (+5 more)
 
-### Community 827 - "shell_overlay_controller.dart"
-Cohesion: 0.18
-Nodes (10): acquire, activeCount, activeTokens, build, copyWith, isCapsuleActive, release, reset (+2 more)
+### Community 827 - "stage_h_unified_search_and_ui_test.dart"
+Cohesion: 0.12
+Nodes (12): main, track1, track2, track3, displayName, getTrendingTracks, main, providerId (+4 more)
 
 ### Community 828 - "music_file_filter.dart"
-Cohesion: 0.13
-Nodes (12): clearCache, _defaultDirectoryExists, _defaultFileExists, excludedFolderKeywords, getPriorityScore, hasNoMediaMarker, isExcludedPath, isMusicFile (+4 more)
+Cohesion: 0.15
+Nodes (11): clearCache, _defaultDirectoryExists, _defaultFileExists, excludedFolderKeywords, getPriorityScore, hasNoMediaMarker, isExcludedPath, isMusicFile (+3 more)
 
 ### Community 829 - "pubspec.yaml"
-Cohesion: 0.20
-Nodes (9): description, environment, sdk, flutter, assets, uses-material-design, name, publish_to (+1 more)
-
-### Community 830 - "_validate_import_url"
 Cohesion: 0.22
-Nodes (4): _validate_import_url(), test_validate_import_url_allows_public_https(), test_validate_import_url_rejects_http(), test_validate_import_url_rejects_private_hosts()
+Nodes (8): description, environment, sdk, flutter, uses-material-design, name, publish_to, version
+
+### Community 830 - "@visibleForTesting"
+Cohesion: 0.22
+Nodes (8): resetForTesting, setTestPreferences, setTestPickerOverride, resetForTesting, setTestData, emitPlaybackErrorForTesting, handleAudioInterruption, setLiveStreamForTesting
 
 ### Community 831 - "flutter_native_splash"
 Cohesion: 0.25
@@ -4091,65 +4089,53 @@ Nodes (6): 5. Performance, Expensive operations in build():, Image optimization:
 Cohesion: 0.50
 Nodes (3): [1.0.1] - 2026-12-14, Changelog, Highlights
 
-### Community 837 - "test_utf8.py"
-Cohesion: 0.13
-Nodes (10): mock_cli(), execute(), checked_execute(), test_generators_preserve_utf8(), checked_execute(), test_invalid_unicode_trace_keeps_line_diagnostic(), test_parser_reads_utf8(), test_real_cli_receives_utf8_prompt_on_stdin() (+2 more)
+### Community 837 - "re"
+Cohesion: 0.09
+Nodes (19): AxisScore, check_accuracy(), check_actionability(), check_clarity(), check_completeness(), check_conciseness(), _check_jargon(), _check_summary() (+11 more)
 
 ### Community 852 - "_FakeScenario"
-Cohesion: 0.12
-Nodes (5): _FakeScenario, TestRunScenarioErrorIncludesStdoutTail, TestRunScenarioMaxTurnsTermination, TestSetupSandboxSkipsShellBuiltins, fake_run()
+Cohesion: 0.10
+Nodes (6): _setup_sandbox(), _FakeScenario, TestRunScenarioErrorIncludesStdoutTail, TestRunScenarioMaxTurnsTermination, TestSetupSandboxSkipsShellBuiltins, fake_run()
 
-### Community 853 - "_parse_stream_json"
-Cohesion: 0.20
-Nodes (5): _parse_stream_json(), _redact_home_path(), _redact_home_paths(), _serialize_report_value(), TestParseStreamJsonRedactsHomePath
-
-### Community 854 - "equalizer_screen.dart"
-Cohesion: 0.13
-Nodes (13): EqualizerBand, equalizerProvider, band, build, createState, _customPresetController, dispose, EqualizerScreen (+5 more)
-
-### Community 855 - "How It Works"
-Cohesion: 0.15
-Nodes (13): Crawlability, Heading structure, How It Works, Indexability, Internal linking, Keyword mapping, Meta descriptions, On-page rules (+5 more)
-
-### Community 856 - "media_source_ref.dart"
-Cohesion: 0.18
-Nodes (11): canonicalId, contentUri, externalId, filePath, hashCode, isLiveStream, LocalMediaSource, MediaSourceRef (+3 more)
-
-### Community 857 - "SEO"
-Cohesion: 0.18
-Nodes (9): Anti-Patterns, Audit output shape, Examples, JSON-LD example, Meta description formula, Related Skills, SEO, Title formula (+1 more)
-
-### Community 858 - "Notifier"
-Cohesion: 0.18
-Nodes (8): ThemeModeNotifier, LibraryAudioFilter, LibraryAudioFilterNotifier, LibrarySortAscendingNotifier, LibrarySortNotifier, SearchQueryNotifier, ArtworkFetchingNotifier, LibraryEmptyStateNotifier
-
-### Community 859 - "Priority Order"
-Cohesion: 0.20
-Nodes (9): 1. Visual Regression, 2. Accessibility, 3. Performance, 4. Cross-Browser, 5. Responsive, E2E Shape, Priority Order, Unit Tests (+1 more)
-
-### Community 860 - "report.py"
-Cohesion: 0.44
-Nodes (5): ComplianceResult, generate_report(), _overall_compliance(), _step_compliance_rate(), _steps_to_promote()
-
-### Community 861 - "app_constants.dart"
-Cohesion: 0.22
-Nodes (6): AppConstants, appName, appTagline, databaseName, databaseSchemaVersion, supportedAudioExtensions
-
-### Community 862 - "failures.dart"
+### Community 853 - "failures.dart"
 Cohesion: 0.31
 Nodes (7): AudioFailure, cause, Failure, message, PermissionFailure, StorageFailure, toString
 
-### Community 863 - "React Native / Expo Performance"
-Cohesion: 0.29
-Nodes (7): Animations, Images & Assets, Lists, Measuring, React Native / Expo Performance, Rendering, Runtime & Build
+### Community 854 - "avatar_crop_dialog.dart"
+Cohesion: 0.04
+Nodes (43): accentColor, baselineColor, build, _dbToY, _freqToX, FrequencyResponseGraph, _FrequencyResponsePainter, gridColor (+35 more)
+
+### Community 855 - "React Performance"
+Cohesion: 0.25
+Nodes (8): 7. JavaScript Performance (LOW-MEDIUM), Attribution, Automated Tools, Lighthouse / Web Vitals Mapping, Priority Index, React Performance, Related, When to Activate
+
+### Community 856 - "Common Patterns"
+Cohesion: 0.40
+Nodes (5): API Response Format, Common Patterns, Design Patterns, Repository Pattern, Skeleton Projects
+
+### Community 857 - "4. Client-Side Data Fetching (MEDIUM-HIGH)"
+Cohesion: 0.40
+Nodes (5): 4. Client-Side Data Fetching (MEDIUM-HIGH), Deduplicate global event listeners, localStorage: version + minimize, Passive listeners for scroll, SWR / TanStack Query for deduplication
+
+### Community 858 - "Notifier"
+Cohesion: 0.17
+Nodes (9): ThemeModeNotifier, LibraryAudioFilter, LibraryAudioFilterNotifier, LibrarySortAscendingNotifier, LibrarySortNotifier, SearchQueryNotifier, ArtworkFetchingNotifier, LibraryEmptyStateNotifier (+1 more)
+
+### Community 859 - "8. Advanced Patterns (LOW)"
+Cohesion: 0.40
+Nodes (5): 8. Advanced Patterns (LOW), Event handler refs, Init once per app load, `useEffectEvent` deps, `useLatest` for stable callback refs
+
+### Community 860 - "sonora_overlay_host.dart"
+Cohesion: 0.06
+Nodes (25): _, AppMotion, AppTransitionType, buildPage, curveDecelerate, curveEmphasis, curveStandard, durationFast (+17 more)
 
 ### Community 864 - "Swift Testing"
 Cohesion: 0.29
 Nodes (6): Coverage, Framework, Parameterized Tests, Reference, Swift Testing, Test Isolation
 
-### Community 867 - "Python Patterns"
-Cohesion: 0.33
-Nodes (5): Context Managers & Generators, Dataclasses as DTOs, Protocol (Duck Typing), Python Patterns, Reference
+### Community 866 - "package:flutter_test/flutter_test.dart"
+Cohesion: 0.06
+Nodes (18): AppDatabase, main, db, main, db, main, repo, main (+10 more)
 
 ### Community 868 - "Python Testing"
 Cohesion: 0.33
@@ -4160,24 +4146,24 @@ Cohesion: 0.40
 Nodes (5): FakeAudioPlayerFacade, JustAudioPlayerFacade, AudioPlayerFacade, _DelayedLoadFakeFacade, _UrlSpecificFakeFacade
 
 ## Knowledge Gaps
-- **1942 isolated node(s):** `_prefKey`, `_hasUserOverride`, `themeModeProvider`, `_hydrate`, `setThemeMode` (+1937 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 10235 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **2116 isolated node(s):** `navigationShell`, `_branchHistory`, `_lifecycleListener`, `_updateDialogOpen`, `selectedIndex` (+2111 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 10426 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **54 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `build()` connect `build-agreement.js` to `Flutter Code Review`, `5. Performance`, `HarmonyOS / ArkTS Patterns`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
-- **What connects `_prefKey`, `_hasUserOverride`, `themeModeProvider` to the rest of the system?**
-  _1942 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
+- **What connects `navigationShell`, `_branchHistory`, `_lifecycleListener` to the rest of the system?**
+  _2116 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `app_database.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.027777777777777776 - nodes in this community are weakly interconnected._
 - **Why does `Architecture Pattern: MVVM` connect `HarmonyOS / ArkTS Patterns` to `build-agreement.js`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **Should `library_providers.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.03437334743521946 - nodes in this community are weakly interconnected._
 - **Should `audit-docs.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.06043956043956044 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0958904109589041 - nodes in this community are weakly interconnected._
 - **Should `ffi_bindings.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.02666666666666667 - nodes in this community are weakly interconnected._

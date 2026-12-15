@@ -334,6 +334,8 @@ class UserProfile {
     this.avatarPath,
     this.avatarColorValue = 0xFFE8C5C9,
     this.avatarZoom = 1.0,
+    this.avatarOffsetX = 0.0,
+    this.avatarOffsetY = 0.0,
     this.bannerColorValue = 0xFF3E3034,
   });
 
@@ -343,6 +345,8 @@ class UserProfile {
   final String? avatarPath;
   final int avatarColorValue;
   final double avatarZoom;
+  final double avatarOffsetX;
+  final double avatarOffsetY;
   final int bannerColorValue;
 
   UserProfile copyWith({
@@ -353,6 +357,8 @@ class UserProfile {
     bool clearAvatarPath = false,
     int? avatarColorValue,
     double? avatarZoom,
+    double? avatarOffsetX,
+    double? avatarOffsetY,
     int? bannerColorValue,
   }) {
     return UserProfile(
@@ -362,6 +368,8 @@ class UserProfile {
       avatarPath: clearAvatarPath ? null : (avatarPath ?? this.avatarPath),
       avatarColorValue: avatarColorValue ?? this.avatarColorValue,
       avatarZoom: avatarZoom ?? this.avatarZoom,
+      avatarOffsetX: avatarOffsetX ?? this.avatarOffsetX,
+      avatarOffsetY: avatarOffsetY ?? this.avatarOffsetY,
       bannerColorValue: bannerColorValue ?? this.bannerColorValue,
     );
   }
@@ -373,6 +381,8 @@ class UserProfile {
     'avatarPath': avatarPath,
     'avatarColorValue': avatarColorValue,
     'avatarZoom': avatarZoom,
+    'avatarOffsetX': avatarOffsetX,
+    'avatarOffsetY': avatarOffsetY,
     'bannerColorValue': bannerColorValue,
   };
 
@@ -390,7 +400,15 @@ class UserProfile {
           (json['avatarColorValue'] as num?)?.toInt() ?? 0xFFE8C5C9,
       avatarZoom: ((json['avatarZoom'] as num?)?.toDouble() ?? 1.0).clamp(
         1.0,
-        2.5,
+        3.0,
+      ),
+      avatarOffsetX: ((json['avatarOffsetX'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
+      ),
+      avatarOffsetY: ((json['avatarOffsetY'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
       ),
       bannerColorValue:
           (json['bannerColorValue'] as num?)?.toInt() ?? 0xFF3E3034,

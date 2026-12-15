@@ -455,6 +455,8 @@ class OnlineCollectionNotifier extends Notifier<OnlineCollectionState> {
     bool clearAvatarPath = false,
     int? avatarColorValue,
     double? avatarZoom,
+    double? avatarOffsetX,
+    double? avatarOffsetY,
     int? bannerColorValue,
   }) {
     state = state.copyWith(
@@ -466,6 +468,8 @@ class OnlineCollectionNotifier extends Notifier<OnlineCollectionState> {
         clearAvatarPath: clearAvatarPath,
         avatarColorValue: avatarColorValue,
         avatarZoom: avatarZoom,
+        avatarOffsetX: avatarOffsetX,
+        avatarOffsetY: avatarOffsetY,
         bannerColorValue: bannerColorValue,
       ),
     );

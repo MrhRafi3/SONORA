@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/sonora_artwork.dart';
+import '../../../shared/widgets/sonora_profile_avatar.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/presentation/collection_providers.dart';
 import '../../player/presentation/player_state.dart';
@@ -19,11 +19,6 @@ class ProfileScreen extends ConsumerWidget {
     final collection = ref.watch(onlineCollectionProvider);
     final profile = collection.profile;
     final minutes = (collection.totalListeningSeconds / 60).round();
-    final hasAvatar =
-        profile.avatarPath != null && profile.avatarPath!.isNotEmpty;
-    final initial = profile.displayName.isNotEmpty
-        ? profile.displayName[0].toUpperCase()
-        : 'L';
 
     return Scaffold(
       appBar: AppBar(
@@ -63,40 +58,14 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      CircleAvatar(
-                        radius: 36,
-                        backgroundColor: Color(profile.avatarColorValue),
-                        child: hasAvatar
-                            ? ClipOval(
-                                child: SizedBox(
-                                  width: 72,
-                                  height: 72,
-                                  child: Transform.scale(
-                                    scale: profile.avatarZoom,
-                                    child: Image.file(
-                                      File(profile.avatarPath!),
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => Center(
-                                        child: Text(
-                                          initial,
-                                          style: theme.textTheme.headlineSmall
-                                              ?.copyWith(
-                                                color: Colors.black,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                initial,
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
+                      SonoraProfileAvatar(
+                        size: 72,
+                        displayName: profile.displayName,
+                        avatarColorValue: profile.avatarColorValue,
+                        avatarPath: profile.avatarPath,
+                        zoom: profile.avatarZoom,
+                        offsetX: profile.avatarOffsetX,
+                        offsetY: profile.avatarOffsetY,
                       ),
                       const SizedBox(width: 16),
                       Expanded(

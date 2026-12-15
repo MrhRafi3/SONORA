@@ -219,7 +219,7 @@ class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
       final isSynced = data.hasSynced;
 
       if (widget.isInline) {
-        return _InlineThreeLineLyrics(
+        return _FloatingThreeLineLyrics(
           trackId: trackId,
           lines: lines,
           isSynced: isSynced,
@@ -602,14 +602,13 @@ class _LyricStepControls extends ConsumerWidget {
   }
 }
 
-/// Declarative three-line synchronized lyrics window for Now Playing.
+/// Continuous floating three-line synchronized lyrics viewport for Now Playing.
 ///
-/// Always renders at most three lines:
-/// 1. Previous lyric (subtle, faded)
-/// 2. Current playing lyric (centered, emphasized)
-/// 3. Next upcoming lyric (subtle, faded)
-class _InlineThreeLineLyrics extends ConsumerWidget {
-  const _InlineThreeLineLyrics({
+/// Renders previous, current, and upcoming lyric lines in a vertical stack
+/// keyed by line index so advancing playback glides lines smoothly slot-to-slot,
+/// while seeking or track changes snap immediately to the exact timestamp.
+class _FloatingThreeLineLyrics extends ConsumerStatefulWidget {
+  const _FloatingThreeLineLyrics({
     required this.trackId,
     required this.lines,
     required this.isSynced,
@@ -625,145 +624,205 @@ class _InlineThreeLineLyrics extends ConsumerWidget {
   final int Function(List<LrcLyricLine>, Duration) findActiveIndex;
   final ValueChanged<LrcLyricLine> onTapLine;
 
-  String _displayText(LrcLyricLine? line) {
-    if (line == null) return '';
+  @override
+  ConsumerState<_FloatingThreeLineLyrics> createState() =>
+      _FloatingThreeLineLyricsState();
+}
+
+class _FloatingThreeLineLyricsState
+    extends ConsumerState<_FloatingThreeLineLyrics> {
+  String? _lastTrackId;
+  int _prevActiveIndex = -1;
+  int _exitingIndex = -1;
+  int _exitingDirection = 0; // -1 = exited upward, +1 = exited downward
+
+  String _displayText(LrcLyricLine line) {
     return line.text.isEmpty ? '♪' : line.text;
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final disableAnimations =
         (MediaQuery.maybeOf(context)?.disableAnimations ?? false) ||
         ref.watch(settingsProvider.select((s) => s.reducedMotion));
 
-    final activeIndex = isSynced
+    final rawActiveIndex = widget.isSynced
         ? ref.watch(
             playerProvider.select(
-              (s) => findActiveIndex(
-                lines,
+              (s) => widget.findActiveIndex(
+                widget.lines,
                 Duration(
-                  milliseconds: (s.position.inMilliseconds + offsetMs).clamp(
-                    0,
-                    1 << 30,
-                  ),
+                  milliseconds: (s.position.inMilliseconds + widget.offsetMs)
+                      .clamp(0, 1 << 30),
                 ),
               ),
             ),
           )
-        : (lines.length > 1 ? 1 : 0);
+        : (widget.lines.length > 1 ? 1 : 0);
+    final activeIndex = rawActiveIndex.clamp(0, widget.lines.length - 1);
 
-    final prevLine = activeIndex > 0 ? lines[activeIndex - 1] : null;
-    final currentLine = lines[activeIndex.clamp(0, lines.length - 1)];
-    final nextLine = activeIndex + 1 < lines.length
-        ? lines[activeIndex + 1]
-        : null;
+    final trackChanged = _lastTrackId != widget.trackId;
+    final delta = activeIndex - _prevActiveIndex;
+    final isStepTransition =
+        !trackChanged && _prevActiveIndex != -1 && delta.abs() == 1;
 
-    final animDuration = disableAnimations
+    if (isStepTransition) {
+      if (delta > 0 && _prevActiveIndex - 1 >= 0) {
+        _exitingIndex = _prevActiveIndex - 1;
+        _exitingDirection = -1;
+      } else if (delta < 0 && _prevActiveIndex + 1 < widget.lines.length) {
+        _exitingIndex = _prevActiveIndex + 1;
+        _exitingDirection = 1;
+      } else {
+        _exitingIndex = -1;
+      }
+    } else if (trackChanged || delta.abs() > 1) {
+      _exitingIndex = -1;
+    }
+
+    _lastTrackId = widget.trackId;
+    _prevActiveIndex = activeIndex;
+
+    final animDuration = (disableAnimations || !isStepTransition)
         ? Duration.zero
-        : const Duration(milliseconds: 220);
+        : const Duration(milliseconds: 260);
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // 1. Previous lyric (subtle & faded)
-        GestureDetector(
-          key: const Key('inline_lyric_prev'),
-          onTap: prevLine != null && isSynced
-              ? () => onTapLine(prevLine)
+    final candidates = <int>{};
+    if (activeIndex - 1 >= 0) candidates.add(activeIndex - 1);
+    candidates.add(activeIndex);
+    if (activeIndex + 1 < widget.lines.length) candidates.add(activeIndex + 1);
+    if (_exitingIndex >= 0 && _exitingIndex < widget.lines.length) {
+      candidates.add(_exitingIndex);
+    }
+
+    final sortedIndices = candidates.toList()..sort();
+
+    return SizedBox(
+      height: 102,
+      child: ClipRect(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (activeIndex == 0)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 24,
+                child: SizedBox.shrink(key: Key('inline_lyric_prev')),
+              ),
+            if (activeIndex + 1 >= widget.lines.length)
+              const Positioned(
+                top: 74,
+                left: 0,
+                right: 0,
+                height: 24,
+                child: SizedBox.shrink(key: Key('inline_lyric_next')),
+              ),
+            for (final idx in sortedIndices)
+              _buildSlot(
+                context: context,
+                theme: theme,
+                idx: idx,
+                activeIndex: activeIndex,
+                duration: animDuration,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlot({
+    required BuildContext context,
+    required ThemeData theme,
+    required int idx,
+    required int activeIndex,
+    required Duration duration,
+  }) {
+    final rel = idx - activeIndex;
+    final line = widget.lines[idx];
+    final isCurrent = rel == 0;
+    final isPrev = rel == -1;
+    final isNext = rel == 1;
+
+    final double top;
+    final double height;
+    final double opacity;
+    final double fontSize;
+    final FontWeight fontWeight;
+    final Key? slotKey;
+
+    if (isCurrent) {
+      top = 26;
+      height = 46;
+      opacity = 1.0;
+      fontSize = 17.5;
+      fontWeight = FontWeight.w800;
+      slotKey = const Key('inline_lyric_current');
+    } else if (isPrev) {
+      top = 0;
+      height = 24;
+      opacity = 0.38;
+      fontSize = 13.5;
+      fontWeight = FontWeight.w500;
+      slotKey = const Key('inline_lyric_prev');
+    } else if (isNext) {
+      top = 74;
+      height = 24;
+      opacity = 0.45;
+      fontSize = 13.5;
+      fontWeight = FontWeight.w500;
+      slotKey = const Key('inline_lyric_next');
+    } else {
+      top = _exitingDirection < 0 ? -24 : 102;
+      height = 24;
+      opacity = 0.0;
+      fontSize = 13.0;
+      fontWeight = FontWeight.w500;
+      slotKey = null;
+    }
+
+    return AnimatedPositioned(
+      key: ValueKey('${widget.trackId}_$idx'),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      top: top,
+      left: 0,
+      right: 0,
+      height: height,
+      child: AnimatedOpacity(
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        opacity: opacity,
+        child: GestureDetector(
+          key: slotKey,
+          onTap: widget.isSynced && (isCurrent || isPrev || isNext)
+              ? () => widget.onTapLine(line)
               : null,
           behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            height: 22,
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: animDuration,
-                child: Text(
-                  _displayText(prevLine),
-                  key: ValueKey('prev_${trackId}_$activeIndex'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.38),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        // 2. Current playing lyric (centered & emphasized)
-        GestureDetector(
-          key: const Key('inline_lyric_current'),
-          onTap: isSynced ? () => onTapLine(currentLine) : null,
-          behavior: HitTestBehavior.opaque,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 28, maxHeight: 48),
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: animDuration,
-                transitionBuilder: (child, anim) {
-                  return FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.14),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Text(
-                  _displayText(currentLine),
-                  key: ValueKey('curr_${trackId}_$activeIndex'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontSize: 17.5,
+          child: Center(
+            child: AnimatedDefaultTextStyle(
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              style: (theme.textTheme.titleMedium ?? const TextStyle())
+                  .copyWith(
+                    fontSize: fontSize,
                     height: 1.25,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: fontWeight,
                     color: theme.colorScheme.onSurface,
                   ),
-                ),
+              child: Text(
+                _displayText(line),
+                maxLines: isCurrent ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        // 3. Next upcoming lyric (subtle & faded)
-        GestureDetector(
-          key: const Key('inline_lyric_next'),
-          onTap: nextLine != null && isSynced
-              ? () => onTapLine(nextLine)
-              : null,
-          behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            height: 22,
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: animDuration,
-                child: Text(
-                  _displayText(nextLine),
-                  key: ValueKey('next_${trackId}_$activeIndex'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

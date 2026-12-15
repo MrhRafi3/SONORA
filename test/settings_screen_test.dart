@@ -7,13 +7,14 @@ import 'package:sonora/app/theme/theme_accent.dart';
 import 'package:sonora/features/settings/presentation/settings_providers.dart';
 import 'package:sonora/features/settings/presentation/settings_screen.dart';
 import 'package:sonora/features/settings/presentation/subpages/about_settings_screen.dart';
+import 'package:sonora/features/settings/presentation/subpages/advanced_settings_screen.dart';
 import 'package:sonora/features/settings/presentation/subpages/appearance_settings_screen.dart';
 import 'package:sonora/features/settings/presentation/subpages/playback_settings_screen.dart';
 
 void main() {
   group('SettingsScreen — UI/UX Restructuring & Categories', () {
     testWidgets(
-      'Uses single Dynamic Dark Gray theme without Light/System toggle and supports accent selection',
+      'Uses single Dynamic Dark Gray theme without Light/System toggle and supports accent selection in AppearanceSettingsScreen',
       (tester) async {
         final container = ProviderContainer();
         addTearDown(container.dispose);
@@ -29,11 +30,23 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Dynamic Dark Gray'), findsOneWidget);
         expect(find.text('Light'), findsNothing);
         expect(find.text('System'), findsNothing);
+        expect(find.byType(SegmentedButton<ThemeMode>), findsNothing);
 
-        await tester.tap(find.byTooltip('Amber Warmth'));
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const AppearanceSettingsScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dynamic Dark Gray Theme'), findsOneWidget);
+        await tester.tap(find.text('Amber Warmth'));
         await tester.pumpAndSettle();
         expect(container.read(themeAccentProvider), ThemeAccent.amberWarmth);
 
@@ -60,22 +73,24 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify header sections
+      // Verify section headings
       expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Appearance'), findsOneWidget);
-      expect(find.text('Account & Preferences'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+      expect(find.text('Playback & Audio'), findsOneWidget);
+      expect(find.text('Storage & Preferences'), findsOneWidget);
+      expect(find.text('Advanced'), findsWidgets);
+      expect(find.text('About'), findsOneWidget);
 
-      // Verify all consolidated category cards
-      expect(find.text('Profile & Listening Stats'), findsOneWidget);
-      expect(find.text('Playback & Streaming'), findsOneWidget);
-      expect(find.text('Equalizer & Sound'), findsOneWidget);
-      expect(find.text('Appearance & Personalization'), findsOneWidget);
-      expect(find.text('Storage, Cache & Downloads'), findsOneWidget);
-      expect(find.text('Notifications & Media Session'), findsOneWidget);
+      // Verify essential everyday rows & About info
+      expect(find.text('Listener'), findsOneWidget);
+      expect(find.text('Playback'), findsOneWidget);
+      expect(find.text('Equalizer'), findsOneWidget);
+      expect(find.text('Downloads & Storage'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('Privacy'), findsOneWidget);
-      expect(find.text('About SONORA'), findsOneWidget);
-
-      expect(find.text('v1.0.1'), findsOneWidget);
+      expect(find.text('MRH RAFI'), findsOneWidget);
+      expect(find.text('https://github.com/MrhRafi3/SONORA'), findsOneWidget);
+      expect(find.text('V1.0.2'), findsOneWidget);
 
       // Clean unmount
       await tester.pumpWidget(const SizedBox.shrink());
@@ -142,7 +157,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('SONORA'), findsOneWidget);
-        expect(find.text('VERSION 1.0.1'), findsOneWidget);
+        expect(find.text('VERSION 1.0.2'), findsOneWidget);
         expect(
           find.text('A modern online music streaming application.'),
           findsOneWidget,
@@ -219,15 +234,17 @@ void main() {
       // Navigate to /settings
       router.go('/settings');
       await tester.pumpAndSettle();
-      expect(find.text('Account & Preferences'), findsOneWidget);
+      expect(find.text('Playback & Audio'), findsOneWidget);
 
-      // Tap on About SONORA card
-      await tester.tap(find.text('About SONORA'));
+      // Tap on Advanced row
+      await tester.tap(
+        find.text('Dynamic Dark Gray accents, lyrics automation & diagnostics'),
+      );
       await tester.pumpAndSettle();
 
-      // Should be on About page with MRH RAFI credit
-      expect(find.text('MRH RAFI'), findsOneWidget);
-      expect(find.text('DEVELOPER'), findsOneWidget);
+      // Should be on AdvancedSettingsScreen
+      expect(find.byType(AdvancedSettingsScreen), findsOneWidget);
+      expect(find.text('Auto-Fetch Lyrics'), findsOneWidget);
 
       // Clean unmount
       await tester.pumpWidget(const SizedBox.shrink());

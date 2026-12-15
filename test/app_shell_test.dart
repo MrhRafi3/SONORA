@@ -30,8 +30,8 @@ void main() {
     // 4. Tap Settings tab
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Appearance'), findsOneWidget);
-    expect(find.text('Account & Preferences'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Playback & Audio'), findsOneWidget);
 
     // 5. Clean launch has no demo track in MiniPlayer
     expect(find.text('Clair de Lune (Audiophile Re-Master)'), findsNothing);

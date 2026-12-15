@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_shell.dart';
 import '../../app/shell_overlay_controller.dart';
-import '../../app/theme/app_theme.dart';
+import '../../features/settings/presentation/settings_providers.dart';
 
 /// Width reserved on the right side of the screen for the floating vertical
 /// capsule when an overlay is active inside a compact [AppShell].
@@ -16,8 +16,38 @@ bool isInsideCompactAppShell(BuildContext context) {
       MediaQuery.sizeOf(context).width < 720;
 }
 
-/// Transparent blurred frosted-glass surface for the left-side floating
-/// information card when the right-side capsule is active.
+/// Full-screen blurred scrim placed *behind* floating information cards so the
+/// entire underlying application content blurs while the foreground card stays crisp.
+class _BlurredOverlayBackdrop extends StatelessWidget {
+  const _BlurredOverlayBackdrop({
+    super.key,
+    required this.onDismiss,
+    required this.blurFactor,
+  });
+
+  final VoidCallback? onDismiss;
+  final double blurFactor;
+
+  @override
+  Widget build(BuildContext context) {
+    final sigma = 14.0 * blurFactor.clamp(0.0, 1.0);
+    return GestureDetector(
+      onTap: onDismiss,
+      behavior: HitTestBehavior.opaque,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: ColoredBox(
+          color: Colors.black.withValues(alpha: 0.38 * blurFactor),
+        ),
+      ),
+    );
+  }
+}
+
+/// Translucent dark-glass container for the foreground floating card.
+///
+/// Intentionally does NOT apply [BackdropFilter] to itself so the card content
+/// stays razor-sharp against the full-screen [_BlurredOverlayBackdrop] behind it.
 class _FloatingGlassInfoCard extends StatelessWidget {
   const _FloatingGlassInfoCard({super.key, required this.child});
 
@@ -34,45 +64,42 @@ class _FloatingGlassInfoCard extends StatelessWidget {
         borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.24),
-            blurRadius: 20,
+            color: Colors.black.withValues(alpha: 0.32),
+            blurRadius: 24,
             spreadRadius: -4,
-            offset: const Offset(0, 8),
+            offset: const Offset(0, 10),
           ),
         ],
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            decoration: BoxDecoration(
-              color: surface.withValues(alpha: 0.62),
-              borderRadius: borderRadius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.09),
-                  Colors.white.withValues(alpha: 0.02),
-                ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.14),
-                width: 1,
-              ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: surface.withValues(alpha: 0.80),
+            borderRadius: borderRadius,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.08),
+                Colors.white.withValues(alpha: 0.02),
+              ],
             ),
-            child: Material(type: MaterialType.transparency, child: child),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.14),
+              width: 1,
+            ),
           ),
+          child: Material(type: MaterialType.transparency, child: child),
         ),
       ),
     );
   }
 }
 
-/// Presents a dialog that activates the right-side vertical capsule when shown
-/// inside a compact [AppShell], keeping the left side clear with a transparent
-/// blurred glass card and avoiding overlap.
+/// Presents a dialog with full underlying background blur and, inside compact
+/// [AppShell], activates the right-side vertical capsule while keeping the
+/// foreground card sharp on the left.
 Future<T?> showSonoraOverlayDialog<T>({
   required BuildContext context,
   required WidgetRef ref,
@@ -82,42 +109,76 @@ Future<T?> showSonoraOverlayDialog<T>({
   final useCapsule = isInsideCompactAppShell(context);
   final overlayNotifier = ref.read(shellOverlayProvider.notifier);
   final token = useCapsule ? overlayNotifier.acquire() : null;
+  final disableAnimations =
+      (MediaQuery.maybeOf(context)?.disableAnimations ?? false) ||
+      ref.read(settingsProvider).reducedMotion;
 
   try {
-    return await showDialog<T>(
+    return await showGeneralDialog<T>(
       context: context,
       useRootNavigator: !useCapsule,
-      barrierDismissible: barrierDismissible,
-      barrierColor: useCapsule
-          ? Colors.black.withValues(alpha: 0.34)
-          : Colors.black54,
-      builder: (dialogContext) {
-        final child = builder(dialogContext);
-        if (!useCapsule) return child;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.only(
-              left: 10,
-              right: kSmartCapsuleReservedWidth,
-              top: 12,
-              bottom: 12,
-            ),
-            child: Theme(
-              data: Theme.of(dialogContext).copyWith(
-                dialogTheme: const DialogThemeData(
-                  backgroundColor: Colors.transparent,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 0,
-                ),
-              ),
-              child: Center(
-                child: _FloatingGlassInfoCard(
-                  key: const Key('floating_glass_info_card'),
-                  child: child,
-                ),
-              ),
+      barrierDismissible: false,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
+      pageBuilder: (dialogContext, _, _) => const SizedBox.shrink(),
+      transitionBuilder: (dialogContext, anim, _, _) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        final card = Theme(
+          data: Theme.of(dialogContext).copyWith(
+            dialogTheme: const DialogThemeData(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
             ),
           ),
+          child: _FloatingGlassInfoCard(
+            key: const Key('floating_glass_info_card'),
+            child: builder(dialogContext),
+          ),
+        );
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: _BlurredOverlayBackdrop(
+                key: const Key('overlay_background_blur'),
+                blurFactor: curved.value,
+                onDismiss: barrierDismissible
+                    ? () => Navigator.of(dialogContext).pop()
+                    : null,
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 12,
+                  right: useCapsule ? kSmartCapsuleReservedWidth : 12,
+                  top: 12,
+                  bottom: 12,
+                ),
+                child: Center(
+                  child: FadeTransition(
+                    opacity: curved,
+                    child: ScaleTransition(
+                      scale: Tween<double>(
+                        begin: 0.94,
+                        end: 1.0,
+                      ).animate(curved),
+                      child: card,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -128,9 +189,9 @@ Future<T?> showSonoraOverlayDialog<T>({
   }
 }
 
-/// Presents a modal bottom sheet that activates the right-side vertical capsule
-/// when shown inside a compact [AppShell], framing the sheet as a transparent
-/// blurred glass card on the left side.
+/// Presents a modal bottom sheet with full underlying background blur and,
+/// inside compact [AppShell], activates the right-side vertical capsule while
+/// keeping the foreground card sharp on the left.
 Future<T?> showSonoraOverlaySheet<T>({
   required BuildContext context,
   required WidgetRef ref,
@@ -138,37 +199,79 @@ Future<T?> showSonoraOverlaySheet<T>({
   Color? backgroundColor,
   ShapeBorder? shape,
   bool isScrollControlled = false,
+  bool barrierDismissible = true,
 }) async {
   final useCapsule = isInsideCompactAppShell(context);
   final overlayNotifier = ref.read(shellOverlayProvider.notifier);
   final token = useCapsule ? overlayNotifier.acquire() : null;
+  final disableAnimations =
+      (MediaQuery.maybeOf(context)?.disableAnimations ?? false) ||
+      ref.read(settingsProvider).reducedMotion;
 
   try {
-    return await showModalBottomSheet<T>(
+    return await showGeneralDialog<T>(
       context: context,
       useRootNavigator: !useCapsule,
-      isScrollControlled: isScrollControlled,
-      barrierColor: useCapsule ? Colors.black.withValues(alpha: 0.34) : null,
-      backgroundColor: useCapsule
-          ? Colors.transparent
-          : (backgroundColor ?? context.sonoraTheme.surfaceElevated),
-      shape: useCapsule ? null : shape,
-      builder: (sheetContext) {
-        if (!useCapsule) return builder(sheetContext);
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              10,
-              0,
-              kSmartCapsuleReservedWidth,
-              12,
+      barrierDismissible: false,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 260),
+      pageBuilder: (sheetContext, _, _) => const SizedBox.shrink(),
+      transitionBuilder: (sheetContext, anim, _, _) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        final maxSheetHeight =
+            MediaQuery.sizeOf(sheetContext).height *
+            (isScrollControlled ? 0.86 : 0.62);
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: _BlurredOverlayBackdrop(
+                key: const Key('overlay_background_blur'),
+                blurFactor: curved.value,
+                onDismiss: barrierDismissible
+                    ? () => Navigator.of(sheetContext).pop()
+                    : null,
+              ),
             ),
-            child: _FloatingGlassInfoCard(
-              key: const Key('floating_glass_info_card'),
-              child: builder(sheetContext),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    10,
+                    12,
+                    useCapsule ? kSmartCapsuleReservedWidth : 10,
+                    12,
+                  ),
+                  child: FadeTransition(
+                    opacity: curved,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.14),
+                        end: Offset.zero,
+                      ).animate(curved),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: maxSheetHeight),
+                        child: _FloatingGlassInfoCard(
+                          key: const Key('floating_glass_info_card'),
+                          child: builder(sheetContext),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         );
       },
     );

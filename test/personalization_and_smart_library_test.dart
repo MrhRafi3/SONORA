@@ -15,7 +15,7 @@ import 'package:sonora/features/library/domain/entities.dart';
 import 'package:sonora/features/library/domain/smart_playlist.dart';
 import 'package:sonora/features/library/presentation/library_screen.dart';
 import 'package:sonora/features/playlists/presentation/playlist_detail_screen.dart';
-import 'package:sonora/features/settings/presentation/settings_screen.dart';
+import 'package:sonora/features/settings/presentation/subpages/appearance_settings_screen.dart';
 
 void main() {
   group('Phase 08: Theme Accents & Personalization', () {
@@ -273,7 +273,7 @@ void main() {
 
   group('Phase 08: Widget & UI Personalization Verification', () {
     testWidgets(
-      'SettingsScreen allows tapping and selecting audiophile accent color',
+      'AppearanceSettingsScreen allows tapping and selecting audiophile accent color',
       (tester) async {
         final container = ProviderContainer();
         addTearDown(container.dispose);
@@ -283,22 +283,24 @@ void main() {
             container: container,
             child: MaterialApp(
               theme: AppTheme.darkTheme,
-              home: const SettingsScreen(),
+              home: const AppearanceSettingsScreen(),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Accent Palette'), findsOneWidget);
+        expect(find.text('Audiophile Accents'), findsOneWidget);
         expect(find.text('Rose Blush'), findsOneWidget);
 
-        // Verify all 5 accents are rendered
+        // Verify all accents are rendered
         for (final accent in ThemeAccent.values) {
-          expect(find.byTooltip(accent.name), findsOneWidget);
+          expect(find.text(accent.name), findsOneWidget);
         }
 
         // Tap Emerald Velvet
-        await tester.tap(find.byTooltip('Emerald Velvet'));
+        await tester.ensureVisible(find.text('Emerald Velvet'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Emerald Velvet'));
         await tester.pumpAndSettle();
 
         expect(container.read(themeAccentProvider), ThemeAccent.emeraldVelvet);

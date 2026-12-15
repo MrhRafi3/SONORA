@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/services/local_image_service.dart';
+import '../../../shared/widgets/sonora_profile_avatar.dart';
 import '../../collection/presentation/collection_providers.dart';
+import 'widgets/avatar_crop_dialog.dart';
 
 /// Dedicated stateful screen for editing the local listener profile.
 ///
@@ -28,6 +30,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late int _avatarColorValue;
   late int _bannerColorValue;
   late double _avatarZoom;
+  late double _avatarOffsetX;
+  late double _avatarOffsetY;
   bool _isPickingImage = false;
 
   static const List<int> _avatarColors = [
@@ -60,6 +64,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _avatarColorValue = profile.avatarColorValue;
     _bannerColorValue = profile.bannerColorValue;
     _avatarZoom = profile.avatarZoom;
+    _avatarOffsetX = profile.avatarOffsetX;
+    _avatarOffsetY = profile.avatarOffsetY;
   }
 
   @override
@@ -77,12 +83,51 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       folder: 'avatars',
     );
     if (!mounted) return;
-    setState(() {
-      _isPickingImage = false;
-      if (picked != null) {
-        _avatarPath = picked;
-        _avatarZoom = 1.0;
+    setState(() => _isPickingImage = false);
+    if (picked == null) return;
+
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      final cropped = await showDialog<AvatarCropResult>(
+        context: context,
+        builder: (_) => AvatarCropDialog(imagePath: picked),
+      );
+      if (!mounted) return;
+      if (cropped != null) {
+        setState(() {
+          _avatarPath = picked;
+          _avatarZoom = cropped.zoom;
+          _avatarOffsetX = cropped.offsetX;
+          _avatarOffsetY = cropped.offsetY;
+        });
+        return;
       }
+    }
+
+    setState(() {
+      _avatarPath = picked;
+      _avatarZoom = 1.0;
+      _avatarOffsetX = 0.0;
+      _avatarOffsetY = 0.0;
+    });
+  }
+
+  Future<void> _openCropDialog() async {
+    final path = _avatarPath;
+    if (path == null || path.isEmpty) return;
+    final cropped = await showDialog<AvatarCropResult>(
+      context: context,
+      builder: (_) => AvatarCropDialog(
+        imagePath: path,
+        initialZoom: _avatarZoom,
+        initialOffsetX: _avatarOffsetX,
+        initialOffsetY: _avatarOffsetY,
+      ),
+    );
+    if (!mounted || cropped == null) return;
+    setState(() {
+      _avatarZoom = cropped.zoom;
+      _avatarOffsetX = cropped.offsetX;
+      _avatarOffsetY = cropped.offsetY;
     });
   }
 
@@ -110,6 +155,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       setState(() {
         _avatarPath = null;
         _avatarZoom = 1.0;
+        _avatarOffsetX = 0.0;
+        _avatarOffsetY = 0.0;
       });
     }
   }
@@ -163,6 +210,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           clearAvatarPath: _avatarPath == null,
           avatarColorValue: _avatarColorValue,
           avatarZoom: _avatarZoom,
+          avatarOffsetX: _avatarOffsetX,
+          avatarOffsetY: _avatarOffsetY,
           bannerColorValue: _bannerColorValue,
         );
     context.pop();
@@ -213,12 +262,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
                 child: Column(
                   children: [
-                    _ProfileAvatarPreview(
-                      avatarPath: _avatarPath,
+                    SonoraProfileAvatar(
+                      size: 92,
                       displayName: _displayNameCtrl.text,
                       avatarColorValue: _avatarColorValue,
-                      avatarZoom: _avatarZoom,
-                      radius: 46,
+                      avatarPath: _avatarPath,
+                      zoom: _avatarZoom,
+                      offsetX: _avatarOffsetX,
+                      offsetY: _avatarOffsetY,
                     ),
                     const SizedBox(height: 14),
                     Wrap(
@@ -244,7 +295,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             _avatarPath == null ? 'Add Photo' : 'Change Photo',
                           ),
                         ),
-                        if (_avatarPath != null)
+                        if (_avatarPath != null) ...[
+                          OutlinedButton.icon(
+                            onPressed: _openCropDialog,
+                            icon: const Icon(Icons.crop_rounded, size: 18),
+                            label: const Text('Adjust Crop'),
+                          ),
                           OutlinedButton.icon(
                             onPressed: _confirmRemoveAvatar,
                             icon: const Icon(
@@ -253,6 +309,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             ),
                             label: const Text('Remove Photo'),
                           ),
+                        ],
                       ],
                     ),
                     if (_avatarPath != null) ...[
@@ -422,66 +479,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ProfileAvatarPreview extends StatelessWidget {
-  const _ProfileAvatarPreview({
-    required this.avatarPath,
-    required this.displayName,
-    required this.avatarColorValue,
-    required this.avatarZoom,
-    required this.radius,
-  });
-
-  final String? avatarPath;
-  final String displayName;
-  final int avatarColorValue;
-  final double avatarZoom;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasFile = avatarPath != null && avatarPath!.isNotEmpty;
-    final initial = displayName.trim().isNotEmpty
-        ? displayName.trim()[0].toUpperCase()
-        : 'L';
-
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: Color(avatarColorValue),
-      child: hasFile
-          ? ClipOval(
-              child: SizedBox(
-                width: radius * 2,
-                height: radius * 2,
-                child: Transform.scale(
-                  scale: avatarZoom,
-                  child: Image.file(
-                    File(avatarPath!),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Center(
-                      child: Text(
-                        initial,
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              color: Colors.black,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          : Text(
-              initial,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: Colors.black,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
     );
   }
 }

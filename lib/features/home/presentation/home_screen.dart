@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import '../../../shared/widgets/sonora_artwork.dart';
 import '../../../shared/widgets/sonora_artwork_collage.dart';
 import '../../../shared/widgets/sonora_buttons.dart';
 import '../../../shared/widgets/sonora_glass.dart';
+import '../../../shared/widgets/sonora_profile_avatar.dart';
 import '../../../shared/widgets/sonora_skeleton.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
@@ -563,23 +563,6 @@ class _HomeProfileAvatarButton extends ConsumerWidget {
       onlineCollectionProvider.select((s) => s.profile),
     );
     final theme = Theme.of(context);
-    final hasAvatar =
-        profile.avatarPath != null && profile.avatarPath!.isNotEmpty;
-    final initial = profile.displayName.trim().isNotEmpty
-        ? profile.displayName.trim()[0].toUpperCase()
-        : 'L';
-
-    Widget monogram() => CircleAvatar(
-      radius: 19,
-      backgroundColor: Color(profile.avatarColorValue),
-      child: Text(
-        initial,
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: Colors.black,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
 
     return Tooltip(
       message: 'Profile',
@@ -599,22 +582,15 @@ class _HomeProfileAvatarButton extends ConsumerWidget {
                 width: 1.5,
               ),
             ),
-            child: hasAvatar
-                ? ClipOval(
-                    child: Transform.scale(
-                      scale: profile.avatarZoom,
-                      child: Image.file(
-                        File(profile.avatarPath!),
-                        width: 38,
-                        height: 38,
-                        cacheWidth: 96,
-                        cacheHeight: 96,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => monogram(),
-                      ),
-                    ),
-                  )
-                : monogram(),
+            child: SonoraProfileAvatar(
+              size: 38,
+              displayName: profile.displayName,
+              avatarColorValue: profile.avatarColorValue,
+              avatarPath: profile.avatarPath,
+              zoom: profile.avatarZoom,
+              offsetX: profile.avatarOffsetX,
+              offsetY: profile.avatarOffsetY,
+            ),
           ),
         ),
       ),
