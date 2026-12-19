@@ -1,6 +1,14 @@
 # SONORA
 
-**SONORA** is a premium, offline-first high-resolution audio player built with Flutter, designed with audiophile-grade aesthetic refinement and a Feature-based Clean Architecture.
+**SONORA** is a premium, high-resolution music streaming and audio player by **MRH STUDIO**, built with Flutter for native platforms (Android & macOS) and a dedicated SvelteKit Web application (`web/`).
+
+## Platform Availability & Status
+
+| Platform | Stack | Status |
+| :--- | :--- | :--- |
+| **Android** | Flutter / Dart, `just_audio`, `audio_service`, Drift SQLite | **Released** (`v1.0.3` existing app) |
+| **macOS** | Flutter Desktop / Dart | **Build Completed** |
+| **Web** | SvelteKit 2, Svelte 5, TypeScript, Vite (`web/`) | **In Development** |
 
 ---
 
@@ -116,6 +124,40 @@ flutter test
 # Android debug build
 flutter build apk --debug
 
+# macOS debug build
+flutter build macos --debug
+
 # iOS simulator build
 flutter build ios --simulator --no-codesign
 ```
+
+---
+
+## SONORA Web (`web/`) — In Development
+
+SONORA Web is an independent, lightweight SvelteKit 2 + Svelte 5 + TypeScript application under `web/`:
+
+- **Open Streaming**: Audius and Internet Archive streaming via native `HTMLAudioElement` with Media Session controls, autoplay recovery, queue reordering, and paused playback session restoration.
+- **Original-Song Discovery & Ranking**: Provider-independent scoring and version grouping (`Top Matches`, `Remixes & Covers`, `Live & Alternate Versions`) with cross-provider deduplication.
+- **Live Synchronized Lyrics**: LRCLIB synced `.lrc` playback with `requestAnimationFrame` tracking, auto-scroll, manual-scroll pause, timing offset (`-2.0s` to `+2.0s`), LRU caching, and a dedicated Fullscreen Lyrics view.
+- **Discovery, Artwork & Library**: `/discover`, `/category/[name]`, strict confidence-scored artwork enrichment (iTunes + MusicBrainz/Cover Art Archive fallback), Liked Songs, Playlists, Saved Albums, Followed Artists, and Listening History.
+- **Official YouTube Integration (Optional)**: Server-side YouTube Data API v3 search (`web/src/routes/api/youtube/search/+server.ts`) paired with the official visible YouTube IFrame Player API (`YouTubePlayerDock`). When `YOUTUBE_API_KEY` is unset, Audius and Internet Archive operate with zero errors.
+
+### Web Local Development
+
+```bash
+cd web
+npm install
+
+# Start local dev server
+npm run dev
+
+# Type check, unit tests, and production build
+npm run check
+npm test
+npm run build
+```
+
+### Optional YouTube Data API v3 Configuration
+
+Copy `web/.env.example` to `web/.env.local` and provide a server-side `YOUTUBE_API_KEY` (never commit `.env.local` or expose API keys in client code). See [docs/YOUTUBE_WEB_SETUP.md](docs/YOUTUBE_WEB_SETUP.md) for Google Cloud, API key restriction, Vercel environment variable, and quota setup instructions.

@@ -83,3 +83,9 @@ DerivedData/
 .env*
 !.env.example
 
+# SvelteKit Web
+web/node_modules/
+web/.svelte-kit/
+web/.vercel/
+
+

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="rose">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<meta name="description" content="SONORA — High-Resolution Online Music Streaming by MRH STUDIO." />
+		<meta name="theme-color" content="#141518" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-title" content="SONORA" />
+		<link rel="icon" type="image/png" href="%sveltekit.assets%/favicon.png" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/Icon-192.png" />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.json" />
+		<title>SONORA — MRH STUDIO</title>
+		<script>
+			(() => {
+				try {
+					const raw = localStorage.getItem('sonora_sonora_preferences.json');
+					if (!raw) return;
+					const prefs = JSON.parse(raw);
+					const root = document.documentElement;
+					const mode = prefs.theme_mode;
+					if (mode === 'light' || mode === 'dark') {
+						root.dataset.theme = mode;
+					} else if (mode === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches) {
+						root.dataset.theme = 'light';
+					}
+					if (typeof prefs.theme_accent === 'string' && prefs.theme_accent) {
+						root.dataset.accent = prefs.theme_accent;
+					}
+				} catch {
+					// Ignore storage errors before app mount
+				}
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body>
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>
