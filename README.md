@@ -12,6 +12,16 @@
 
 ---
 
+## App Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/sonora-home.jpg" alt="SONORA Home screen showing Infinite Radio, Quick Access playlists, genre filters, and mini player" width="280" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/sonora-now-playing.jpg" alt="SONORA Now Playing screen with album artwork, synced lyrics, playback controls, and Lyrics, Queue, and EQ actions" width="280" />
+</p>
+
+---
+
 ## Architecture & Technology Stack
 
 - **Framework**: Flutter 3.44.5 / Dart 3.12.2
