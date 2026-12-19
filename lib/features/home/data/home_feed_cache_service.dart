@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../../../core/utils/platform_env.dart';
 import '../../collection/domain/collection_models.dart';
 import '../../player/domain/ui_track.dart';
 
@@ -13,7 +14,9 @@ class HomeFeedCacheService {
   static const _fileName = 'sonora_home_feed_cache.json';
 
   Future<File> _cacheFile() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = isDesktop
+        ? await getApplicationSupportDirectory()
+        : await getApplicationDocumentsDirectory();
     return File(p.join(dir.path, _fileName));
   }
 

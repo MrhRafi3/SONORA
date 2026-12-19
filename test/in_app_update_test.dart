@@ -18,17 +18,31 @@ import 'package:sonora/features/update/presentation/update_dialog.dart';
 import 'package:sonora/features/update/presentation/update_notifier.dart';
 
 class _FakePlatformBridge implements UpdatePlatformBridge {
-  _FakePlatformBridge({this.canInstall = true, this.cacheDir});
+  _FakePlatformBridge({
+    this.canInstall = true,
+    this.cacheDir,
+    this.supportsApkInstall = true,
+    this.supportsCheck = true,
+    this.abis = const <String>['arm64-v8a', 'armeabi-v7a'],
+  });
 
-  final List<String> abis = const <String>['arm64-v8a', 'armeabi-v7a'];
+  final List<String> abis;
   final InstalledAppVersion installed = const InstalledAppVersion(
     versionName: '1.0.2',
     versionCode: 3,
   );
   bool canInstall;
+  final bool supportsApkInstall;
+  final bool supportsCheck;
   bool openedSettings = false;
   String? installedApkPath;
   final Directory? cacheDir;
+
+  @override
+  bool get supportsInAppApkInstall => supportsApkInstall;
+
+  @override
+  bool get supportsUpdateCheck => supportsCheck;
 
   @override
   Future<List<String>> getSupportedAbis() async => abis;
@@ -581,6 +595,114 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Check for Updates'), findsOneWidget);
+      },
+    );
+
+    test(
+      'GitHubUpdateService does not select APK when allowApkSelection is false',
+      () async {
+        final client = MockClient((_) async {
+          return http.Response(
+            jsonEncode(_sampleReleasesPayload(tagName: 'v1.0.3')),
+            200,
+          );
+        });
+
+        final service = GitHubUpdateService(httpClient: client);
+        final latest = await service.fetchLatestStableRelease(
+          supportedAbis: const <String>[],
+          allowApkSelection: false,
+        );
+
+        expect(latest, isNotNull);
+        expect(latest!.selectedApk, isNull);
+        expect(latest.selectedAbiLabel, equals('GitHub Release'));
+      },
+    );
+
+    testWidgets(
+      'non-Android desktop updater never falls back to APK install and shows GitHub link',
+      (tester) async {
+        final bridge = _FakePlatformBridge(
+          supportsApkInstall: false,
+          supportsCheck: true,
+          abis: const <String>[],
+        );
+        final client = MockClient((_) async {
+          return http.Response(
+            jsonEncode(_sampleReleasesPayload(tagName: 'v1.0.3')),
+            200,
+          );
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            updatePlatformBridgeProvider.overrideWithValue(bridge),
+            githubUpdateServiceProvider.overrideWithValue(
+              GitHubUpdateService(httpClient: client),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container
+            .read(updateProvider.notifier)
+            .checkForUpdates(manual: true);
+
+        var state = container.read(updateProvider);
+        expect(state.stage, UpdateStage.available);
+        expect(state.availableRelease?.selectedApk, isNull);
+
+        await container.read(updateProvider.notifier).startDownloadAndInstall();
+        state = container.read(updateProvider);
+        expect(state.stage, UpdateStage.error);
+        expect(bridge.installedApkPath, isNull);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const Scaffold(body: SonoraUpdateDialog()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Download on GitHub'), findsOneWidget);
+        expect(find.text('Update Now'), findsNothing);
+      },
+    );
+
+    test(
+      'WebStubUpdatePlatformBridge skips network check and APK installation',
+      () async {
+        var httpCalled = false;
+        final client = MockClient((_) async {
+          httpCalled = true;
+          return http.Response(
+            jsonEncode(_sampleReleasesPayload(tagName: 'v1.0.3')),
+            200,
+          );
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            updatePlatformBridgeProvider.overrideWithValue(
+              const WebStubUpdatePlatformBridge(),
+            ),
+            githubUpdateServiceProvider.overrideWithValue(
+              GitHubUpdateService(httpClient: client),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container
+            .read(updateProvider.notifier)
+            .checkForUpdates(manual: true);
+        expect(httpCalled, isFalse);
+        expect(container.read(updateProvider).stage, UpdateStage.upToDate);
       },
     );
   });

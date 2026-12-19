@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/platform_env.dart';
 import '../domain/update_models.dart';
 
 /// Cooperative cancellation token for in-flight APK downloads.
@@ -34,11 +35,16 @@ class GitHubUpdateService {
     http.Client? httpClient,
     this.owner = AppConstants.githubOwner,
     this.repo = AppConstants.githubRepo,
-  }) : _httpClient = httpClient ?? http.Client();
+    String? userAgent,
+  }) : _httpClient = httpClient ?? http.Client(),
+       _userAgent =
+           userAgent ??
+           'SONORA-$platformUserAgentName/${AppConstants.appVersion}';
 
   final http.Client _httpClient;
   final String owner;
   final String repo;
+  final String _userAgent;
 
   static const Duration requestTimeout = Duration(seconds: 12);
   static const Duration downloadTimeout = Duration(minutes: 5);
@@ -56,18 +62,20 @@ class GitHubUpdateService {
   );
 
   /// Fetches the highest-versioned published stable release (ignoring drafts
-  /// and prereleases) and picks the smallest compatible APK for [supportedAbis].
+  /// and prereleases) and, when [allowApkSelection] is true, picks the smallest
+  /// compatible APK for [supportedAbis].
   Future<AppReleaseInfo?> fetchLatestStableRelease({
     required List<String> supportedAbis,
+    bool allowApkSelection = true,
   }) async {
     http.Response response;
     try {
       response = await _httpClient
           .get(
             releasesApiUri,
-            headers: const <String, String>{
+            headers: <String, String>{
               'Accept': 'application/vnd.github+json',
-              'User-Agent': 'SONORA-Android/${AppConstants.appVersion}',
+              'User-Agent': _userAgent,
             },
           )
           .timeout(requestTimeout);
@@ -116,7 +124,11 @@ class GitHubUpdateService {
     AppReleaseInfo? bestRelease;
     for (final item in decoded) {
       if (item is! Map<String, dynamic>) continue;
-      final parsed = _parseRelease(item, supportedAbis: supportedAbis);
+      final parsed = _parseRelease(
+        item,
+        supportedAbis: supportedAbis,
+        allowApkSelection: allowApkSelection,
+      );
       if (parsed == null) continue;
       if (parsed.isDraft ||
           parsed.isPrerelease ||
@@ -133,6 +145,7 @@ class GitHubUpdateService {
   AppReleaseInfo? _parseRelease(
     Map<String, dynamic> json, {
     required List<String> supportedAbis,
+    required bool allowApkSelection,
   }) {
     final isDraft = json['draft'] == true;
     final isPrerelease = json['prerelease'] == true;
@@ -153,10 +166,9 @@ class GitHubUpdateService {
       }
     }
 
-    final selected = selectCompatibleApk(
-      assets: assets,
-      supportedAbis: supportedAbis,
-    );
+    final selected = allowApkSelection
+        ? selectCompatibleApk(assets: assets, supportedAbis: supportedAbis)
+        : null;
     final checksumAsset = findChecksumAsset(assets);
 
     final rawPublishedAt = json['published_at'] as String?;
@@ -179,7 +191,9 @@ class GitHubUpdateService {
       publishedAt: publishedAt,
       assets: List.unmodifiable(assets),
       selectedApk: selected?.asset,
-      selectedAbiLabel: selected?.abiLabel ?? 'Unsupported ABI',
+      selectedAbiLabel: allowApkSelection
+          ? (selected?.abiLabel ?? 'Unsupported ABI')
+          : 'GitHub Release',
       checksumAsset: checksumAsset,
     );
   }
@@ -222,6 +236,7 @@ class GitHubUpdateService {
         .map((abi) => abi.trim().toLowerCase())
         .where((abi) => abi.isNotEmpty)
         .toList(growable: false);
+    if (normalizedAbis.isEmpty) return null;
 
     // 1. Prefer ABI-specific APK in the device's ABI preference order.
     for (final abi in normalizedAbis) {
@@ -348,7 +363,7 @@ class GitHubUpdateService {
     IOSink? sink;
     try {
       final request = http.Request('GET', Uri.parse(apkAsset.downloadUrl))
-        ..headers['User-Agent'] = 'SONORA-Android/${AppConstants.appVersion}';
+        ..headers['User-Agent'] = _userAgent;
       final streamed = await _httpClient.send(request).timeout(requestTimeout);
 
       if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
@@ -436,9 +451,7 @@ class GitHubUpdateService {
       response = await _httpClient
           .get(
             Uri.parse(checksumAsset.downloadUrl),
-            headers: const <String, String>{
-              'User-Agent': 'SONORA-Android/${AppConstants.appVersion}',
-            },
+            headers: <String, String>{'User-Agent': _userAgent},
           )
           .timeout(requestTimeout);
     } on SocketException {

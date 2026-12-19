@@ -9,7 +9,7 @@ Pod::Spec.new do |s|
 Real-time DSP, parametric equalizer, and audio analysis engine for SONORA.
                        DESC
   s.homepage         = 'https://github.com/MrhRafi3/SONORA'
-  s.license          = { :type => 'Proprietary' }
+  s.license          = { :type => 'GPL-3.0' }
   s.author           = { 'MrhRafi3' => 'marhrafi7@gmail.com' }
 
   s.source           = { :path => '.' }

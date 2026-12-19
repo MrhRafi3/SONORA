@@ -268,6 +268,71 @@ class ScanStatusNotifier extends Notifier<ScanStatus> {
     return summary;
   }
 
+  Future<ScanSummary> startDesktopFolderScan() async {
+    state = const ScanStatus(
+      state: ScanProgressState.scanning,
+      message: 'Scanning selected music folder...',
+    );
+
+    final repo = ref.read(musicLibraryRepositoryProvider);
+    final summary = await repo.scanDesktopFolder();
+
+    if (summary.isSuccess) {
+      final msg = summary.scannedCount == 0
+          ? 'No supported audio tracks found in selected folder.'
+          : summary.newlyAddedCount == 0
+          ? 'Library up to date (${summary.scannedCount} tracks indexed).'
+          : 'Discovered ${summary.newlyAddedCount} new tracks (${summary.scannedCount} total).';
+      state = ScanStatus(
+        state: ScanProgressState.completed,
+        message: msg,
+        summary: summary,
+      );
+    } else {
+      state = ScanStatus(
+        state: ScanProgressState.error,
+        message: summary.errorMessage ?? 'Folder scan failed.',
+        summary: summary,
+      );
+    }
+
+    return summary;
+  }
+
+  Future<ScanSummary> startDesktopFileImport() async {
+    state = const ScanStatus(
+      state: ScanProgressState.scanning,
+      message: 'Importing selected audio files...',
+    );
+
+    final repo = ref.read(musicLibraryRepositoryProvider);
+    final summary = await repo.importDesktopFiles();
+
+    if (summary.isSuccess) {
+      final msg = summary.scannedCount == 0
+          ? 'No supported audio files selected.'
+          : 'Imported ${summary.newlyAddedCount} new tracks (${summary.scannedCount} selected).';
+      state = ScanStatus(
+        state: ScanProgressState.completed,
+        message: msg,
+        summary: summary,
+      );
+    } else {
+      state = ScanStatus(
+        state: ScanProgressState.error,
+        message: summary.errorMessage ?? 'File import failed.',
+        summary: summary,
+      );
+    }
+
+    return summary;
+  }
+
+  Future<int> refreshDesktopAvailability() async {
+    final repo = ref.read(musicLibraryRepositoryProvider);
+    return repo.verifyDesktopTrackAvailability();
+  }
+
   void reset() => state = const ScanStatus();
 }
 

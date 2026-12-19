@@ -4,8 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sonora_audio_engine/sonora_audio_engine.dart';
 import '../../../core/services/app_preferences_service.dart';
+import '../../../core/utils/platform_env.dart';
 import '../../player/presentation/player_state.dart';
 import '../domain/equalizer_preset.dart';
+
+/// Whether live audible hardware/pipeline EQ is supported on the current platform.
+final hardwareEqSupportedProvider = Provider<bool>((ref) => isAndroid);
 
 /// Immutable state container for the equalizer and native DSP subsystem.
 @immutable
@@ -20,6 +24,7 @@ class EqualizerState {
     this.isLimiterActive = true,
     this.customPresets = const [],
     this.isNativeEngineConnected = false,
+    this.isHardwareEqSupported = false,
   });
 
   /// Factory initializing default 10-band flat equalizer state.
@@ -44,6 +49,7 @@ class EqualizerState {
       isLimiterActive: true,
       customPresets: const [],
       isNativeEngineConnected: false,
+      isHardwareEqSupported: false,
     );
   }
 
@@ -56,6 +62,7 @@ class EqualizerState {
   final bool isLimiterActive;
   final List<EqualizerPreset> customPresets;
   final bool isNativeEngineConnected;
+  final bool isHardwareEqSupported;
 
   EqualizerState copyWith({
     bool? isEnabled,
@@ -67,6 +74,7 @@ class EqualizerState {
     bool? isLimiterActive,
     List<EqualizerPreset>? customPresets,
     bool? isNativeEngineConnected,
+    bool? isHardwareEqSupported,
   }) {
     return EqualizerState(
       isEnabled: isEnabled ?? this.isEnabled,
@@ -79,6 +87,8 @@ class EqualizerState {
       customPresets: customPresets ?? this.customPresets,
       isNativeEngineConnected:
           isNativeEngineConnected ?? this.isNativeEngineConnected,
+      isHardwareEqSupported:
+          isHardwareEqSupported ?? this.isHardwareEqSupported,
     );
   }
 
@@ -127,23 +137,29 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   @override
   EqualizerState build() {
+    final isHardwareEqSupported = ref.watch(hardwareEqSupportedProvider);
     _initNativeEngineSafe();
     ref.onDispose(() {
       _nativeEngine?.dispose();
       _nativeEngine = null;
     });
 
-    Future.microtask(() async {
-      await _loadPersistedSettings();
-      _syncToFacade();
-    });
+    if (isHardwareEqSupported) {
+      Future.microtask(() async {
+        await _loadPersistedSettings();
+        _syncToFacade();
+      });
+    }
 
     return EqualizerState.initial().copyWith(
+      isEnabled: isHardwareEqSupported,
+      isHardwareEqSupported: isHardwareEqSupported,
       isNativeEngineConnected: _nativeEngine != null,
     );
   }
 
   void _syncToFacade() {
+    if (!state.isHardwareEqSupported) return;
     try {
       final facade = ref.read(audioPlayerFacadeProvider);
       facade.setEqualizerEnabled(state.isEnabled);
@@ -228,6 +244,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Toggles master equalizer bypass / active state.
   void toggleEnabled() {
+    if (!state.isHardwareEqSupported) return;
     final next = !state.isEnabled;
     try {
       _nativeEngine?.isEqEnabled = next;
@@ -239,6 +256,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Sets active band layout (5-band graphic or 10-band ISO standard).
   void setBandCount(int count) {
+    if (!state.isHardwareEqSupported) return;
     if (count != 5 && count != 10) return;
     if (state.bandCount == count) return;
 
@@ -287,6 +305,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Sets gain in decibels (-12.0 dB to +12.0 dB) for a specific band index.
   void setBandGain(int index, double gainDb) {
+    if (!state.isHardwareEqSupported) return;
     if (index < 0 || index >= state.bands.length) return;
 
     final clampedGain = gainDb.clamp(-12.0, 12.0);
@@ -304,6 +323,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Sets master preamp gain (-12.0 dB to +12.0 dB).
   void setPreampGain(double gainDb) {
+    if (!state.isHardwareEqSupported) return;
     final clamped = gainDb.clamp(-12.0, 12.0);
     try {
       _nativeEngine?.preampGain = clamped;
@@ -315,12 +335,14 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Sets sub-bass enhancement gain (0.0 dB to +10.0 dB).
   void setBassEnhancement(double gainDb) {
+    if (!state.isHardwareEqSupported) return;
     final clamped = gainDb.clamp(0.0, 10.0);
     state = state.copyWith(bassEnhancement: clamped);
   }
 
   /// Toggles output soft-knee limiter.
   void toggleLimiter() {
+    if (!state.isHardwareEqSupported) return;
     final next = !state.isLimiterActive;
     try {
       _nativeEngine?.isLimiterEnabled = next;
@@ -330,6 +352,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Applies a named built-in or custom preset.
   void applyPreset(String presetName) {
+    if (!state.isHardwareEqSupported) return;
     final allPresets = [
       ...EqualizerPreset.builtInPresets,
       ...state.customPresets,
@@ -359,6 +382,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Resets all bands and preamp to 0.0 dB flat.
   void resetAllToFlat() {
+    if (!state.isHardwareEqSupported) return;
     applyPreset('Flat');
     setPreampGain(0.0);
     setBassEnhancement(0.0);
@@ -368,6 +392,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Saves current band configuration as a user custom preset.
   void saveCustomPreset(String name) {
+    if (!state.isHardwareEqSupported) return;
     if (name.trim().isEmpty) return;
 
     final trimmedName = name.trim();
@@ -415,6 +440,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
 
   /// Deletes a user custom preset.
   void deleteCustomPreset(String name) {
+    if (!state.isHardwareEqSupported) return;
     final updated = List<EqualizerPreset>.from(state.customPresets)
       ..removeWhere((p) => p.name == name);
 

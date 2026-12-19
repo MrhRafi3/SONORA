@@ -359,6 +359,7 @@ class SonoraNativeBindings {
     }
     if (Platform.isMacOS) {
       const candidates = [
+        'sonora_audio_engine.framework/sonora_audio_engine',
         'libsonora_audio_engine.dylib',
         'packages/sonora_audio_engine/libsonora_audio_engine.dylib',
         '../packages/sonora_audio_engine/libsonora_audio_engine.dylib',

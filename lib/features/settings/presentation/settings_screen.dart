@@ -509,6 +509,12 @@ class _CheckForUpdatesTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final supportsUpdateCheck = ref
+        .watch(updatePlatformBridgeProvider)
+        .supportsUpdateCheck;
+    if (!supportsUpdateCheck) {
+      return const SizedBox.shrink();
+    }
     final updateState = ref.watch(updateProvider);
     final isChecking = updateState.stage == UpdateStage.checking;
 

@@ -75,6 +75,8 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
     final eqState = ref.watch(equalizerProvider);
     final eqNotifier = ref.read(equalizerProvider.notifier);
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
+    final isSupported = eqState.isHardwareEqSupported;
+    final isActive = isSupported && eqState.isEnabled;
 
     final allPresets = [
       ...EqualizerPreset.builtInPresets.map((p) => p.name),
@@ -88,14 +90,13 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
           IconButton(
             icon: const Icon(Icons.restart_alt_rounded),
             tooltip: 'Reset to Flat (0 dB)',
-            onPressed: eqState.isEnabled
-                ? () => eqNotifier.resetAllToFlat()
-                : null,
+            onPressed: isActive ? () => eqNotifier.resetAllToFlat() : null,
           ),
           Switch.adaptive(
-            value: eqState.isEnabled,
+            key: const Key('equalizer_master_switch'),
+            value: isActive,
             activeTrackColor: AppColors.darkAccent,
-            onChanged: (val) => eqNotifier.toggleEnabled(),
+            onChanged: isSupported ? (val) => eqNotifier.toggleEnabled() : null,
           ),
           const SizedBox(width: AppSpacing.md),
         ],
@@ -127,18 +128,13 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.sm),
                         decoration: BoxDecoration(
-                          color:
-                              (eqState.isEnabled
-                                      ? AppColors.darkAccent
-                                      : Colors.grey)
-                                  .withValues(alpha: 0.15),
+                          color: (isActive ? AppColors.darkAccent : Colors.grey)
+                              .withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.tune_rounded,
-                          color: eqState.isEnabled
-                              ? AppColors.darkAccent
-                              : Colors.grey,
+                          color: isActive ? AppColors.darkAccent : Colors.grey,
                           size: 20,
                         ),
                       ),
@@ -153,23 +149,27 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
                               runSpacing: 4,
                               children: [
                                 Text(
-                                  'C++17 Biquad DSP Core',
+                                  isSupported
+                                      ? 'Android AudioFX Equalizer'
+                                      : 'Equalizer',
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 FormatBadge(
-                                  label: eqState.isNativeEngineConnected
-                                      ? 'FFI Active'
-                                      : 'FFI Ready',
-                                  isGold: eqState.isNativeEngineConnected,
+                                  label: isSupported
+                                      ? 'Android AudioFX'
+                                      : 'Android Only',
+                                  isGold: isSupported,
                                 ),
                               ],
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              eqState.isEnabled
-                                  ? 'Active Preset: ${eqState.activePreset} • Direct Form II Transposed'
+                              !isSupported
+                                  ? 'Live audio EQ and preamp are currently supported on Android only. Controls are disabled on this platform.'
+                                  : eqState.isEnabled
+                                  ? 'Active Preset: ${eqState.activePreset} • Android AudioFX Pipeline'
                                   : 'Hardware Bypass Active (Pure Bit-Perfect)',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurface.withValues(
@@ -187,399 +187,452 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
 
               const SizedBox(height: AppSpacing.sm),
 
-              // Frequency Response Curve Visualization
-              FrequencyResponseGraph(state: eqState, height: 140.0),
-
-              const SizedBox(height: AppSpacing.md),
-
-              // Band Mode Toggle (5-Band vs 10-Band ISO)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.md,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    Text(
-                      'BAND ARCHITECTURE',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.6,
-                        ),
-                      ),
-                    ),
-                    SegmentedButton<int>(
-                      segments: const [
-                        ButtonSegment(value: 5, label: Text('5 Bands')),
-                        ButtonSegment(value: 10, label: Text('10 Bands ISO')),
-                      ],
-                      selected: {eqState.bandCount},
-                      onSelectionChanged: eqState.isEnabled
-                          ? (selected) =>
-                                eqNotifier.setBandCount(selected.first)
-                          : null,
-                      style: ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: AppSpacing.sm),
-
-              // Presets Horizontal Row
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  itemCount: allPresets.length + 1,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: AppSpacing.xs),
-                  itemBuilder: (context, index) {
-                    if (index == allPresets.length) {
-                      return ActionChip(
-                        avatar: const Icon(Icons.add_rounded, size: 16),
-                        label: const Text('Save Preset'),
-                        onPressed: eqState.isEnabled
-                            ? () => _showSavePresetDialog(context, ref)
-                            : null,
-                      );
-                    }
-
-                    final presetName = allPresets[index];
-                    final isSelected =
-                        eqState.activePreset == presetName && eqState.isEnabled;
-
-                    return FilterChip(
-                      selected: isSelected,
-                      label: Text(presetName),
-                      selectedColor: AppColors.darkAccent.withValues(
-                        alpha: 0.2,
-                      ),
-                      checkmarkColor: AppColors.darkAccent,
-                      labelStyle: TextStyle(
-                        color: isSelected
-                            ? AppColors.darkAccent
-                            : theme.colorScheme.onSurface,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        fontSize: 12,
-                      ),
-                      onSelected: eqState.isEnabled
-                          ? (_) => eqNotifier.applyPreset(presetName)
-                          : null,
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: AppSpacing.md),
-
-              // Equalizer Slider Deck
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                child: SizedBox(
-                  height: 220,
+              IgnorePointer(
+                ignoring: !isSupported,
+                child: ExcludeSemantics(
+                  excluding: !isSupported,
                   child: Opacity(
-                    opacity: eqState.isEnabled ? 1.0 : 0.35,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final bandCount = eqState.bands.length;
-                        const minColumnWidth = 36.0;
-                        final totalNeededWidth = bandCount * minColumnWidth;
-                        final shouldScroll =
-                            constraints.maxWidth < totalNeededWidth;
+                    opacity: isSupported ? 1.0 : 0.45,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Frequency Response Curve Visualization
+                        FrequencyResponseGraph(state: eqState, height: 140.0),
 
-                        final sliderContent = Row(
-                          mainAxisAlignment: shouldScroll
-                              ? MainAxisAlignment.start
-                              : MainAxisAlignment.spaceEvenly,
-                          children: eqState.bands.map((band) {
-                            if (shouldScroll) {
-                              return SizedBox(
-                                width: (constraints.maxWidth / 6).clamp(
-                                  38.0,
-                                  52.0,
-                                ),
-                                child: _EqualizerSliderColumn(
-                                  band: band,
-                                  isEnabled: eqState.isEnabled,
-                                  onGainChanged: (val) =>
-                                      eqNotifier.setBandGain(band.index, val),
-                                ),
-                              );
-                            } else {
-                              return Expanded(
-                                child: _EqualizerSliderColumn(
-                                  band: band,
-                                  isEnabled: eqState.isEnabled,
-                                  onGainChanged: (val) =>
-                                      eqNotifier.setBandGain(band.index, val),
-                                ),
-                              );
-                            }
-                          }).toList(),
-                        );
+                        const SizedBox(height: AppSpacing.md),
 
-                        if (shouldScroll) {
-                          return SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            physics: const BouncingScrollPhysics(),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minWidth: constraints.maxWidth,
-                              ),
-                              child: sliderContent,
-                            ),
-                          );
-                        }
-                        return sliderContent;
-                      },
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: AppSpacing.md),
-
-              // Preamp, Bass Enhancement & Limiter Card
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Container(
-                  padding: AppSpacing.insetsMd,
-                  decoration: BoxDecoration(
-                    color: sonora.surfaceElevated,
-                    borderRadius: AppSpacing.roundedLg,
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                      width: 1,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.tune_rounded,
-                                size: 18,
-                                color: AppColors.darkAccent,
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 220,
-                                ),
-                                child: Text(
-                                  'Acoustic Processing & Dynamics',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
+                        // Band Mode Toggle (5-Band vs 10-Band ISO)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
                           ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.md,
+                            runSpacing: AppSpacing.xs,
                             children: [
                               Text(
-                                'Soft Limiter',
-                                style: theme.textTheme.bodySmall?.copyWith(
+                                'BAND ARCHITECTURE',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
                                   color: theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.7,
+                                    alpha: 0.6,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              Switch.adaptive(
-                                value: eqState.isLimiterActive,
-                                activeTrackColor: AppColors.darkAccent,
-                                onChanged: eqState.isEnabled
-                                    ? (_) => eqNotifier.toggleLimiter()
+                              SegmentedButton<int>(
+                                segments: const [
+                                  ButtonSegment(
+                                    value: 5,
+                                    label: Text('5 Bands'),
+                                  ),
+                                  ButtonSegment(
+                                    value: 10,
+                                    label: Text('10 Bands ISO'),
+                                  ),
+                                ],
+                                selected: {eqState.bandCount},
+                                onSelectionChanged: eqState.isEnabled
+                                    ? (selected) => eqNotifier.setBandCount(
+                                        selected.first,
+                                      )
                                     : null,
+                                style: ButtonStyle(
+                                  visualDensity: VisualDensity.compact,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
+                        ),
 
-                      // Master Preamp Slider
-                      Row(
-                        children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 80,
-                              maxWidth: 105,
+                        const SizedBox(height: AppSpacing.sm),
+
+                        // Presets Horizontal Row
+                        SizedBox(
+                          height: 40,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
                             ),
-                            child: Text(
-                              'Preamp Gain',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: SliderTheme(
-                              data: theme.sliderTheme.copyWith(
-                                trackHeight: 3.0,
-                                thumbShape: const RoundSliderThumbShape(
-                                  enabledThumbRadius: 6,
+                            itemCount: allPresets.length + 1,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(width: AppSpacing.xs),
+                            itemBuilder: (context, index) {
+                              if (index == allPresets.length) {
+                                return ActionChip(
+                                  avatar: const Icon(
+                                    Icons.add_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Save Preset'),
+                                  onPressed: eqState.isEnabled
+                                      ? () =>
+                                            _showSavePresetDialog(context, ref)
+                                      : null,
+                                );
+                              }
+
+                              final presetName = allPresets[index];
+                              final isSelected =
+                                  eqState.activePreset == presetName &&
+                                  eqState.isEnabled;
+
+                              return FilterChip(
+                                selected: isSelected,
+                                label: Text(presetName),
+                                selectedColor: AppColors.darkAccent.withValues(
+                                  alpha: 0.2,
                                 ),
-                              ),
-                              child: Slider(
-                                value: eqState.preampGain,
-                                min: -12.0,
-                                max: 12.0,
-                                divisions: 48,
-                                onChanged: eqState.isEnabled
-                                    ? (val) => eqNotifier.setPreampGain(val)
-                                    : null,
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 50,
-                            child: Text(
-                              '${eqState.preampGain >= 0 ? '+' : ''}${eqState.preampGain.toStringAsFixed(1)}dB',
-                              textAlign: TextAlign.end,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: eqState.preampGain != 0.0
-                                    ? AppColors.darkAccent
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      // Sub-bass Enhancement Slider
-                      Row(
-                        children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 80,
-                              maxWidth: 105,
-                            ),
-                            child: Text(
-                              'Bass Enhancement',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: SliderTheme(
-                              data: theme.sliderTheme.copyWith(
-                                trackHeight: 3.0,
-                                thumbShape: const RoundSliderThumbShape(
-                                  enabledThumbRadius: 6,
+                                checkmarkColor: AppColors.darkAccent,
+                                labelStyle: TextStyle(
+                                  color: isSelected
+                                      ? AppColors.darkAccent
+                                      : theme.colorScheme.onSurface,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  fontSize: 12,
                                 ),
-                              ),
-                              child: Slider(
-                                value: eqState.bassEnhancement,
-                                min: 0.0,
-                                max: 10.0,
-                                divisions: 20,
-                                onChanged: eqState.isEnabled
-                                    ? (val) =>
-                                          eqNotifier.setBassEnhancement(val)
+                                onSelected: eqState.isEnabled
+                                    ? (_) => eqNotifier.applyPreset(presetName)
                                     : null,
+                              );
+                            },
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Equalizer Slider Deck
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                          ),
+                          child: SizedBox(
+                            height: 220,
+                            child: Opacity(
+                              opacity: eqState.isEnabled ? 1.0 : 0.35,
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final bandCount = eqState.bands.length;
+                                  const minColumnWidth = 36.0;
+                                  final totalNeededWidth =
+                                      bandCount * minColumnWidth;
+                                  final shouldScroll =
+                                      constraints.maxWidth < totalNeededWidth;
+
+                                  final sliderContent = Row(
+                                    mainAxisAlignment: shouldScroll
+                                        ? MainAxisAlignment.start
+                                        : MainAxisAlignment.spaceEvenly,
+                                    children: eqState.bands.map((band) {
+                                      if (shouldScroll) {
+                                        return SizedBox(
+                                          width: (constraints.maxWidth / 6)
+                                              .clamp(38.0, 52.0),
+                                          child: _EqualizerSliderColumn(
+                                            band: band,
+                                            isEnabled: eqState.isEnabled,
+                                            onGainChanged: (val) => eqNotifier
+                                                .setBandGain(band.index, val),
+                                          ),
+                                        );
+                                      } else {
+                                        return Expanded(
+                                          child: _EqualizerSliderColumn(
+                                            band: band,
+                                            isEnabled: eqState.isEnabled,
+                                            onGainChanged: (val) => eqNotifier
+                                                .setBandGain(band.index, val),
+                                          ),
+                                        );
+                                      }
+                                    }).toList(),
+                                  );
+
+                                  if (shouldScroll) {
+                                    return SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      physics: const BouncingScrollPhysics(),
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          minWidth: constraints.maxWidth,
+                                        ),
+                                        child: sliderContent,
+                                      ),
+                                    );
+                                  }
+                                  return sliderContent;
+                                },
                               ),
                             ),
                           ),
-                          SizedBox(
-                            width: 50,
-                            child: Text(
-                              '+${eqState.bassEnhancement.toStringAsFixed(1)}dB',
-                              textAlign: TextAlign.end,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: eqState.bassEnhancement > 0.0
-                                    ? AppColors.darkAccent
-                                    : null,
+                        ),
+
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Preamp, Bass Enhancement & Limiter Card
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                          ),
+                          child: Container(
+                            padding: AppSpacing.insetsMd,
+                            decoration: BoxDecoration(
+                              color: sonora.surfaceElevated,
+                              borderRadius: AppSpacing.roundedLg,
+                              border: Border.all(
+                                color: theme.colorScheme.outline.withValues(
+                                  alpha: 0.15,
+                                ),
+                                width: 1,
                               ),
                             ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: AppSpacing.md,
+                                  runSpacing: AppSpacing.xs,
+                                  children: [
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.tune_rounded,
+                                          size: 18,
+                                          color: AppColors.darkAccent,
+                                        ),
+                                        const SizedBox(width: AppSpacing.xs),
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 220,
+                                          ),
+                                          child: Text(
+                                            'Acoustic Processing & Dynamics',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'Soft Limiter',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurface
+                                                    .withValues(alpha: 0.7),
+                                              ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Switch.adaptive(
+                                          value: eqState.isLimiterActive,
+                                          activeTrackColor:
+                                              AppColors.darkAccent,
+                                          onChanged: eqState.isEnabled
+                                              ? (_) =>
+                                                    eqNotifier.toggleLimiter()
+                                              : null,
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+
+                                // Master Preamp Slider
+                                Row(
+                                  children: [
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 80,
+                                        maxWidth: 105,
+                                      ),
+                                      child: Text(
+                                        'Preamp Gain',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: SliderTheme(
+                                        data: theme.sliderTheme.copyWith(
+                                          trackHeight: 3.0,
+                                          thumbShape:
+                                              const RoundSliderThumbShape(
+                                                enabledThumbRadius: 6,
+                                              ),
+                                        ),
+                                        child: Slider(
+                                          value: eqState.preampGain,
+                                          min: -12.0,
+                                          max: 12.0,
+                                          divisions: 48,
+                                          onChanged: eqState.isEnabled
+                                              ? (val) => eqNotifier
+                                                    .setPreampGain(val)
+                                              : null,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 50,
+                                      child: Text(
+                                        '${eqState.preampGain >= 0 ? '+' : ''}${eqState.preampGain.toStringAsFixed(1)}dB',
+                                        textAlign: TextAlign.end,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: eqState.preampGain != 0.0
+                                                  ? AppColors.darkAccent
+                                                  : null,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                // Sub-bass Enhancement Slider
+                                Row(
+                                  children: [
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 80,
+                                        maxWidth: 105,
+                                      ),
+                                      child: Text(
+                                        'Bass Enhancement',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: SliderTheme(
+                                        data: theme.sliderTheme.copyWith(
+                                          trackHeight: 3.0,
+                                          thumbShape:
+                                              const RoundSliderThumbShape(
+                                                enabledThumbRadius: 6,
+                                              ),
+                                        ),
+                                        child: Slider(
+                                          value: eqState.bassEnhancement,
+                                          min: 0.0,
+                                          max: 10.0,
+                                          divisions: 20,
+                                          onChanged: eqState.isEnabled
+                                              ? (val) => eqNotifier
+                                                    .setBassEnhancement(val)
+                                              : null,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 50,
+                                      child: Text(
+                                        '+${eqState.bassEnhancement.toStringAsFixed(1)}dB',
+                                        textAlign: TextAlign.end,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color:
+                                                  eqState.bassEnhancement > 0.0
+                                                  ? AppColors.darkAccent
+                                                  : null,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+                        ),
 
-              const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: AppSpacing.md),
 
-              // Real-Time Spectrum Visualizer Bar
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Container(
-                  padding: AppSpacing.insetsMd,
-                  decoration: BoxDecoration(
-                    color: sonora.surfaceElevated,
-                    borderRadius: AppSpacing.roundedLg,
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                      width: 1,
+                        // Real-Time Spectrum Visualizer Bar
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                          ),
+                          child: Container(
+                            padding: AppSpacing.insetsMd,
+                            decoration: BoxDecoration(
+                              color: sonora.surfaceElevated,
+                              borderRadius: AppSpacing.roundedLg,
+                              border: Border.all(
+                                color: theme.colorScheme.outline.withValues(
+                                  alpha: 0.15,
+                                ),
+                                width: 1,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'LIVE FREQUENCY SPECTRUM (32 BANDS)',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 1.1,
+                                              color: theme.colorScheme.onSurface
+                                                  .withValues(alpha: 0.6),
+                                            ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Text(
+                                      isPlaying ? 'MONITORING' : 'IDLE',
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: isPlaying
+                                                ? AppColors.darkAccent
+                                                : Colors.grey,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                SpectrumVisualizerWidget(
+                                  isPlaying: isPlaying,
+                                  barCount: 32,
+                                  height: 52.0,
+                                  accentColor: AppColors.darkAccent,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'LIVE FREQUENCY SPECTRUM (32 BANDS)',
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.1,
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.6,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            isPlaying ? 'MONITORING' : 'IDLE',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: isPlaying
-                                  ? AppColors.darkAccent
-                                  : Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      SpectrumVisualizerWidget(
-                        isPlaying: isPlaying,
-                        barCount: 32,
-                        height: 52.0,
-                        accentColor: AppColors.darkAccent,
-                      ),
-                    ],
                   ),
                 ),
               ),

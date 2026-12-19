@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/utils/platform_env.dart';
+import '../../../shared/utils/scan_feedback.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/search_bar_field.dart';
 import '../../../shared/widgets/sonora_artwork.dart';
@@ -13,11 +15,21 @@ import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/domain/collection_models.dart';
 import '../../collection/presentation/collection_providers.dart';
+import '../../library/domain/entities.dart';
+import '../../library/presentation/library_providers.dart';
 import '../../player/domain/ui_track.dart';
 import '../../player/presentation/player_state.dart';
 import '../../playlists/presentation/widgets/playlist_editor_dialog.dart';
 
-enum LibraryTab { playlists, liked, albums, artists, history, radio }
+enum LibraryTab {
+  playlists,
+  liked,
+  albums,
+  artists,
+  history,
+  radio,
+  localFiles,
+}
 
 enum LikedSortOrder { recent, title, artist, duration }
 
@@ -69,6 +81,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       playerProvider.select((s) => s.track?.canonicalId),
     );
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
+    final visibleTabs = LibraryTab.values
+        .where((tab) => tab != LibraryTab.localFiles || isDesktop)
+        .toList(growable: false);
 
     return Scaffold(
       body: SafeArea(
@@ -111,7 +126,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 children: [
-                  for (final tab in LibraryTab.values) ...[
+                  for (final tab in visibleTabs) ...[
                     ChoiceChip(
                       label: Text(_tabLabel(tab)),
                       selected: _tab == tab,
@@ -176,6 +191,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   context,
                   collection.savedRadioStations,
                 ),
+                LibraryTab.localFiles => _buildLocalFilesTab(
+                  context,
+                  currentTrackId,
+                  isPlaying,
+                ),
               },
             ),
           ],
@@ -192,6 +212,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       LibraryTab.artists => 'Artists',
       LibraryTab.history => 'History',
       LibraryTab.radio => 'Radio',
+      LibraryTab.localFiles => 'Local Files',
     };
   }
 
@@ -636,6 +657,174 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
         );
       },
+    );
+  }
+
+  UiTrack _audioTrackToUiTrack(AudioTrack track) {
+    final sampleRateLabel = track.sampleRateHz != null
+        ? '${(track.sampleRateHz! / 1000).toStringAsFixed(track.sampleRateHz! % 1000 == 0 ? 0 : 1)} kHz'
+        : '44.1 kHz';
+    final bitDepthLabel = track.bitDepth != null
+        ? '${track.bitDepth}-bit'
+        : (track.bitrateKbps != null ? '${track.bitrateKbps} kbps' : '16-bit');
+    return UiTrack(
+      id: track.id,
+      title: track.title,
+      artist: track.displayArtist,
+      album: track.displayAlbum,
+      duration: track.duration,
+      audioFormat: track.fileExtension.toUpperCase(),
+      sourceUri: track.sourceUri,
+      filePath: track.filePath,
+      sampleRate: sampleRateLabel,
+      bitDepth: bitDepthLabel,
+      isFavorite: track.isFavorite,
+      artworkPath: track.artworkPath,
+    );
+  }
+
+  Widget _buildLocalFilesTab(
+    BuildContext context,
+    String? currentTrackId,
+    bool isPlaying,
+  ) {
+    final scanStatus = ref.watch(scanStatusProvider);
+    final tracksAsync = ref.watch(tracksStreamProvider);
+    final theme = Theme.of(context);
+
+    Future<void> runFolderScan() async {
+      final summary = await ref
+          .read(scanStatusProvider.notifier)
+          .startDesktopFolderScan();
+      if (context.mounted) {
+        showScanFeedback(context, summary);
+      }
+    }
+
+    Future<void> runFileImport() async {
+      final summary = await ref
+          .read(scanStatusProvider.notifier)
+          .startDesktopFileImport();
+      if (context.mounted) {
+        showScanFeedback(context, summary, isIosImport: true);
+      }
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.sm,
+          ),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.icon(
+                onPressed: scanStatus.isScanning ? null : runFolderScan,
+                icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                label: const Text('Import Folder'),
+              ),
+              OutlinedButton.icon(
+                onPressed: scanStatus.isScanning ? null : runFileImport,
+                icon: const Icon(Icons.audio_file_outlined, size: 18),
+                label: const Text('Import Files'),
+              ),
+              IconButton(
+                tooltip: 'Verify file availability',
+                onPressed: scanStatus.isScanning
+                    ? null
+                    : () async {
+                        final removed = await ref
+                            .read(scanStatusProvider.notifier)
+                            .refreshDesktopAvailability();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              removed > 0
+                                  ? 'Marked $removed missing file(s) unavailable.'
+                                  : 'All indexed local files are available.',
+                            ),
+                          ),
+                        );
+                      },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+        ),
+        if (scanStatus.isScanning)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    scanStatus.message ?? 'Scanning audio files...',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: tracksAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => EmptyStateView(
+              icon: Icons.error_outline_rounded,
+              title: 'Unable to load local tracks',
+              message: e.toString(),
+            ),
+            data: (audioTracks) {
+              if (audioTracks.isEmpty) {
+                return EmptyStateView(
+                  icon: Icons.folder_open_rounded,
+                  title: 'No local music imported',
+                  message:
+                      'Import a music folder or audio files (MP3, FLAC, WAV, M4A, AAC). '
+                      'Note: macOS AVPlayer does not natively decode OGG/Opus.',
+                  actionLabel: 'Import Folder',
+                  onAction: runFolderScan,
+                );
+              }
+              final uiTracks = audioTracks
+                  .map(_audioTrackToUiTrack)
+                  .toList(growable: false);
+              return ListView.builder(
+                padding: const EdgeInsets.only(bottom: 172),
+                itemCount: uiTracks.length,
+                itemBuilder: (context, index) {
+                  final track = uiTracks[index];
+                  final isCurrent = track.canonicalId == currentTrackId;
+                  return TrackTile(
+                    track: track,
+                    isPlaying: isCurrent && isPlaying,
+                    onTap: () => ref
+                        .read(playerProvider.notifier)
+                        .playTrack(track, queue: uiTracks),
+                    onMoreOptions: () =>
+                        showTrackOptionsSheet(context, ref, track),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

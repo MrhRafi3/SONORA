@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_spacing.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/services/external_link_service.dart';
 import '../../../shared/widgets/format_badge.dart';
 import '../../../shared/widgets/sonora_glass.dart';
 import '../domain/update_models.dart';
@@ -36,6 +38,9 @@ class SonoraUpdateDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(updateProvider);
     final notifier = ref.read(updateProvider.notifier);
+    final supportsApkInstall = ref
+        .watch(updatePlatformBridgeProvider)
+        .supportsInAppApkInstall;
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     final release = state.availableRelease;
@@ -104,7 +109,7 @@ class SonoraUpdateDialog extends ConsumerWidget {
                       ),
                   ],
                 ),
-                if (release?.selectedApk != null) ...[
+                if (supportsApkInstall && release?.selectedApk != null) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Package: ${release!.selectedApk!.name} '
@@ -187,7 +192,13 @@ class SonoraUpdateDialog extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.lg),
-                _buildActions(context, state, notifier, primary),
+                _buildActions(
+                  context,
+                  state,
+                  notifier,
+                  primary,
+                  supportsApkInstall: supportsApkInstall,
+                ),
               ],
             ),
           ),
@@ -200,8 +211,39 @@ class SonoraUpdateDialog extends ConsumerWidget {
     BuildContext context,
     UpdateState state,
     UpdateNotifier notifier,
-    Color primary,
-  ) {
+    Color primary, {
+    required bool supportsApkInstall,
+  }) {
+    if (!supportsApkInstall) {
+      final releaseUrl =
+          state.availableRelease?.htmlUrl ??
+          '${AppConstants.githubRepoUrl}/releases';
+      return Wrap(
+        alignment: WrapAlignment.end,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          TextButton(
+            onPressed: () {
+              notifier.dismissUpdate();
+              Navigator.of(context).pop();
+            },
+            child: const Text('Later'),
+          ),
+          FilledButton.icon(
+            onPressed: () async {
+              await ExternalLinkService.openUrl(context, releaseUrl);
+              if (context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
+            style: FilledButton.styleFrom(backgroundColor: primary),
+            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+            label: const Text('Download on GitHub'),
+          ),
+        ],
+      );
+    }
     if (state.stage == UpdateStage.downloading ||
         state.stage == UpdateStage.verifying) {
       return Row(

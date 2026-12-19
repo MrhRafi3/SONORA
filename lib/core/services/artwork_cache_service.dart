@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../utils/platform_env.dart';
 
 /// Service responsible for managing cached album artwork on local disk and in-memory.
 class ArtworkCacheService {
@@ -28,7 +29,9 @@ class ArtworkCacheService {
       }
       return customCacheDir!;
     }
-    final appDir = await getApplicationDocumentsDirectory();
+    final appDir = isDesktop
+        ? await getApplicationSupportDirectory()
+        : await getApplicationDocumentsDirectory();
     final dir = Directory(p.join(appDir.path, 'sonora_artwork_cache'));
     if (!await dir.exists()) {
       await dir.create(recursive: true);

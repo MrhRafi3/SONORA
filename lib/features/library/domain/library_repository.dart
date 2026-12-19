@@ -48,6 +48,16 @@ abstract class MusicLibraryRepository {
 
   Future<ScanSummary> importIosAudioFiles();
 
+  Future<ScanSummary> scanDesktopFolder();
+
+  Future<ScanSummary> importDesktopFiles();
+
+  Future<ScanSummary> scanDesktopDirectoryPath(String directoryPath);
+
+  Future<ScanSummary> importDesktopFilePaths(List<String> filePaths);
+
+  Future<int> verifyDesktopTrackAvailability();
+
   /// Safely removes non-music entries (e.g. WhatsApp audio, ringtones) from
   /// the SQLite library index without deleting physical files.
   Future<int> purgeNonMusicEntries();

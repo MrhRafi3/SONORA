@@ -1,15 +1,12 @@
-import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../utils/platform_env.dart';
 
-/// Launches external HTTPS URLs natively on Android/iOS without extra packages,
-/// falling back to copying the URL to clipboard on unsupported/test surfaces.
+/// Launches external HTTPS URLs across mobile, desktop, and Web,
+/// falling back to copying the URL to clipboard on failure or in tests.
 class ExternalLinkService {
   const ExternalLinkService._();
-
-  static const MethodChannel _channel = MethodChannel(
-    'com.mrhrafi3.sonora/mediastore',
-  );
 
   static Future<bool> openUrl(BuildContext context, String rawUrl) async {
     final uri = Uri.tryParse(rawUrl.trim());
@@ -17,12 +14,13 @@ class ExternalLinkService {
       return false;
     }
 
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       try {
-        final opened = await _channel.invokeMethod<bool>('openExternalUrl', {
-          'url': uri.toString(),
-        });
-        if (opened == true) return true;
+        final opened = await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        );
+        if (opened) return true;
       } catch (_) {
         // Fall through to clipboard fallback.
       }
@@ -30,9 +28,9 @@ class ExternalLinkService {
 
     await Clipboard.setData(ClipboardData(text: uri.toString()));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Copied repository URL: ${uri.toString()}')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Copied URL: ${uri.toString()}')));
     }
     return false;
   }

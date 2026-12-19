@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/utils/platform_env.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../../../shared/widgets/settings_tile.dart';
 
@@ -45,7 +46,7 @@ class PrivacyPermissionsSettingsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '100% Offline & Private',
+                            'Private by Design',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: AppColors.darkAccent,
@@ -53,7 +54,7 @@ class PrivacyPermissionsSettingsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'SONORA does not collect, transmit, or monetize your listening habits or files. Zero analytics, zero ads, zero telemetry.',
+                            'SONORA does not collect, transmit, or monetize your listening habits. Zero analytics, zero ads, zero telemetry.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurface.withValues(
                                 alpha: 0.75,
@@ -72,33 +73,34 @@ class PrivacyPermissionsSettingsScreen extends StatelessWidget {
               subtitle: 'System capabilities required for music playback',
             ),
             SettingsTile(
-              title: 'Storage & Audio Access',
+              title: 'Storage & Media Access',
               subtitle:
-                  'Required to read audio files and embedded ID3/FLAC metadata from device storage',
+                  'Used when selecting custom profile or playlist images on your device',
               icon: Icons.folder_shared_rounded,
             ),
-            SettingsTile(
-              title: 'Notification Permissions',
-              subtitle:
-                  'Required on Android 13+ to render system media controls in the notification drawer',
-              icon: Icons.notifications_none_rounded,
-            ),
+            if (!isMacOS)
+              SettingsTile(
+                title: 'Notification Permissions',
+                subtitle:
+                    'Required on Android 13+ to render system media controls in the notification drawer',
+                icon: Icons.notifications_none_rounded,
+              ),
             const SizedBox(height: AppSpacing.md),
             const SectionHeader(
               title: 'Data & Processing',
-              subtitle: 'On-device execution guarantee',
+              subtitle: 'Local storage & minimal network scope',
             ),
             SettingsTile(
-              title: 'Local Signal Processing',
+              title: 'Local Preferences & Cache',
               subtitle:
-                  'All C++ biquad filtering, EQ math, and FFT spectral analysis run entirely on CPU',
+                  'Playlists, liked tracks, lyrics cache, and settings are stored locally on your device',
               icon: Icons.developer_board_rounded,
             ),
             SettingsTile(
-              title: 'No Network Traffic',
+              title: 'Streaming & Metadata Only',
               subtitle:
-                  'Application operates fully air-gapped without an active internet connection',
-              icon: Icons.wifi_off_rounded,
+                  'Network requests are limited to catalog streams, lyrics, artwork, and release checks',
+              icon: Icons.public_rounded,
             ),
             const SizedBox(height: AppSpacing.xl),
           ],

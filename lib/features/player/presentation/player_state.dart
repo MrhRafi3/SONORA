@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/app_preferences_service.dart';
+import '../../../core/utils/platform_env.dart';
 import '../../collection/presentation/collection_providers.dart';
 import '../../library/presentation/library_providers.dart';
 import '../../metadata/presentation/metadata_providers.dart';
@@ -127,6 +128,8 @@ class PlayerState {
     this.queueIndex = 0,
     this.originalQueue = const [],
     this.playbackError,
+    this.volume = 1.0,
+    this.isMuted = false,
   });
 
   final UiTrack? track;
@@ -141,6 +144,8 @@ class PlayerState {
   final int queueIndex;
   final List<UiTrack> originalQueue;
   final String? playbackError;
+  final double volume;
+  final bool isMuted;
 
   UiTrack? get currentTrack => track;
   bool get hasTrack => track != null;
@@ -204,6 +209,8 @@ class PlayerState {
     int? queueIndex,
     List<UiTrack>? originalQueue,
     String? playbackError,
+    double? volume,
+    bool? isMuted,
     bool clearTrack = false,
     bool clearError = false,
   }) {
@@ -220,6 +227,8 @@ class PlayerState {
       queueIndex: queueIndex ?? this.queueIndex,
       originalQueue: originalQueue ?? this.originalQueue,
       playbackError: clearError ? null : (playbackError ?? this.playbackError),
+      volume: volume ?? this.volume,
+      isMuted: isMuted ?? this.isMuted,
     );
   }
 }
@@ -227,6 +236,7 @@ class PlayerState {
 /// Production-ready PlayerNotifier governing real audio playback and queue state.
 class PlayerNotifier extends Notifier<PlayerState> {
   static const AppPreferencesService _prefsService = AppPreferencesService();
+  static const String _prefVolumeKey = 'player_volume';
 
   AudioPlayerFacade get _facade => ref.read(audioPlayerFacadeProvider);
   SonoraAudioHandler? get _handler => ref.read(audioHandlerProvider);
@@ -237,6 +247,48 @@ class PlayerNotifier extends Notifier<PlayerState> {
   int _midPlaybackRefreshAttempts = 0;
   String? _loadedTrackId;
   bool _isDisposed = false;
+  double _preMuteVolume = 1.0;
+
+  Future<void> _hydrateVolume(AudioPlayerFacade facade) async {
+    final prefs = await _prefsService.loadAll();
+    if (_isDisposed || !ref.mounted) return;
+    final raw = prefs[_prefVolumeKey];
+    if (raw is num) {
+      final restored = raw.toDouble().clamp(0.0, 1.0);
+      if (restored > 0.0) {
+        _preMuteVolume = restored;
+      }
+      state = state.copyWith(volume: restored, isMuted: restored == 0.0);
+      await facade.setVolume(restored);
+    }
+  }
+
+  /// Sets playback volume in `0.0..1.0` and persists it for desktop/mobile sessions.
+  Future<void> setVolume(double value) async {
+    final clamped = value.clamp(0.0, 1.0);
+    if (clamped > 0.0) {
+      _preMuteVolume = clamped;
+    }
+    state = state.copyWith(volume: clamped, isMuted: clamped == 0.0);
+    await _facade.setVolume(clamped);
+    if (!isFlutterTest) {
+      unawaited(_prefsService.updateKey(_prefVolumeKey, clamped));
+    }
+  }
+
+  /// Toggles mute while remembering the previous non-zero volume level.
+  Future<void> toggleMute() async {
+    if (state.isMuted || state.volume == 0.0) {
+      final restore = _preMuteVolume > 0.0 ? _preMuteVolume : 1.0;
+      await setVolume(restore);
+    } else {
+      _preMuteVolume = state.volume;
+      await setVolume(0.0);
+    }
+  }
+
+  /// Adjusts playback volume by [delta] (e.g. `0.05` or `-0.05`).
+  Future<void> adjustVolume(double delta) => setVolume(state.volume + delta);
 
   /// Persists current local track, position, and local-only queue to preferences.
   ///
@@ -340,6 +392,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
       subCompleted.cancel();
       subErrors.cancel();
     });
+
+    if (!isFlutterTest) {
+      unawaited(_hydrateVolume(facade));
+    }
 
     return const PlayerState(
       track: null,

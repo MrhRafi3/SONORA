@@ -1,7 +1,8 @@
-import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+import '../utils/platform_env.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -30,10 +31,17 @@ class AppDatabase extends _$AppDatabase {
   );
 
   static QueryExecutor _openConnection() {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (isFlutterTest) {
       return NativeDatabase.memory();
     }
-    return driftDatabase(name: 'sonora_db');
+    return driftDatabase(
+      name: 'sonora_db',
+      native: isDesktop
+          ? const DriftNativeOptions(
+              databaseDirectory: getApplicationSupportDirectory,
+            )
+          : null,
+    );
   }
 
   // --- Track Operations ---
@@ -221,6 +229,15 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> deleteTrack(String id) {
     return (delete(tracks)..where((t) => t.id.equals(id))).go();
+  }
+
+  /// Marks tracks whose underlying files are no longer accessible as unavailable
+  /// without deleting user playlist references or favorites.
+  Future<int> markTracksUnavailable(List<String> ids) {
+    if (ids.isEmpty) return Future.value(0);
+    return (update(tracks)..where((t) => t.id.isIn(ids))).write(
+      const TracksCompanion(isAvailable: Value(false)),
+    );
   }
 
   /// Safely purges non-music tracks (such as WhatsApp voice notes, ringtones,

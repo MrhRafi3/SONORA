@@ -1,0 +1,22 @@
+PODS:
+  - FlutterMacOS (1.0.0)
+  - sonora_audio_engine (0.1.0):
+    - FlutterMacOS
+
+DEPENDENCIES:
+  - FlutterMacOS (from `Flutter/ephemeral`)
+  - sonora_audio_engine (from `Flutter/ephemeral/.symlinks/plugins/sonora_audio_engine/macos`)
+
+EXTERNAL SOURCES:
+  FlutterMacOS:
+    :path: Flutter/ephemeral
+  sonora_audio_engine:
+    :path: Flutter/ephemeral/.symlinks/plugins/sonora_audio_engine/macos
+
+SPEC CHECKSUMS:
+  FlutterMacOS: c232990155153907050900a2e175c7773903ba4e
+  sonora_audio_engine: d9f562135a627aea12417f8a5fc4904f596c0216
+
+PODFILE CHECKSUM: 1e95c36afbfd1cb6423ceca4de7a8e1b256fb6ac
+
+COCOAPODS: 1.17.0

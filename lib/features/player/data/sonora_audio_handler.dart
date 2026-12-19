@@ -272,6 +272,26 @@ class SonoraAudioHandler extends BaseAudioHandler
     _broadcastState();
   }
 
+  /// Returns true when [path] starts with a Windows drive letter (e.g. `C:\` or `D:/`).
+  @visibleForTesting
+  static bool isWindowsDrivePath(String path) =>
+      RegExp(r'^[a-zA-Z]:[\\/]').hasMatch(path);
+
+  /// Determines whether [source] should be loaded as a URI rather than a local file.
+  ///
+  /// Windows drive-letter paths (e.g. `C:\Music\song.mp3`) parse with a single-letter
+  /// scheme in [Uri.tryParse] and must always be treated as local file paths.
+  @visibleForTesting
+  static bool shouldLoadAsUri(String source, {bool isUri = false}) {
+    if (isWindowsDrivePath(source)) return false;
+    if (isUri) return true;
+    final uri = Uri.tryParse(source);
+    return uri != null &&
+        uri.hasScheme &&
+        uri.scheme.length > 1 &&
+        uri.scheme != 'file';
+  }
+
   /// Loads an audio track from source URI or local file path into the single player.
   Future<void> load(
     String source, {
@@ -280,9 +300,7 @@ class SonoraAudioHandler extends BaseAudioHandler
     bool isLiveStream = false,
   }) async {
     _isLiveStream = isLiveStream;
-    final uri = Uri.tryParse(source);
-    final shouldUseUri =
-        isUri || (uri != null && uri.hasScheme && uri.scheme != 'file');
+    final shouldUseUri = shouldLoadAsUri(source, isUri: isUri);
 
     if (shouldUseUri) {
       final parsedUri = Uri.parse(source);
@@ -296,6 +314,7 @@ class SonoraAudioHandler extends BaseAudioHandler
         ja.AudioSource.uri(parsedUri, headers: headers),
       );
     } else {
+      final uri = isWindowsDrivePath(source) ? null : Uri.tryParse(source);
       final cleanPath = (uri != null && uri.scheme == 'file')
           ? uri.toFilePath()
           : source;

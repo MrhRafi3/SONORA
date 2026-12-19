@@ -5,6 +5,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'core/services/app_preferences_service.dart';
+import 'core/utils/platform_env.dart';
 import 'features/player/data/sonora_audio_handler.dart';
 import 'features/player/presentation/player_state.dart';
 
@@ -15,15 +16,17 @@ void main() async {
   // Warm preferences cache from disk for instantaneous state restoration
   await const AppPreferencesService().init();
 
-  // Configure edge-to-edge transparent system navigation and status bar
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
+  // Configure edge-to-edge transparent system navigation and status bar on mobile
+  if (isMobile) {
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+    );
+  }
 
   SonoraAudioHandler? audioHandler;
   try {

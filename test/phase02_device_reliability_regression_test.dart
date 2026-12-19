@@ -49,7 +49,10 @@ void main() {
       () async {
         final fakePlayer = FakeAudioPlayerFacade();
         final container = ProviderContainer(
-          overrides: [audioPlayerFacadeProvider.overrideWithValue(fakePlayer)],
+          overrides: [
+            audioPlayerFacadeProvider.overrideWithValue(fakePlayer),
+            hardwareEqSupportedProvider.overrideWithValue(true),
+          ],
         );
         addTearDown(() {
           container.dispose();

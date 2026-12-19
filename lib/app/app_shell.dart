@@ -1,9 +1,11 @@
-import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../app/theme/app_spacing.dart';
 import '../app/theme/app_theme.dart';
+import '../core/utils/platform_env.dart';
+import '../features/library/presentation/library_providers.dart';
 import '../features/player/presentation/player_state.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/update/presentation/update_dialog.dart';
@@ -35,7 +37,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     super.initState();
     _lifecycleListener = AppLifecycleListener(
       onResume: () {
-        if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+        if (!isFlutterTest &&
+            ref.read(updatePlatformBridgeProvider).supportsUpdateCheck) {
           ref.read(updateProvider.notifier).checkForUpdates(manual: false);
         }
       },
@@ -44,7 +47,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       onDetach: () => ref.read(playerProvider.notifier).saveCurrentSession(),
       onHide: () => ref.read(playerProvider.notifier).saveCurrentSession(),
     );
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest &&
+        ref.read(updatePlatformBridgeProvider).supportsUpdateCheck) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           ref.read(updateProvider.notifier).checkForUpdates(manual: false);
@@ -68,6 +72,60 @@ class _AppShellState extends ConsumerState<AppShell> {
       index,
       initialLocation: index == widget.navigationShell.currentIndex,
     );
+  }
+
+  bool _isTypingInTextField() {
+    final focusWidget = FocusManager.instance.primaryFocus?.context?.widget;
+    if (focusWidget is EditableText) return true;
+    final focusObj = FocusManager.instance.primaryFocus;
+    if (focusObj?.context == null) return false;
+    return focusObj!.context!.findAncestorWidgetOfExactType<EditableText>() !=
+        null;
+  }
+
+  KeyEventResult _handleDesktopShortcut(FocusNode node, KeyEvent event) {
+    if (!isDesktop && !isWeb) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+
+    final key = event.logicalKey;
+    final isPrimaryModifier = isMacOS
+        ? HardwareKeyboard.instance.isMetaPressed
+        : HardwareKeyboard.instance.isControlPressed;
+
+    if (key == LogicalKeyboardKey.space &&
+        !HardwareKeyboard.instance.isMetaPressed &&
+        !HardwareKeyboard.instance.isControlPressed &&
+        !HardwareKeyboard.instance.isAltPressed) {
+      if (_isTypingInTextField()) return KeyEventResult.ignored;
+      ref.read(playerProvider.notifier).togglePlayPause();
+      return KeyEventResult.handled;
+    }
+
+    if (isPrimaryModifier && key == LogicalKeyboardKey.arrowRight) {
+      ref.read(playerProvider.notifier).nextTrack();
+      return KeyEventResult.handled;
+    }
+    if (isPrimaryModifier && key == LogicalKeyboardKey.arrowLeft) {
+      ref.read(playerProvider.notifier).previousTrack();
+      return KeyEventResult.handled;
+    }
+    if (isPrimaryModifier && key == LogicalKeyboardKey.arrowUp) {
+      ref.read(playerProvider.notifier).adjustVolume(0.05);
+      return KeyEventResult.handled;
+    }
+    if (isPrimaryModifier && key == LogicalKeyboardKey.arrowDown) {
+      ref.read(playerProvider.notifier).adjustVolume(-0.05);
+      return KeyEventResult.handled;
+    }
+    if (isPrimaryModifier && key == LogicalKeyboardKey.keyF) {
+      _onDestinationSelected(2);
+      return KeyEventResult.handled;
+    }
+    if (isMacOS && isPrimaryModifier && key == LogicalKeyboardKey.comma) {
+      _onDestinationSelected(3);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   void _handleBackNavigation() {
@@ -181,7 +239,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                   alpha: 0.16,
                 ),
                 leading: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  padding: EdgeInsets.only(
+                    top: isMacOS ? AppSpacing.xl : AppSpacing.lg,
+                    bottom: AppSpacing.lg,
+                  ),
                   child: Column(
                     children: [
                       Container(
@@ -285,6 +346,177 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
     }
 
+    Widget wrappedShell = Focus(
+      autofocus: false,
+      onKeyEvent: _handleDesktopShortcut,
+      child: shellLayout,
+    );
+
+    if (isMacOS && !isFlutterTest) {
+      wrappedShell = PlatformMenuBar(
+        menus: [
+          PlatformMenu(
+            label: 'SONORA',
+            menus: [
+              const PlatformMenuItemGroup(
+                members: [
+                  PlatformProvidedMenuItem(
+                    type: PlatformProvidedMenuItemType.about,
+                  ),
+                ],
+              ),
+              PlatformMenuItemGroup(
+                members: [
+                  PlatformMenuItem(
+                    label: 'Settings...',
+                    shortcut: const SingleActivator(
+                      LogicalKeyboardKey.comma,
+                      meta: true,
+                    ),
+                    onSelected: () => _onDestinationSelected(3),
+                  ),
+                ],
+              ),
+              const PlatformMenuItemGroup(
+                members: [
+                  PlatformProvidedMenuItem(
+                    type: PlatformProvidedMenuItemType.hide,
+                  ),
+                  PlatformProvidedMenuItem(
+                    type: PlatformProvidedMenuItemType.quit,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          PlatformMenu(
+            label: 'File',
+            menus: [
+              PlatformMenuItem(
+                label: 'Import Music Folder...',
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.keyO,
+                  meta: true,
+                  shift: true,
+                ),
+                onSelected: () {
+                  _onDestinationSelected(1);
+                  ref
+                      .read(scanStatusProvider.notifier)
+                      .startDesktopFolderScan();
+                },
+              ),
+              PlatformMenuItem(
+                label: 'Import Audio Files...',
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.keyO,
+                  meta: true,
+                ),
+                onSelected: () {
+                  _onDestinationSelected(1);
+                  ref
+                      .read(scanStatusProvider.notifier)
+                      .startDesktopFileImport();
+                },
+              ),
+            ],
+          ),
+          PlatformMenu(
+            label: 'Playback',
+            menus: [
+              PlatformMenuItem(
+                label: 'Play / Pause',
+                onSelected: () =>
+                    ref.read(playerProvider.notifier).togglePlayPause(),
+              ),
+              PlatformMenuItem(
+                label: 'Next Track',
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.arrowRight,
+                  meta: true,
+                ),
+                onSelected: () => ref.read(playerProvider.notifier).nextTrack(),
+              ),
+              PlatformMenuItem(
+                label: 'Previous Track',
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.arrowLeft,
+                  meta: true,
+                ),
+                onSelected: () =>
+                    ref.read(playerProvider.notifier).previousTrack(),
+              ),
+              PlatformMenuItemGroup(
+                members: [
+                  PlatformMenuItem(
+                    label: 'Volume Up',
+                    shortcut: const SingleActivator(
+                      LogicalKeyboardKey.arrowUp,
+                      meta: true,
+                    ),
+                    onSelected: () =>
+                        ref.read(playerProvider.notifier).adjustVolume(0.05),
+                  ),
+                  PlatformMenuItem(
+                    label: 'Volume Down',
+                    shortcut: const SingleActivator(
+                      LogicalKeyboardKey.arrowDown,
+                      meta: true,
+                    ),
+                    onSelected: () =>
+                        ref.read(playerProvider.notifier).adjustVolume(-0.05),
+                  ),
+                  PlatformMenuItem(
+                    label: 'Mute / Unmute',
+                    onSelected: () =>
+                        ref.read(playerProvider.notifier).toggleMute(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          PlatformMenu(
+            label: 'View',
+            menus: [
+              PlatformMenuItem(
+                label: 'Home',
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.digit1,
+                  meta: true,
+                ),
+                onSelected: () => _onDestinationSelected(0),
+              ),
+              PlatformMenuItem(
+                label: 'Library',
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.digit2,
+                  meta: true,
+                ),
+                onSelected: () => _onDestinationSelected(1),
+              ),
+              PlatformMenuItem(
+                label: 'Search',
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.digit3,
+                  meta: true,
+                ),
+                onSelected: () => _onDestinationSelected(2),
+              ),
+              PlatformMenuItem(
+                label: 'Settings',
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.digit4,
+                  meta: true,
+                ),
+                onSelected: () => _onDestinationSelected(3),
+              ),
+            ],
+          ),
+        ],
+        child: wrappedShell,
+      );
+    }
+
     return PopScope(
       key: const Key('app_shell_pop_scope'),
       canPop: canPop,
@@ -292,7 +524,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         if (didPop) return;
         _handleBackNavigation();
       },
-      child: shellLayout,
+      child: wrappedShell,
     );
   }
 }

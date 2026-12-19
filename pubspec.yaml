@@ -48,8 +48,9 @@ dependencies:
     path: packages/sonora_audio_engine
   flutter_native_splash: ^2.4.8
   http: ^1.6.0
+  url_launcher: ^6.3.2
 
-  material_ui: any
+  material_ui: ^1.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -67,6 +68,9 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
+  macos:
+    generate: true
+    image_path: "assets/branding/launcher_icon.png"
   image_path: "assets/branding/launcher_icon.png"
   min_sdk_android: 21
   adaptive_icon_background: "#171717"

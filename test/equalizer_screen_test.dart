@@ -54,7 +54,9 @@ void main() {
     });
 
     test('Notifier toggles enabled, switches bands, and applies presets', () {
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [hardwareEqSupportedProvider.overrideWithValue(true)],
+      );
       addTearDown(container.dispose);
 
       final notifier = container.read(equalizerProvider.notifier);
@@ -109,6 +111,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           ProviderScope(
+            overrides: [hardwareEqSupportedProvider.overrideWithValue(true)],
             child: MaterialApp(
               theme: AppTheme.darkTheme,
               home: const EqualizerScreen(),
@@ -119,7 +122,10 @@ void main() {
 
         // Title & Top Card
         expect(find.text('Equalizer & DSP'), findsOneWidget);
-        expect(find.text('C++17 Biquad DSP Core'), findsOneWidget);
+        expect(find.text('Android AudioFX Equalizer'), findsOneWidget);
+        expect(find.text('ANDROID AUDIOFX'), findsOneWidget);
+        expect(find.text('FFI ACTIVE'), findsNothing);
+        expect(find.text('FFI Active'), findsNothing);
         expect(find.byType(FrequencyResponseGraph), findsOneWidget);
         expect(find.byType(SegmentedButton<int>), findsOneWidget);
 
@@ -175,6 +181,7 @@ void main() {
 
           await tester.pumpWidget(
             ProviderScope(
+              overrides: [hardwareEqSupportedProvider.overrideWithValue(true)],
               child: MaterialApp(
                 theme: AppTheme.darkTheme,
                 home: const EqualizerScreen(),
@@ -192,6 +199,59 @@ void main() {
         }
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
+      },
+    );
+
+    testWidgets(
+      'Displays honest Android Only disabled state when hardware EQ is unsupported',
+      (tester) async {
+        final container = ProviderContainer(
+          overrides: [hardwareEqSupportedProvider.overrideWithValue(false)],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const EqualizerScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('ANDROID ONLY'), findsOneWidget);
+        expect(find.text('FFI ACTIVE'), findsNothing);
+        expect(find.text('FFI Active'), findsNothing);
+        expect(
+          find.textContaining('currently supported on Android only'),
+          findsOneWidget,
+        );
+
+        final masterSwitch = find.byKey(const Key('equalizer_master_switch'));
+        expect(masterSwitch, findsOneWidget);
+        expect(container.read(equalizerProvider).isEnabled, isFalse);
+
+        await tester.tap(masterSwitch);
+        await tester.pumpAndSettle();
+        expect(container.read(equalizerProvider).isEnabled, isFalse);
+
+        await tester.tap(find.text('Bass Boost'), warnIfMissed: false);
+        await tester.pumpAndSettle();
+
+        final notifier = container.read(equalizerProvider.notifier);
+        notifier.toggleEnabled();
+        notifier.applyPreset('Rock');
+        notifier.setBandGain(0, 6.0);
+        notifier.setPreampGain(4.0);
+
+        final state = container.read(equalizerProvider);
+        expect(state.isEnabled, isFalse);
+        expect(state.activePreset, equals('Flat'));
+        expect(state.preampGain, equals(0.0));
+
+        await tester.pumpWidget(const SizedBox.shrink());
       },
     );
   });

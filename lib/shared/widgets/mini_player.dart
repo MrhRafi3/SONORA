@@ -59,6 +59,9 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
     }
 
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
+    final isWide = MediaQuery.sizeOf(context).width >= 720;
+    final volume = ref.watch(playerProvider.select((s) => s.volume));
+    final isMuted = ref.watch(playerProvider.select((s) => s.isMuted));
     final isDismissed = ref.watch(miniPlayerDismissedProvider);
     final reducedMotion = ref.watch(
       settingsProvider.select((s) => s.reducedMotion),
@@ -198,6 +201,24 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                                         ),
                                       ),
                                       const SizedBox(width: 6),
+                                      if (isWide) ...[
+                                        IconButton(
+                                          key: const Key(
+                                            'mini_player_prev_button',
+                                          ),
+                                          tooltip: 'Previous',
+                                          icon: Icon(
+                                            Icons.skip_previous_rounded,
+                                            size: 24,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () => ref
+                                              .read(playerProvider.notifier)
+                                              .previousTrack(),
+                                        ),
+                                        const SizedBox(width: 2),
+                                      ],
                                       AnimatedPlayPauseButton(
                                         size: 40,
                                         iconSize: 21,
@@ -222,6 +243,58 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                                             .read(playerProvider.notifier)
                                             .nextTrack(),
                                       ),
+                                      if (isWide) ...[
+                                        const SizedBox(width: 8),
+                                        IconButton(
+                                          key: const Key(
+                                            'mini_player_mute_button',
+                                          ),
+                                          tooltip: isMuted || volume == 0.0
+                                              ? 'Unmute'
+                                              : 'Mute',
+                                          icon: Icon(
+                                            isMuted || volume == 0.0
+                                                ? Icons.volume_off_rounded
+                                                : volume < 0.5
+                                                ? Icons.volume_down_rounded
+                                                : Icons.volume_up_rounded,
+                                            size: 20,
+                                            color: theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.78),
+                                          ),
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () => ref
+                                              .read(playerProvider.notifier)
+                                              .toggleMute(),
+                                        ),
+                                        SizedBox(
+                                          width: 110,
+                                          child: SliderTheme(
+                                            data: theme.sliderTheme.copyWith(
+                                              trackHeight: 3,
+                                              thumbShape:
+                                                  const RoundSliderThumbShape(
+                                                    enabledThumbRadius: 5.5,
+                                                  ),
+                                              overlayShape:
+                                                  const RoundSliderOverlayShape(
+                                                    overlayRadius: 12,
+                                                  ),
+                                            ),
+                                            child: Slider(
+                                              key: const Key(
+                                                'mini_player_volume_slider',
+                                              ),
+                                              value: isMuted ? 0.0 : volume,
+                                              min: 0.0,
+                                              max: 1.0,
+                                              onChanged: (v) => ref
+                                                  .read(playerProvider.notifier)
+                                                  .setVolume(v),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),

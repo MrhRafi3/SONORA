@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart';
 import '../domain/entities.dart';
 import '../domain/library_repository.dart';
 import 'android_media_scanner.dart';
+import 'desktop_library_scanner.dart';
 import 'ios_file_importer.dart';
 import 'music_file_filter.dart';
 
@@ -12,13 +13,16 @@ class DriftLibraryRepository implements MusicLibraryRepository {
   DriftLibraryRepository({
     required this.database,
     AndroidMediaScanner? androidScanner,
+    DesktopLibraryScanner? desktopScanner,
     this.iosImporter = const IosFileImporter(),
     MusicFileFilter? fileFilter,
   }) : fileFilter = fileFilter ?? MusicFileFilter(),
-       androidScanner = androidScanner ?? AndroidMediaScanner();
+       androidScanner = androidScanner ?? AndroidMediaScanner(),
+       desktopScanner = desktopScanner ?? DesktopLibraryScanner();
 
   final AppDatabase database;
   final AndroidMediaScanner androidScanner;
+  final DesktopLibraryScanner desktopScanner;
   final IosFileImporter iosImporter;
   final MusicFileFilter fileFilter;
 
@@ -297,6 +301,133 @@ class DriftLibraryRepository implements MusicLibraryRepository {
         errorMessage: e.toString(),
       );
     }
+  }
+
+  @override
+  Future<ScanSummary> scanDesktopFolder() async {
+    try {
+      final folder = await desktopScanner.pickFolder();
+      if (folder == null || folder.isEmpty) {
+        return const ScanSummary(
+          scannedCount: 0,
+          newlyAddedCount: 0,
+          failedCount: 0,
+        );
+      }
+      return await scanDesktopDirectoryPath(folder);
+    } catch (e) {
+      return ScanSummary(
+        scannedCount: 0,
+        newlyAddedCount: 0,
+        failedCount: 1,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  @override
+  Future<ScanSummary> importDesktopFiles() async {
+    try {
+      final paths = await desktopScanner.pickAudioFiles();
+      if (paths.isEmpty) {
+        return const ScanSummary(
+          scannedCount: 0,
+          newlyAddedCount: 0,
+          failedCount: 0,
+        );
+      }
+      return await importDesktopFilePaths(paths);
+    } catch (e) {
+      return ScanSummary(
+        scannedCount: 0,
+        newlyAddedCount: 0,
+        failedCount: 1,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  @override
+  Future<ScanSummary> scanDesktopDirectoryPath(String directoryPath) async {
+    try {
+      final scannedItems = await desktopScanner.scanDirectory(directoryPath);
+      if (scannedItems.isEmpty) {
+        return const ScanSummary(
+          scannedCount: 0,
+          newlyAddedCount: 0,
+          failedCount: 0,
+        );
+      }
+      final companions = scannedItems.map(_mapScanItemToCompanion).toList();
+      final stats = await database.reconcilePlatformTracks(
+        platformSource: DesktopLibraryScanner.platformSourceId,
+        scannedEntries: companions,
+        markMissingUnavailable: false,
+      );
+      return ScanSummary(
+        scannedCount: scannedItems.length,
+        newlyAddedCount: stats.newlyAddedCount,
+        failedCount: 0,
+      );
+    } catch (e) {
+      return ScanSummary(
+        scannedCount: 0,
+        newlyAddedCount: 0,
+        failedCount: 1,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  @override
+  Future<ScanSummary> importDesktopFilePaths(List<String> filePaths) async {
+    try {
+      final scannedItems = await desktopScanner.scanFilePaths(filePaths);
+      if (scannedItems.isEmpty) {
+        return const ScanSummary(
+          scannedCount: 0,
+          newlyAddedCount: 0,
+          failedCount: 0,
+        );
+      }
+      final companions = scannedItems.map(_mapScanItemToCompanion).toList();
+      final stats = await database.reconcilePlatformTracks(
+        platformSource: DesktopLibraryScanner.platformSourceId,
+        scannedEntries: companions,
+        markMissingUnavailable: false,
+      );
+      return ScanSummary(
+        scannedCount: scannedItems.length,
+        newlyAddedCount: stats.newlyAddedCount,
+        failedCount: 0,
+      );
+    } catch (e) {
+      return ScanSummary(
+        scannedCount: 0,
+        newlyAddedCount: 0,
+        failedCount: 1,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  @override
+  Future<int> verifyDesktopTrackAvailability() async {
+    final allTracks = await database.getAllTracks();
+    final missingIds = <String>[];
+    for (final track in allTracks) {
+      if (track.platformSource != DesktopLibraryScanner.platformSourceId) {
+        continue;
+      }
+      try {
+        if (!File(track.filePath).existsSync()) {
+          missingIds.add(track.id);
+        }
+      } catch (_) {
+        missingIds.add(track.id);
+      }
+    }
+    return database.markTracksUnavailable(missingIds);
   }
 
   @override

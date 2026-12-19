@@ -3,11 +3,15 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/app_preferences_service.dart';
+import '../../../core/utils/platform_env.dart';
 import '../data/github_update_service.dart';
 import '../data/update_platform_bridge.dart';
 import '../domain/update_models.dart';
 
 final updatePlatformBridgeProvider = Provider<UpdatePlatformBridge>((ref) {
+  if (isWeb) {
+    return const WebStubUpdatePlatformBridge();
+  }
   return const MethodChannelUpdatePlatformBridge();
 });
 
@@ -80,6 +84,18 @@ class UpdateNotifier extends Notifier<UpdateState> {
       }
     }
 
+    final bridge = ref.read(updatePlatformBridgeProvider);
+    if (!bridge.supportsUpdateCheck) {
+      if (manual) {
+        state = state.copyWith(
+          stage: UpdateStage.upToDate,
+          statusMessage: 'Web builds update automatically when you reload.',
+          errorMessage: null,
+        );
+      }
+      return;
+    }
+
     _checkInFlight = true;
     if (manual) {
       state = state.copyWith(
@@ -91,17 +107,19 @@ class UpdateNotifier extends Notifier<UpdateState> {
     }
 
     try {
-      final bridge = ref.read(updatePlatformBridgeProvider);
       final service = ref.read(githubUpdateServiceProvider);
 
       final installed = await bridge.getInstalledVersion();
-      final supportedAbis = await bridge.getSupportedAbis();
+      final supportedAbis = bridge.supportsInAppApkInstall
+          ? await bridge.getSupportedAbis()
+          : const <String>[];
       final installedSemver =
           SemanticVersion.tryParse(installed.versionName) ??
           SemanticVersion.tryParse(AppConstants.appVersion)!;
 
       final latestRelease = await service.fetchLatestStableRelease(
         supportedAbis: supportedAbis,
+        allowApkSelection: bridge.supportsInAppApkInstall,
       );
 
       if (!ref.mounted) return;
@@ -128,7 +146,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
         return;
       }
 
-      if (latestRelease.selectedApk == null) {
+      if (bridge.supportsInAppApkInstall && latestRelease.selectedApk == null) {
         state = state.copyWith(
           stage: manual ? UpdateStage.error : UpdateStage.idle,
           installedVersion: installed.versionName,
@@ -200,6 +218,16 @@ class UpdateNotifier extends Notifier<UpdateState> {
   /// Downloads the selected APK, verifies its SHA-256 checksum, checks install
   /// permission, and hands off to Android's Package Installer.
   Future<void> startDownloadAndInstall() async {
+    final bridge = ref.read(updatePlatformBridgeProvider);
+    if (!bridge.supportsInAppApkInstall) {
+      state = state.copyWith(
+        stage: UpdateStage.error,
+        errorMessage:
+            'In-app APK installation is only supported on Android. Download this release from GitHub.',
+      );
+      return;
+    }
+
     final release = state.availableRelease;
     final apkAsset = release?.selectedApk;
     if (release == null || apkAsset == null) {
@@ -215,7 +243,6 @@ class UpdateNotifier extends Notifier<UpdateState> {
       return;
     }
 
-    final bridge = ref.read(updatePlatformBridgeProvider);
     final service = ref.read(githubUpdateServiceProvider);
     final cancelToken = UpdateCancelToken();
     _activeCancelToken = cancelToken;
@@ -299,10 +326,13 @@ class UpdateNotifier extends Notifier<UpdateState> {
 
   Future<void> openInstallPermissionSettings() async {
     final bridge = ref.read(updatePlatformBridgeProvider);
+    if (!bridge.supportsInAppApkInstall) return;
     await bridge.openUnknownAppSourcesSettings();
   }
 
   Future<void> retryInstallAfterPermission() async {
+    final bridge = ref.read(updatePlatformBridgeProvider);
+    if (!bridge.supportsInAppApkInstall) return;
     final path = state.downloadedApkPath;
     if (path == null || !await File(path).exists()) {
       await startDownloadAndInstall();
@@ -313,6 +343,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
 
   Future<void> _launchInstallerOrRequestPermission(String apkPath) async {
     final bridge = ref.read(updatePlatformBridgeProvider);
+    if (!bridge.supportsInAppApkInstall) return;
     final allowed = await bridge.canRequestPackageInstalls();
     if (!ref.mounted) return;
 
