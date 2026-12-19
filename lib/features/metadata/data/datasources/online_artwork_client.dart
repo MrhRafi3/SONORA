@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../../../core/utils/platform_env.dart';
 import '../../domain/models/artwork_match.dart';
 
 /// Client for searching and downloading missing album artwork from online providers:
@@ -106,11 +106,12 @@ class OnlineArtworkClient {
           return response.bodyBytes;
         }
       }
-    } on SocketException catch (_) {
-      return null;
     } on TimeoutException catch (_) {
       return null;
     } catch (e) {
+      if (isNetworkException(e) || e is http.ClientException) {
+        return null;
+      }
       debugPrint('[OnlineArtworkClient] downloadImageBytes error: $e');
     }
     return null;
@@ -237,7 +238,7 @@ class OnlineArtworkClient {
     final response = await _client
         .get(
           uri,
-          headers: {
+          headers: const {
             'User-Agent': 'SONORA/1.0.0 (https://github.com/mrhrafi3/sonora)',
             'Accept': 'application/json',
           },

@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../core/utils/platform_env.dart';
 import '../../features/player/domain/ui_track.dart';
 import '../../features/player/presentation/player_state.dart';
+import '../../shared/widgets/local_image_helper.dart';
 import '../../shared/widgets/sonora_artwork.dart';
 import 'app_colors.dart';
 import 'theme_accent.dart';
@@ -150,7 +151,7 @@ class DynamicThemeNotifier extends Notifier<DynamicThemePalette> {
 
     // In widget tests or when no image exists, use track.artworkColor if distinct
     // from default neutral, or trigger non-blocking async extraction.
-    if (!Platform.environment.containsKey('FLUTTER_TEST') && cacheKey != null) {
+    if (!isFlutterTest && cacheKey != null) {
       final seq = ++_extractSeq;
       unawaited(_extractAndApply(track, cacheKey, fallbackAccent, seq));
     }
@@ -179,8 +180,11 @@ class DynamicThemeNotifier extends Notifier<DynamicThemePalette> {
       final path = track.artworkPath?.trim();
       final uri = SonoraArtwork.parseValidHttpsUrl(track.artworkUrl);
       ImageProvider? provider;
-      if (path != null && path.isNotEmpty && File(path).existsSync()) {
-        provider = ResizeImage(FileImage(File(path)), width: 24, height: 24);
+      if (path != null && path.isNotEmpty && localFileExistsSync(path)) {
+        final fileProvider = createLocalFileImageProvider(path);
+        if (fileProvider != null) {
+          provider = ResizeImage(fileProvider, width: 24, height: 24);
+        }
       } else if (uri != null) {
         provider = ResizeImage(
           NetworkImage(uri.toString()),

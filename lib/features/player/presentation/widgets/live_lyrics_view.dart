@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
+import '../../../../core/utils/platform_env.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../shared/widgets/sonora_buttons.dart';
@@ -70,7 +70,7 @@ class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
   void _maybeAutoFetch() {
     final targetTrackId = widget.track.canonicalId;
     if (_autoFetchedTrackId == targetTrackId) return;
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (isFlutterTest) return;
     final autoFetch = ref.read(settingsProvider).autoFetchLyrics;
     if (!autoFetch) return;
     _autoFetchedTrackId = targetTrackId;

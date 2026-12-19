@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/utils/platform_env.dart';
 import '../../player/domain/ui_track.dart';
 import '../../streaming/presentation/streaming_providers.dart';
 import '../data/home_feed_cache_service.dart';
@@ -101,7 +101,7 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
 
   @override
   HomeFeedState build() {
-    if (!Platform.environment.containsKey('FLUTTER_TEST') && !_didLoadInitial) {
+    if (!isFlutterTest && !_didLoadInitial) {
       _didLoadInitial = true;
       Future.microtask(_hydrateAndRefresh);
     }

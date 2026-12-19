@@ -1,19 +1,10 @@
-import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/services/artwork_cache_service.dart';
-import '../../library/presentation/library_providers.dart';
-import '../data/repositories/metadata_repository.dart';
+import '../../../../core/utils/platform_env.dart';
 import '../domain/models/artwork_match.dart';
 import '../domain/models/lyrics_model.dart';
+import 'metadata_repository_provider.dart';
 
-/// Provider for the singleton [MetadataRepository].
-final metadataRepositoryProvider = Provider<MetadataRepository>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  const cache = ArtworkCacheService();
-  final repo = MetadataRepository(database: db, artworkCacheService: cache);
-  ref.onDispose(repo.dispose);
-  return repo;
-});
+export 'metadata_repository_provider.dart';
 
 /// Watches locally persisted lyrics for [trackId] from the SQLite database.
 final trackLyricsProvider = FutureProvider.family<TrackLyricsData?, String>((
@@ -143,15 +134,17 @@ class LyricsSearchNotifier extends Notifier<LyricsSearchState> {
         results: results,
         hasSearched: true,
       );
-    } on SocketException catch (_) {
-      state = state.copyWith(
-        isLoading: false,
-        isOffline: true,
-        errorMessage:
-            'Network unavailable. Connect to internet to search lyrics.',
-        hasSearched: true,
-      );
     } catch (e) {
+      if (isNetworkException(e)) {
+        state = state.copyWith(
+          isLoading: false,
+          isOffline: true,
+          errorMessage:
+              'Network unavailable. Connect to internet to search lyrics.',
+          hasSearched: true,
+        );
+        return;
+      }
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Failed to search lyrics: $e',

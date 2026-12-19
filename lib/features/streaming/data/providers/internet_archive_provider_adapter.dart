@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
+import '../../../../core/utils/platform_env.dart';
 import '../../../player/domain/media_source_ref.dart';
 import '../../../player/domain/stream_url_resolver.dart';
 import '../../domain/music_catalog_provider.dart';
@@ -215,14 +215,6 @@ class InternetArchiveProviderAdapter
         contentType: bestFile.contentType,
         providerId: providerId,
       );
-    } on SocketException catch (e) {
-      throw StreamResolutionException(
-        'No internet connection.',
-        cause: e,
-        isNetworkError: true,
-        providerId: providerId,
-        stage: 'metadata_fetch',
-      );
     } on TimeoutException catch (e) {
       throw StreamResolutionException(
         'Internet Archive request timed out.',
@@ -238,6 +230,17 @@ class InternetArchiveProviderAdapter
         providerId: providerId,
         stage: 'metadata_parse',
       );
+    } catch (e) {
+      if (isNetworkException(e) || e is http.ClientException) {
+        throw StreamResolutionException(
+          'No internet connection.',
+          cause: e,
+          isNetworkError: true,
+          providerId: providerId,
+          stage: 'metadata_fetch',
+        );
+      }
+      rethrow;
     }
   }
 
@@ -273,12 +276,6 @@ class InternetArchiveProviderAdapter
         return resp['docs'] as List<dynamic>;
       }
       return const [];
-    } on SocketException catch (_) {
-      throw const CatalogProviderException(
-        'internet_archive',
-        'No internet connection.',
-        isNetworkError: true,
-      );
     } on TimeoutException catch (_) {
       throw const CatalogProviderException(
         'internet_archive',
@@ -290,6 +287,15 @@ class InternetArchiveProviderAdapter
         'internet_archive',
         'Malformed JSON response from Internet Archive.',
       );
+    } catch (e) {
+      if (isNetworkException(e) || e is http.ClientException) {
+        throw const CatalogProviderException(
+          'internet_archive',
+          'No internet connection.',
+          isNetworkError: true,
+        );
+      }
+      rethrow;
     }
   }
 

@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/utils/platform_env.dart';
 import '../../player/domain/ui_track.dart';
 import '../data/online_collection_service.dart';
 import '../domain/collection_models.dart';
@@ -171,7 +171,7 @@ class OnlineCollectionNotifier extends Notifier<OnlineCollectionState> {
 
   @override
   OnlineCollectionState build() {
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       unawaited(_hydrate());
     }
     return const OnlineCollectionState();
@@ -189,7 +189,7 @@ class OnlineCollectionNotifier extends Notifier<OnlineCollectionState> {
 
   void _persist() {
     _hasLocalMutation = true;
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       unawaited(_service.save(state.toJson()));
     }
   }

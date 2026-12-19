@@ -32,7 +32,7 @@ void main() async {
   try {
     audioHandler = await AudioService.init(
       builder: () => SonoraAudioHandler(),
-      config: const AudioServiceConfig(
+      config: AudioServiceConfig(
         androidNotificationChannelId: 'com.mrhrafi3.sonora.channel.audio',
         androidNotificationChannelName: 'SONORA Audio Playback',
         androidNotificationChannelDescription:
@@ -41,7 +41,7 @@ void main() async {
         androidShowNotificationBadge: true,
         androidStopForegroundOnPause: true,
         preloadArtwork: true,
-        notificationColor: Color(0xFFE59866),
+        notificationColor: const Color(0xFFE59866),
       ),
     );
     await audioHandler.initAudioSession();

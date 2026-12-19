@@ -45,3 +45,6 @@ Future<bool> localFileExists(String path) => File(path).exists();
 
 /// Returns true when [error] is a low-level `dart:io` [SocketException].
 bool isNetworkException(Object error) => error is SocketException;
+
+/// Returns true when [error] is a `dart:io` [FileSystemException].
+bool isFileSystemException(Object error) => error is FileSystemException;

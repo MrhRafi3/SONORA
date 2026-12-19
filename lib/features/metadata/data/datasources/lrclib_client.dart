@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../../../core/utils/platform_env.dart';
 import '../../domain/models/lyrics_model.dart';
 
 /// HTTP Client for querying LRCLIB API for synchronized (.lrc) and plain lyrics.
@@ -62,12 +62,12 @@ class LrclibClient {
       } else if (response.statusCode == 404) {
         return null;
       }
-    } on SocketException catch (_) {
-      // Offline / network unreachable
-      return null;
     } on TimeoutException catch (_) {
       return null;
     } catch (e) {
+      if (isNetworkException(e) || e is http.ClientException) {
+        return null;
+      }
       debugPrint('[LrclibClient] getExactLyrics error: $e');
     }
     return null;
@@ -155,12 +155,12 @@ class LrclibClient {
         );
         return scoreB.compareTo(scoreA);
       });
-    } on SocketException catch (_) {
-      // Offline / network unreachable
-      return [];
     } on TimeoutException catch (_) {
       return [];
     } catch (e) {
+      if (isNetworkException(e) || e is http.ClientException) {
+        return [];
+      }
       debugPrint('[LrclibClient] searchLyrics error: $e');
     }
 

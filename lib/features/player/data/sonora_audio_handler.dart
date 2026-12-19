@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' as ja;
+import '../../../core/utils/platform_env.dart';
 import '../domain/stream_url_resolver.dart';
 import '../domain/ui_track.dart';
 
@@ -20,14 +20,12 @@ class SonoraAudioHandler extends BaseAudioHandler
   }) : this._internal(
          equalizer ??
              (defaultTargetPlatform == TargetPlatform.android &&
-                     !kIsWeb &&
-                     !Platform.environment.containsKey('FLUTTER_TEST')
+                     !isFlutterTest
                  ? ja.AndroidEqualizer()
                  : null),
          loudnessEnhancer ??
              (defaultTargetPlatform == TargetPlatform.android &&
-                     !kIsWeb &&
-                     !Platform.environment.containsKey('FLUTTER_TEST')
+                     !isFlutterTest
                  ? ja.AndroidLoudnessEnhancer()
                  : null),
          player,
@@ -205,9 +203,7 @@ class SonoraAudioHandler extends BaseAudioHandler
   MediaItem trackToMediaItem(UiTrack track) {
     Uri? artUri;
     if (track.artworkPath != null && track.artworkPath!.isNotEmpty) {
-      final file = File(track.artworkPath!);
-      if (Platform.environment.containsKey('FLUTTER_TEST') ||
-          file.existsSync()) {
+      if (isFlutterTest || localFileExistsSync(track.artworkPath!)) {
         artUri = Uri.file(track.artworkPath!);
       }
     }

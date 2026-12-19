@@ -11,9 +11,9 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../../../core/utils/platform_env.dart';
 import '../../../player/domain/media_source_ref.dart';
 import '../../../player/domain/stream_url_resolver.dart';
 import '../../domain/music_catalog_provider.dart';
@@ -76,10 +76,8 @@ class YouTubeMusicProviderAdapter
   }) : _client = httpClient ?? http.Client(),
        _clock = clock ?? DateTime.now,
        _validateStream =
-           validateStream ??
-           (httpClient == null &&
-               !Platform.environment.containsKey('FLUTTER_TEST')),
-       _preferOpus = preferOpus ?? Platform.isAndroid;
+           validateStream ?? (httpClient == null && !isFlutterTest),
+       _preferOpus = preferOpus ?? isAndroid;
 
   final http.Client _client;
   final String baseUrl;
@@ -361,12 +359,6 @@ class YouTubeMusicProviderAdapter
         return const [];
       }
       return _extractTracksFromSearch(decoded);
-    } on SocketException catch (_) {
-      throw const CatalogProviderException(
-        'youtube_music',
-        'No internet connection.',
-        isNetworkError: true,
-      );
     } on TimeoutException catch (_) {
       throw const CatalogProviderException(
         'youtube_music',
@@ -378,6 +370,15 @@ class YouTubeMusicProviderAdapter
         'youtube_music',
         'Malformed JSON response from YouTube Music.',
       );
+    } catch (e) {
+      if (isNetworkException(e) || e is http.ClientException) {
+        throw const CatalogProviderException(
+          'youtube_music',
+          'No internet connection.',
+          isNetworkError: true,
+        );
+      }
+      rethrow;
     }
   }
 
@@ -530,14 +531,6 @@ class YouTubeMusicProviderAdapter
       );
     } on StreamResolutionException {
       rethrow;
-    } on SocketException catch (e) {
-      throw StreamResolutionException(
-        'No internet connection.',
-        cause: e,
-        isNetworkError: true,
-        providerId: providerId,
-        stage: 'stream_resolve',
-      );
     } on TimeoutException catch (e) {
       throw StreamResolutionException(
         'YouTube Music stream request timed out.',
@@ -553,6 +546,17 @@ class YouTubeMusicProviderAdapter
         providerId: providerId,
         stage: 'stream_resolve',
       );
+    } catch (e) {
+      if (isNetworkException(e) || e is http.ClientException) {
+        throw StreamResolutionException(
+          'No internet connection.',
+          cause: e,
+          isNetworkError: true,
+          providerId: providerId,
+          stage: 'stream_resolve',
+        );
+      }
+      rethrow;
     }
   }
 

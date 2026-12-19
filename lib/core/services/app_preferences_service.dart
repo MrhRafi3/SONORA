@@ -1,9 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import '../../app/theme/theme_accent.dart';
+import '../utils/platform_env.dart';
+import 'json_store.dart';
 
 /// Lightweight, non-destructive JSON persistence for daily-use preferences
 /// (theme mode, accent palette, disconnect pause behavior, and playback restoration session).
@@ -36,64 +34,37 @@ class AppPreferencesService {
     _cachedMap = {};
   }
 
-  Future<File?> _prefsFile() async {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
-      return null;
-    }
-    try {
-      final dir = await getApplicationSupportDirectory();
-      return File(p.join(dir.path, _fileName));
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// Warms the synchronous memory cache from disk.
   Future<Map<String, dynamic>> init() => loadAll();
 
   Future<Map<String, dynamic>> loadAll() async {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (isFlutterTest) {
       final current = _testPreferences ?? const {};
       _cachedMap = Map<String, dynamic>.from(current);
       return current;
     }
 
-    final file = await _prefsFile();
-    if (file == null) return _cachedMap;
-    try {
-      if (!await file.exists()) return _cachedMap;
-      final raw = await file.readAsString();
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        _cachedMap = Map<String, dynamic>.from(decoded);
-        return decoded;
-      }
-    } catch (_) {
-      // Ignore corrupt preference files and fall back to defaults.
+    final decoded = await readJsonFile(_fileName);
+    if (decoded != null) {
+      _cachedMap = Map<String, dynamic>.from(decoded);
+      return decoded;
     }
     return _cachedMap;
   }
 
   Future<void> updateKey(String key, dynamic value) async {
     _cachedMap[key] = value;
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (isFlutterTest) {
       if (_testPreferences != null) {
         _testPreferences![key] = value;
       }
       return;
     }
 
-    final file = await _prefsFile();
-    if (file == null) return;
-    try {
-      final current = Map<String, dynamic>.from(await loadAll());
-      current[key] = value;
-      _cachedMap = current;
-      await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode(current), flush: true);
-    } catch (_) {
-      // Best-effort persistence; never crash UI on storage errors.
-    }
+    final current = Map<String, dynamic>.from(await loadAll());
+    current[key] = value;
+    _cachedMap = current;
+    await writeJsonFile(_fileName, current);
   }
 
   /// Persists the active track, scrubbed position, and playback queue indices.
@@ -110,21 +81,14 @@ class AppPreferencesService {
     current[keyLastPlaybackQueueIndex] = queueIndex;
     _cachedMap = current;
 
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (isFlutterTest) {
       if (_testPreferences != null) {
         _testPreferences = current;
       }
       return;
     }
 
-    final file = await _prefsFile();
-    if (file == null) return;
-    try {
-      await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode(current), flush: true);
-    } catch (_) {
-      // Best-effort persistence
-    }
+    await writeJsonFile(_fileName, current);
   }
 
   /// Loads the saved playback session asynchronously.
@@ -139,7 +103,7 @@ class AppPreferencesService {
   /// Synchronous retrieval of the loaded or cached playback session.
   ({String? trackId, int positionMs, List<String> queueIds, int queueIndex})
   getCachedPlaybackSession() {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (isFlutterTest) {
       if (_testPreferences != null) {
         return _extractSessionFromMap(_testPreferences!);
       }
@@ -178,7 +142,7 @@ class AppPreferencesService {
     _cachedMap.remove(keyLastPlaybackQueueIds);
     _cachedMap.remove(keyLastPlaybackQueueIndex);
 
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (isFlutterTest) {
       _testPreferences?.remove(keyLastPlaybackTrackId);
       _testPreferences?.remove(keyLastPlaybackPositionMs);
       _testPreferences?.remove(keyLastPlaybackQueueIds);
@@ -186,17 +150,12 @@ class AppPreferencesService {
       return;
     }
 
-    final file = await _prefsFile();
-    if (file == null) return;
-    try {
-      final current = Map<String, dynamic>.from(await loadAll());
-      current.remove(keyLastPlaybackTrackId);
-      current.remove(keyLastPlaybackPositionMs);
-      current.remove(keyLastPlaybackQueueIds);
-      current.remove(keyLastPlaybackQueueIndex);
-      await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode(current), flush: true);
-    } catch (_) {}
+    final current = Map<String, dynamic>.from(await loadAll());
+    current.remove(keyLastPlaybackTrackId);
+    current.remove(keyLastPlaybackPositionMs);
+    current.remove(keyLastPlaybackQueueIds);
+    current.remove(keyLastPlaybackQueueIndex);
+    await writeJsonFile(_fileName, current);
   }
 
   static ThemeMode? parseThemeMode(String? raw) {

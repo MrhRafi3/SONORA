@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/utils/platform_env.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/sonora_buttons.dart';
@@ -30,7 +30,7 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       Future.microtask(_load);
     } else {
       _isLoading = false;

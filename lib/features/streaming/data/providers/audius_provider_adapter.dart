@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../../../core/utils/platform_env.dart';
 import '../../../player/domain/media_source_ref.dart';
 import '../../../player/domain/stream_url_resolver.dart';
 import '../../domain/music_catalog_provider.dart';
@@ -21,9 +21,7 @@ class AudiusProviderAdapter implements MusicCatalogProvider, StreamUrlResolver {
   }) : _client = httpClient ?? http.Client(),
        _clock = clock ?? DateTime.now,
        _validateStream =
-           validateStream ??
-           (httpClient == null &&
-               !Platform.environment.containsKey('FLUTTER_TEST'));
+           validateStream ?? (httpClient == null && !isFlutterTest);
 
   final http.Client _client;
   final String baseUrl;
@@ -231,14 +229,6 @@ class AudiusProviderAdapter implements MusicCatalogProvider, StreamUrlResolver {
       );
     } on StreamResolutionException {
       rethrow;
-    } on SocketException catch (e) {
-      throw StreamResolutionException(
-        'No internet connection.',
-        cause: e,
-        isNetworkError: true,
-        providerId: providerId,
-        stage: 'stream_resolve',
-      );
     } on TimeoutException catch (e) {
       throw StreamResolutionException(
         'Audius stream request timed out.',
@@ -255,6 +245,17 @@ class AudiusProviderAdapter implements MusicCatalogProvider, StreamUrlResolver {
         providerId: providerId,
         stage: 'stream_resolve',
       );
+    } catch (e) {
+      if (isNetworkException(e)) {
+        throw StreamResolutionException(
+          'No internet connection.',
+          cause: e,
+          isNetworkError: true,
+          providerId: providerId,
+          stage: 'stream_resolve',
+        );
+      }
+      rethrow;
     }
   }
 
@@ -312,12 +313,6 @@ class AudiusProviderAdapter implements MusicCatalogProvider, StreamUrlResolver {
       final data = decoded['data'];
       if (data is List) return data;
       return const [];
-    } on SocketException catch (_) {
-      throw const CatalogProviderException(
-        'audius',
-        'No internet connection.',
-        isNetworkError: true,
-      );
     } on TimeoutException catch (_) {
       throw const CatalogProviderException(
         'audius',
@@ -329,6 +324,15 @@ class AudiusProviderAdapter implements MusicCatalogProvider, StreamUrlResolver {
         'audius',
         'Malformed JSON response from Audius.',
       );
+    } catch (e) {
+      if (isNetworkException(e) || e is http.ClientException) {
+        throw const CatalogProviderException(
+          'audius',
+          'No internet connection.',
+          isNetworkError: true,
+        );
+      }
+      rethrow;
     }
   }
 

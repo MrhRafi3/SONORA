@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/utils/platform_env.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
@@ -86,7 +86,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     setState(() => _isPickingImage = false);
     if (picked == null) return;
 
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       final cropped = await showDialog<AvatarCropResult>(
         context: context,
         builder: (_) => AvatarCropDialog(imagePath: picked),
@@ -292,26 +292,28 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                   size: 18,
                                 ),
                           label: Text(
-                            _avatarPath == null ? 'Add Photo' : 'Change Photo',
+                            _avatarPath == null
+                                ? 'Add Photo'
+                                : 'Change Photo',
                           ),
                         ),
-                        if (_avatarPath != null) ...[
-                          OutlinedButton.icon(
-                            onPressed: _openCropDialog,
-                            icon: const Icon(Icons.crop_rounded, size: 18),
-                            label: const Text('Adjust Crop'),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _confirmRemoveAvatar,
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              size: 18,
+                          if (_avatarPath != null) ...[
+                            OutlinedButton.icon(
+                              onPressed: _openCropDialog,
+                              icon: const Icon(Icons.crop_rounded, size: 18),
+                              label: const Text('Adjust Crop'),
                             ),
-                            label: const Text('Remove Photo'),
-                          ),
+                            OutlinedButton.icon(
+                              onPressed: _confirmRemoveAvatar,
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Remove Photo'),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
                     if (_avatarPath != null) ...[
                       const SizedBox(height: 10),
                       Row(

@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/widgets/local_image_helper.dart';
 import '../../../../shared/widgets/sonora_artwork.dart';
 import '../../domain/ui_track.dart';
 
@@ -109,10 +109,9 @@ class _BlurredArtworkLayer extends StatelessWidget {
 
     Widget buildImage() {
       if (hasFile) {
-        return Image.file(
-          File(path),
+        final localImage = buildLocalFileImage(
+          path,
           fit: BoxFit.cover,
-          gaplessPlayback: true,
           cacheWidth: 512,
           errorBuilder: (_, _, _) => remoteUri != null
               ? Image.network(
@@ -124,6 +123,10 @@ class _BlurredArtworkLayer extends StatelessWidget {
                 )
               : _buildGradientFallback(context),
         );
+        if (localImage != null) return localImage;
+      }
+      if (remoteUri == null) {
+        return _buildGradientFallback(context);
       }
 
       return Image.network(

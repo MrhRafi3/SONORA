@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/widgets/local_image_helper.dart';
 
 /// Result returned by [AvatarCropDialog] containing the user-chosen zoom and
 /// normalized pan offsets (`-1.0..1.0`).
@@ -125,14 +125,24 @@ class _AvatarCropDialogState extends State<AvatarCropDialog> {
                       ),
                       child: Transform.scale(
                         scale: _zoom,
-                        child: Image.file(
-                          File(widget.imagePath),
-                          fit: BoxFit.cover,
-                          cacheWidth: 640,
-                          errorBuilder: (_, _, _) => const Center(
-                            child: Icon(Icons.broken_image_outlined, size: 40),
-                          ),
-                        ),
+                        child:
+                            buildLocalFileImage(
+                              widget.imagePath,
+                              fit: BoxFit.cover,
+                              cacheWidth: 640,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 40,
+                                ),
+                              ),
+                            ) ??
+                            const Center(
+                              child: Icon(
+                                Icons.broken_image_outlined,
+                                size: 40,
+                              ),
+                            ),
                       ),
                     ),
                     IgnorePointer(

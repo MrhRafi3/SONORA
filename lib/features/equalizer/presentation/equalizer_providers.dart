@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sonora_audio_engine/sonora_audio_engine.dart';
 import '../../../core/services/app_preferences_service.dart';
 import '../../../core/utils/platform_env.dart';
 import '../../player/presentation/player_state.dart';
+import '../data/native_eq_bridge.dart';
 import '../domain/equalizer_preset.dart';
 
 /// Whether live audible hardware/pipeline EQ is supported on the current platform.
@@ -133,7 +133,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
   static const _prefsKeyBandCount = 'eq_band_count';
   static const _prefsKeyBands = 'eq_custom_bands';
 
-  SonoraAudioEngine? _nativeEngine;
+  NativeEqBridge? _nativeEngine;
 
   @override
   EqualizerState build() {
@@ -231,15 +231,7 @@ class EqualizerNotifier extends Notifier<EqualizerState> {
   }
 
   void _initNativeEngineSafe() {
-    try {
-      _nativeEngine = SonoraAudioEngine.create(sampleRate: 48000, channels: 2);
-      _nativeEngine?.initStandardEq(numBands: 10);
-      _nativeEngine?.isEqEnabled = true;
-      _nativeEngine?.isLimiterEnabled = true;
-    } catch (_) {
-      // Safe fallback when native library is not available in non-native test environments
-      _nativeEngine = null;
-    }
+    _nativeEngine = NativeEqBridge.tryCreate(sampleRate: 48000, channels: 2);
   }
 
   /// Toggles master equalizer bypass / active state.

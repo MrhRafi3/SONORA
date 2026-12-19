@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/services/local_image_service.dart';
+import '../../../../shared/widgets/local_image_helper.dart';
 
 class PlaylistEditorResult {
   const PlaylistEditorResult({
@@ -138,14 +138,19 @@ class _PlaylistEditorDialogState extends State<PlaylistEditorDialog> {
                     child: _coverPath != null && _coverPath!.isNotEmpty
                         ? ClipRRect(
                             borderRadius: AppSpacing.roundedMd,
-                            child: Image.file(
-                              File(_coverPath!),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Icon(
-                                Icons.queue_music_rounded,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
+                            child:
+                                buildLocalFileImage(
+                                  _coverPath!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    Icons.queue_music_rounded,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ) ??
+                                Icon(
+                                  Icons.queue_music_rounded,
+                                  color: theme.colorScheme.primary,
+                                ),
                           )
                         : Icon(
                             Icons.queue_music_rounded,

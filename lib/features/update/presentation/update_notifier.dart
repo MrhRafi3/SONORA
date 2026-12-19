@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/app_preferences_service.dart';
@@ -9,9 +8,6 @@ import '../data/update_platform_bridge.dart';
 import '../domain/update_models.dart';
 
 final updatePlatformBridgeProvider = Provider<UpdatePlatformBridge>((ref) {
-  if (isWeb) {
-    return const WebStubUpdatePlatformBridge();
-  }
   return const MethodChannelUpdatePlatformBridge();
 });
 
@@ -334,7 +330,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
     final bridge = ref.read(updatePlatformBridgeProvider);
     if (!bridge.supportsInAppApkInstall) return;
     final path = state.downloadedApkPath;
-    if (path == null || !await File(path).exists()) {
+    if (path == null || !await localFileExists(path)) {
       await startDownloadAndInstall();
       return;
     }

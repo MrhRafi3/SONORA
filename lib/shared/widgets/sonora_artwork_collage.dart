@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../features/collection/domain/collection_models.dart';
+import 'local_image_helper.dart';
 import 'sonora_artwork.dart';
 
 /// Immutable reference to an artwork image (local file path and/or HTTPS URL).
@@ -278,14 +278,14 @@ class _CollageTile extends StatelessWidget {
         }
 
         if (source.hasLocalPath) {
-          return Image.file(
-            File(source.path!),
+          final localImage = buildLocalFileImage(
+            source.path!,
             fit: BoxFit.cover,
             cacheWidth: targetDim,
             cacheHeight: targetDim,
-            gaplessPlayback: true,
             errorBuilder: (_, _, _) => buildNetwork(),
           );
+          if (localImage != null) return localImage;
         }
 
         return buildNetwork();

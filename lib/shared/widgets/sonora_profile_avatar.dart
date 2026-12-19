@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
+import 'local_image_helper.dart';
 
 /// Consistent, aspect-ratio-preserving circular profile avatar shared across
 /// Home, Settings, Profile, and Edit Profile.
@@ -63,6 +63,17 @@ class SonoraProfileAvatar extends StatelessWidget {
     }
 
     final decodedWidth = (size * 3.0).round().clamp(128, 512);
+    final localImage = buildLocalFileImage(
+      avatarPath!,
+      width: size,
+      height: size,
+      cacheWidth: decodedWidth,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => buildFallback(),
+    );
+    if (localImage == null) {
+      return SizedBox.square(dimension: size, child: buildFallback());
+    }
 
     return SizedBox.square(
       dimension: size,
@@ -74,18 +85,7 @@ class SonoraProfileAvatar extends StatelessWidget {
               safeOffsetX * size * 0.45,
               safeOffsetY * size * 0.45,
             ),
-            child: Transform.scale(
-              scale: safeZoom,
-              child: Image.file(
-                File(avatarPath!),
-                width: size,
-                height: size,
-                cacheWidth: decodedWidth,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => buildFallback(),
-              ),
-            ),
+            child: Transform.scale(scale: safeZoom, child: localImage),
           ),
         ),
       ),

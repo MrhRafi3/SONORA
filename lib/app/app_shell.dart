@@ -84,7 +84,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   KeyEventResult _handleDesktopShortcut(FocusNode node, KeyEvent event) {
-    if (!isDesktop && !isWeb) return KeyEventResult.ignored;
+    if (!isDesktop) return KeyEventResult.ignored;
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
     final key = event.logicalKey;

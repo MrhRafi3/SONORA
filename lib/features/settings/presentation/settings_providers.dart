@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/app_preferences_service.dart';
+import '../../../core/utils/platform_env.dart';
 
 /// Streaming quality preference for online playback.
 enum StreamingAudioQuality {
@@ -112,7 +112,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   @override
   SettingsState build() {
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       unawaited(_hydrate());
     }
     return const SettingsState();
@@ -142,7 +142,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   void _save(String key, dynamic value) {
     _hasUserOverride = true;
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       unawaited(const AppPreferencesService().updateKey(key, value));
     }
   }

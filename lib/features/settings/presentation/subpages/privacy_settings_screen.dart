@@ -72,14 +72,14 @@ class PrivacyPermissionsSettingsScreen extends StatelessWidget {
               title: 'Device Permissions',
               subtitle: 'System capabilities required for music playback',
             ),
-            SettingsTile(
+            const SettingsTile(
               title: 'Storage & Media Access',
               subtitle:
                   'Used when selecting custom profile or playlist images on your device',
               icon: Icons.folder_shared_rounded,
             ),
             if (!isMacOS)
-              SettingsTile(
+              const SettingsTile(
                 title: 'Notification Permissions',
                 subtitle:
                     'Required on Android 13+ to render system media controls in the notification drawer',
@@ -90,7 +90,7 @@ class PrivacyPermissionsSettingsScreen extends StatelessWidget {
               title: 'Data & Processing',
               subtitle: 'Local storage & minimal network scope',
             ),
-            SettingsTile(
+            const SettingsTile(
               title: 'Local Preferences & Cache',
               subtitle:
                   'Playlists, liked tracks, lyrics cache, and settings are stored locally on your device',

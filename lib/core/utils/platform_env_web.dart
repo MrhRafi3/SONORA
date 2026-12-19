@@ -36,3 +36,6 @@ Future<bool> localFileExists(String path) async => false;
 
 /// Returns true when [error] is a `dart:io` socket exception (never on Web).
 bool isNetworkException(Object error) => false;
+
+/// Returns true when [error] is a `dart:io` filesystem exception (never on Web).
+bool isFileSystemException(Object error) => false;

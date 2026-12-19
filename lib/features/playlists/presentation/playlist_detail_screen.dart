@@ -122,7 +122,8 @@ class PlaylistDetailScreen extends ConsumerWidget {
           title: 'Playlist not found',
           message: 'This playlist may have been deleted.',
           actionLabel: 'Go Back',
-          onAction: () => context.pop(),
+          onAction: () =>
+              context.canPop() ? context.pop() : context.go('/library'),
         ),
       );
     }

@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_spacing.dart';
+import 'local_image_helper.dart';
 
 /// A premium artwork tile displaying real album art when cached on disk,
 /// with procedural vinyl grooves and hardware finishes as an elegant fallback.
@@ -78,28 +78,31 @@ class SonoraArtwork extends StatelessWidget {
             : size;
 
         final targetDimension = (effectiveSize * 2.0).round().clamp(64, 1024);
+        final localImage = hasRealArtwork
+            ? buildLocalFileImage(
+                artworkPath!,
+                width: effectiveSize,
+                height: effectiveSize,
+                cacheWidth: targetDimension,
+                cacheHeight: targetDimension,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => remoteArtworkUri != null
+                    ? _buildNetworkArtwork(
+                        httpsUri: remoteArtworkUri,
+                        effectiveSize: effectiveSize,
+                        targetDimension: targetDimension,
+                        effectiveRadius: effectiveRadius,
+                      )
+                    : _buildProceduralVinyl(
+                        effectiveSize,
+                        isLoading: isLoading,
+                      ),
+              )
+            : null;
+
         Widget content;
-        if (hasRealArtwork) {
-          content = ClipRRect(
-            borderRadius: effectiveRadius,
-            child: Image.file(
-              File(artworkPath!),
-              width: effectiveSize,
-              height: effectiveSize,
-              cacheWidth: targetDimension,
-              cacheHeight: targetDimension,
-              gaplessPlayback: true,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => remoteArtworkUri != null
-                  ? _buildNetworkArtwork(
-                      httpsUri: remoteArtworkUri,
-                      effectiveSize: effectiveSize,
-                      targetDimension: targetDimension,
-                      effectiveRadius: effectiveRadius,
-                    )
-                  : _buildProceduralVinyl(effectiveSize, isLoading: isLoading),
-            ),
-          );
+        if (localImage != null) {
+          content = ClipRRect(borderRadius: effectiveRadius, child: localImage);
         } else if (remoteArtworkUri != null) {
           content = _buildNetworkArtwork(
             httpsUri: remoteArtworkUri,

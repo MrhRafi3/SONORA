@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,7 +36,7 @@ final audioHandlerProvider = Provider<SonoraAudioHandler?>((ref) => null);
 /// Automatically instantiates [FakeAudioPlayerFacade] in test environments
 /// to prevent native platform channel invocations or hardware failures.
 final audioPlayerFacadeProvider = Provider<AudioPlayerFacade>((ref) {
-  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+  if (isFlutterTest) {
     final fake = FakeAudioPlayerFacade();
     ref.onDispose(fake.dispose);
     return fake;
@@ -432,11 +431,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
       final matching = realTracks.where((t) => t.id == saved.trackId);
       if (matching.isNotEmpty) {
         final candidate = matching.first;
-        final isFlutterTest = Platform.environment.containsKey('FLUTTER_TEST');
         final fileExists =
             isFlutterTest ||
             candidate.filePath == null ||
-            File(candidate.filePath!).existsSync();
+            localFileExistsSync(candidate.filePath!);
 
         if (fileExists) {
           targetTrack = candidate;
@@ -485,7 +483,6 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
     // In production, preload audio source at the restored position in paused state
     if (saved.trackId != null || targetPosition > Duration.zero) {
-      final isFlutterTest = Platform.environment.containsKey('FLUTTER_TEST');
       if (!isFlutterTest) {
         try {
           final source = targetTrack.sourceUri ?? targetTrack.filePath;
@@ -605,7 +602,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
       final uri = track.sourceUri;
       final path = track.filePath;
-      final isFlutterTest = Platform.environment.containsKey('FLUTTER_TEST');
+      final inTest = isFlutterTest;
 
       if (track.isRemote) {
         final remoteSource = track.effectiveSourceRef as RemoteMediaSource;
@@ -619,7 +616,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
           if (!loaded) return;
         } else if ((uri == null || uri.isEmpty) &&
             (path == null || path.isEmpty)) {
-          if (!isFlutterTest) {
+          if (!inTest) {
             state = state.copyWith(
               isPlaying: false,
               isLoading: false,
@@ -642,7 +639,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         }
       } else if ((uri == null || uri.isEmpty) &&
           (path == null || path.isEmpty)) {
-        if (!isFlutterTest) {
+        if (!inTest) {
           state = state.copyWith(
             isPlaying: false,
             isLoading: false,
@@ -657,17 +654,17 @@ class PlayerNotifier extends Notifier<PlayerState> {
           isLiveStream: track.isLiveStream,
         );
       } else if (uri != null && uri.isNotEmpty) {
-        if (!isFlutterTest &&
+        if (!inTest &&
             !uri.startsWith('content://') &&
             path != null &&
             path.isNotEmpty &&
-            !await File(path).exists()) {
-          throw FileSystemException('Audio file not found', path);
+            !await localFileExists(path)) {
+          throw Exception('Audio file not found: $path');
         }
         await _facade.load(uri, isUri: true, isLiveStream: track.isLiveStream);
       } else {
-        if (!isFlutterTest && !await File(path!).exists()) {
-          throw FileSystemException('Audio file not found', path);
+        if (!inTest && !await localFileExists(path!)) {
+          throw Exception('Audio file not found: $path');
         }
         await _facade.load(path!, isUri: false);
       }
@@ -773,7 +770,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
   }
 
   bool _isRefreshableLoadError(Object error) {
-    if (error is SocketException || error is TimeoutException) {
+    if (isNetworkException(error) || error is TimeoutException) {
       return false;
     }
     if (error is StreamResolutionException) {
@@ -787,11 +784,14 @@ class PlayerNotifier extends Notifier<PlayerState> {
         msg.contains('failed to load audio source');
   }
 
-  String _formatPlaybackError(Object error, UiTrack track) {
-    if (error is FileSystemException) {
+  /// Formats playback errors into user-friendly messages, including browser
+  /// autoplay restrictions on Web.
+  @visibleForTesting
+  static String formatPlaybackError(Object error, UiTrack track) {
+    if (isFileSystemException(error)) {
       return 'File missing or inaccessible: "${track.title}"';
     }
-    if (error is SocketException || error is TimeoutException) {
+    if (isNetworkException(error) || error is TimeoutException) {
       return 'No internet connection to play "${track.title}". Local library remains available.';
     }
     if (error is StreamResolutionException) {
@@ -807,6 +807,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
       return 'Unable to stream "${track.title}": ${error.message}';
     }
     final msg = error.toString();
+    final lower = msg.toLowerCase();
+    if (lower.contains('notallowederror') ||
+        lower.contains('not allowed by the user agent') ||
+        lower.contains("didn't interact")) {
+      return 'Browser blocked autoplay. Tap Play to start audio.';
+    }
     debugPrint(
       'PlayerNotifier playback error '
       '[provider=${track.providerId ?? 'local'}] '
@@ -818,8 +824,11 @@ class PlayerNotifier extends Notifier<PlayerState> {
     return 'Unable to play "${track.title}": $msg';
   }
 
+  String _formatPlaybackError(Object error, UiTrack track) =>
+      formatPlaybackError(error, track);
+
   void _resolveMissingArtwork(UiTrack track) {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (isFlutterTest) return;
     if (_isDisposed) return;
     if (track.isRemote) return;
     if (track.artworkPath != null && track.artworkPath!.isNotEmpty) return;

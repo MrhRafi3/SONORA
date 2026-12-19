@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/services/app_preferences_service.dart';
+import '../../core/utils/platform_env.dart';
 
 /// Available accent color palettes in SONORA.
 enum ThemeAccent {
@@ -79,7 +79,7 @@ class ThemeAccentNotifier extends Notifier<ThemeAccent> {
 
   @override
   ThemeAccent build() {
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       unawaited(_hydrate());
     }
     return ThemeAccent.roseBlush;
@@ -99,7 +99,7 @@ class ThemeAccentNotifier extends Notifier<ThemeAccent> {
   void setAccent(ThemeAccent accent) {
     _hasUserOverride = true;
     state = accent;
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       unawaited(const AppPreferencesService().updateKey(_prefKey, accent.id));
     }
   }

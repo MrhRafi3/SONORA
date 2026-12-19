@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/services/app_preferences_service.dart';
+import '../core/utils/platform_env.dart';
 import '../features/collection/presentation/collection_providers.dart';
 import '../features/home/presentation/home_providers.dart';
 import 'router.dart';
@@ -17,7 +17,7 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
   @override
   ThemeMode build() {
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       unawaited(_hydrate());
     }
     return ThemeMode.dark;
@@ -37,7 +37,7 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   void setThemeMode(ThemeMode mode) {
     _hasUserOverride = true;
     state = mode;
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       unawaited(
         const AppPreferencesService().updateKey(
           _prefKey,
@@ -67,7 +67,7 @@ class SonoraApp extends ConsumerWidget {
     final themeAccent = ref.watch(themeAccentProvider);
     final dynamicPalette = ref.watch(dynamicThemeProvider);
 
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!isFlutterTest) {
       ref.read(onlineCollectionProvider);
       ref.read(homeFeedProvider);
     }
