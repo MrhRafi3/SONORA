@@ -22,12 +22,30 @@ enum StreamingAudioQuality {
   }
 }
 
+/// Download quality preference applied when a provider offers multiple formats.
+enum DownloadQuality {
+  best('Best available'),
+  standard('Standard (Smaller files)');
+
+  const DownloadQuality(this.label);
+  final String label;
+
+  static DownloadQuality fromName(String? raw) {
+    for (final q in values) {
+      if (q.name == raw) return q;
+    }
+    return DownloadQuality.best;
+  }
+}
+
 /// Immutable container holding user playback, streaming, lyrics, and system preferences.
 @immutable
 class SettingsState {
   const SettingsState({
     this.audioQuality = StreamingAudioQuality.auto,
     this.wifiOnlyStreaming = false,
+    this.downloadQuality = DownloadQuality.best,
+    this.wifiOnlyDownloads = false,
     this.radioAutoplay = true,
     this.gaplessPlayback = true,
     this.crossfadeSeconds = 0.0,
@@ -45,6 +63,8 @@ class SettingsState {
 
   final StreamingAudioQuality audioQuality;
   final bool wifiOnlyStreaming;
+  final DownloadQuality downloadQuality;
+  final bool wifiOnlyDownloads;
   final bool radioAutoplay;
   final bool gaplessPlayback;
   final double crossfadeSeconds;
@@ -61,6 +81,8 @@ class SettingsState {
   SettingsState copyWith({
     StreamingAudioQuality? audioQuality,
     bool? wifiOnlyStreaming,
+    DownloadQuality? downloadQuality,
+    bool? wifiOnlyDownloads,
     bool? radioAutoplay,
     bool? gaplessPlayback,
     double? crossfadeSeconds,
@@ -77,6 +99,8 @@ class SettingsState {
     return SettingsState(
       audioQuality: audioQuality ?? this.audioQuality,
       wifiOnlyStreaming: wifiOnlyStreaming ?? this.wifiOnlyStreaming,
+      downloadQuality: downloadQuality ?? this.downloadQuality,
+      wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
       radioAutoplay: radioAutoplay ?? this.radioAutoplay,
       gaplessPlayback: gaplessPlayback ?? this.gaplessPlayback,
       crossfadeSeconds: crossfadeSeconds ?? this.crossfadeSeconds,
@@ -98,6 +122,8 @@ class SettingsNotifier extends Notifier<SettingsState> {
   static const _pauseOnDisconnectKey = 'pause_on_disconnect';
   static const _audioQualityKey = 'streaming_audio_quality';
   static const _wifiOnlyKey = 'wifi_only_streaming';
+  static const _downloadQualityKey = 'download_quality';
+  static const _wifiOnlyDownloadsKey = 'wifi_only_downloads';
   static const _radioAutoplayKey = 'radio_autoplay';
   static const _gaplessKey = 'gapless_playback';
   static const _crossfadeKey = 'crossfade_seconds';
@@ -127,6 +153,10 @@ class SettingsNotifier extends Notifier<SettingsState> {
         prefs[_audioQualityKey] as String?,
       ),
       wifiOnlyStreaming: prefs[_wifiOnlyKey] as bool?,
+      downloadQuality: DownloadQuality.fromName(
+        prefs[_downloadQualityKey] as String?,
+      ),
+      wifiOnlyDownloads: prefs[_wifiOnlyDownloadsKey] as bool?,
       radioAutoplay: prefs[_radioAutoplayKey] as bool?,
       gaplessPlayback: prefs[_gaplessKey] as bool?,
       crossfadeSeconds: (prefs[_crossfadeKey] as num?)?.toDouble(),
@@ -155,6 +185,16 @@ class SettingsNotifier extends Notifier<SettingsState> {
   void setWifiOnlyStreaming(bool enabled) {
     state = state.copyWith(wifiOnlyStreaming: enabled);
     _save(_wifiOnlyKey, enabled);
+  }
+
+  void setDownloadQuality(DownloadQuality quality) {
+    state = state.copyWith(downloadQuality: quality);
+    _save(_downloadQualityKey, quality.name);
+  }
+
+  void setWifiOnlyDownloads(bool enabled) {
+    state = state.copyWith(wifiOnlyDownloads: enabled);
+    _save(_wifiOnlyDownloadsKey, enabled);
   }
 
   void setRadioAutoplay(bool enabled) {

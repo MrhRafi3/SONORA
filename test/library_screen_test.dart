@@ -24,9 +24,16 @@ void main() {
       expect(find.text('Library'), findsOneWidget);
       expect(find.text('Playlists'), findsOneWidget);
       expect(find.text('Liked Songs'), findsOneWidget);
+      expect(find.text('Downloads'), findsOneWidget);
       expect(find.text('Albums'), findsOneWidget);
       expect(find.text('Artists'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Radio'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Radio'), findsOneWidget);
 
       await tester.tap(find.text('Liked Songs'));

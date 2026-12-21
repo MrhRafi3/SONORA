@@ -23,6 +23,42 @@ class LrcLyricLine {
   String toString() => '[${timestamp.inSeconds}s] $text';
 }
 
+/// Persistent availability state for a track's LRCLIB lyrics lookup.
+enum LyricsAvailabilityStatus {
+  synced,
+  plain,
+  instrumental,
+  notFound;
+
+  String toDbValue() => switch (this) {
+    LyricsAvailabilityStatus.synced => 'synced',
+    LyricsAvailabilityStatus.plain => 'plain',
+    LyricsAvailabilityStatus.instrumental => 'instrumental',
+    LyricsAvailabilityStatus.notFound => 'not_found',
+  };
+
+  static LyricsAvailabilityStatus fromDbValue(
+    String? raw, {
+    bool isInstrumental = false,
+    String? syncedLyrics,
+    String? plainLyrics,
+  }) {
+    if (isInstrumental || raw == 'instrumental') {
+      return LyricsAvailabilityStatus.instrumental;
+    }
+    if (raw == 'not_found') return LyricsAvailabilityStatus.notFound;
+    if (raw == 'synced' ||
+        (syncedLyrics != null && syncedLyrics.trim().isNotEmpty)) {
+      return LyricsAvailabilityStatus.synced;
+    }
+    if (raw == 'plain' ||
+        (plainLyrics != null && plainLyrics.trim().isNotEmpty)) {
+      return LyricsAvailabilityStatus.plain;
+    }
+    return LyricsAvailabilityStatus.notFound;
+  }
+}
+
 /// Offline persisted lyrics payload for a specific track.
 @immutable
 class TrackLyricsData {
@@ -31,6 +67,13 @@ class TrackLyricsData {
     this.plainLyrics,
     this.syncedLyrics,
     this.source = 'lrclib',
+    this.status,
+    this.isInstrumental = false,
+    this.lrclibId,
+    this.trackName,
+    this.artistName,
+    this.albumName,
+    this.durationSeconds,
     required this.updatedAt,
   });
 
@@ -38,11 +81,35 @@ class TrackLyricsData {
   final String? plainLyrics;
   final String? syncedLyrics;
   final String source;
+  final LyricsAvailabilityStatus? status;
+  final bool isInstrumental;
+  final int? lrclibId;
+  final String? trackName;
+  final String? artistName;
+  final String? albumName;
+  final double? durationSeconds;
   final DateTime updatedAt;
+
+  LyricsAvailabilityStatus get effectiveStatus =>
+      status ??
+      LyricsAvailabilityStatus.fromDbValue(
+        null,
+        isInstrumental: isInstrumental,
+        syncedLyrics: syncedLyrics,
+        plainLyrics: plainLyrics,
+      );
 
   bool get hasSynced => syncedLyrics != null && syncedLyrics!.trim().isNotEmpty;
   bool get hasPlain => plainLyrics != null && plainLyrics!.trim().isNotEmpty;
+  bool get isNotFound =>
+      effectiveStatus == LyricsAvailabilityStatus.notFound &&
+      !hasSynced &&
+      !hasPlain &&
+      !isInstrumental;
+  bool get hasLyricsContent => hasSynced || hasPlain;
   bool get isEmpty => !hasSynced && !hasPlain;
+  bool get isTerminalCached =>
+      hasSynced || hasPlain || isInstrumental || isNotFound;
 
   /// Parses synchronized LRC lyrics into chronological [LrcLyricLine] items.
   /// Falls back to lines from [plainLyrics] if synchronized lyrics are unavailable.

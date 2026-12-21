@@ -40,20 +40,28 @@ class EmptyStateView extends StatelessWidget {
               height: 88,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: sonora.surfaceElevated,
+                color: sonora.surfaceElevated.withValues(alpha: 0.78),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.09),
+                    Colors.white.withValues(alpha: 0.02),
+                  ],
+                ),
                 border: Border.all(
-                  color: AppColors.darkAccent.withValues(alpha: 0.2),
-                  width: 1.5,
+                  color: theme.colorScheme.primary.withValues(alpha: 0.26),
+                  width: 1.0,
                 ),
                 boxShadow: [
                   BoxShadow(
                     color: sonora.accentGlow,
-                    blurRadius: 32,
-                    spreadRadius: 2,
+                    blurRadius: 28,
+                    spreadRadius: 1,
                   ),
                 ],
               ),
-              child: Icon(icon, size: 40, color: AppColors.darkAccent),
+              child: Icon(icon, size: 40, color: theme.colorScheme.primary),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(

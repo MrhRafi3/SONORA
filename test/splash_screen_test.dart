@@ -1,11 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sonora/features/splash/presentation/splash_screen.dart';
-import 'package:sonora/features/splash/presentation/widgets/animated_sonora_wordmark.dart';
-import 'package:sonora/features/splash/presentation/widgets/macos_ambient_backdrop.dart';
+import 'package:sonora/features/splash/presentation/widgets/sonora_splash_canvas.dart';
+import 'package:sonora/features/splash/presentation/widgets/sonora_splash_icon.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +22,11 @@ void main() {
           path: '/',
           builder: (context, state) =>
               const Scaffold(body: Text('Home Target')),
+        ),
+        GoRoute(
+          path: '/downloads',
+          builder: (context, state) =>
+              const Scaffold(body: Text('Downloads Target')),
         ),
       ],
     );
@@ -45,130 +50,78 @@ void main() {
     );
   }
 
-  double fadeOpacityOf(WidgetTester tester, Key key) {
-    return tester.widget<FadeTransition>(find.byKey(key)).opacity.value;
+  double opacityOf(WidgetTester tester, Key key) {
+    return tester.widget<Opacity>(find.byKey(key)).opacity;
   }
 
   testWidgets(
-    'SplashScreen renders charcoal base, ambient backdrop, SONORA wordmark, and no illustrations',
+    'SplashScreen renders obsidian backdrop, neon ribbon canvas, SONORA logo, SONORA and MRH STUDIO',
     (tester) async {
       final router = buildTestRouter();
 
       await tester.pumpWidget(buildTestSplash(router: router));
       await tester.pump();
 
-      // Verify solid charcoal base color #171717
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      expect(scaffold.backgroundColor, const Color(0xFF171717));
+      expect(scaffold.backgroundColor, const Color(0xFF0D0E10));
 
-      // Verify both Android and iOS light-on-dark system overlay styling
       final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
         find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
       );
       expect(overlay.value.statusBarIconBrightness, Brightness.light);
       expect(overlay.value.statusBarBrightness, Brightness.dark);
 
-      // Verify ambient GPU-friendly backdrop and animated wordmark
-      expect(find.byType(MacosAmbientBackdrop), findsOneWidget);
-      expect(find.byKey(const Key('splash_background_canvas')), findsOneWidget);
-      expect(find.byType(AnimatedSonoraWordmark), findsOneWidget);
+      expect(find.byType(SonoraSplashCanvas), findsOneWidget);
+      expect(find.byKey(const Key('splash_animation_canvas')), findsOneWidget);
+      expect(find.byType(SonoraSplashIcon), findsOneWidget);
+      expect(find.byKey(const Key('splash_logo_image')), findsOneWidget);
+      expect(find.text('SONORA'), findsOneWidget);
+      expect(find.text('MRH STUDIO'), findsOneWidget);
 
-      // Verify no illustrations, icons, or raster logo images
-      expect(find.byType(Image), findsNothing);
-      expect(find.byType(Icon), findsNothing);
-
-      // Verify all 6 SONORA letters and tagline exist
-      for (var i = 0; i < AnimatedSonoraWordmark.letters.length; i++) {
-        expect(find.byKey(Key('splash_letter_$i')), findsOneWidget);
-      }
-      expect(find.text('FEEL EVERY FREQUENCY'), findsOneWidget);
-
-      // Complete animation and verify navigation to home target
       await tester.pumpAndSettle();
       expect(find.text('Home Target'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'SplashScreen runs staggered letter reveal, letter-spacing settle, and tagline fade-in',
+    'SplashScreen animates icon materialization, SONORA wordmark, MRH STUDIO, and navigates on completion',
     (tester) async {
       final router = buildTestRouter();
 
       await tester.pumpWidget(buildTestSplash(router: router));
 
-      // Frame 0: Letters hidden at initial state, tagline hidden
+      // Frame 0: Ribbons sweep in first; icon, SONORA, and MRH STUDIO start hidden.
       await tester.pump();
-      expect(fadeOpacityOf(tester, const Key('splash_letter_opacity_0')), 0.0);
-      expect(fadeOpacityOf(tester, const Key('splash_letter_opacity_5')), 0.0);
-      expect(fadeOpacityOf(tester, const Key('splash_tagline_opacity')), 0.0);
+      expect(opacityOf(tester, const Key('splash_icon_opacity')), 0.0);
+      expect(opacityOf(tester, const Key('splash_title_opacity')), 0.0);
+      expect(opacityOf(tester, const Key('splash_studio_opacity')), 0.0);
 
-      final letter0InitialTx = tester
-          .widget<Transform>(find.byKey(const Key('splash_letter_transform_0')))
-          .transform
-          .getTranslation();
-      final letter5InitialTx = tester
-          .widget<Transform>(find.byKey(const Key('splash_letter_transform_5')))
-          .transform
-          .getTranslation();
-      // Initial spacing pushes outer letters outward from center
-      expect(letter0InitialTx.x, lessThan(0.0));
-      expect(letter5InitialTx.x, greaterThan(0.0));
-      // Initial vertical offset is slightly below resting baseline
-      expect(letter0InitialTx.y, greaterThan(0.0));
+      // Mid animation (~1.45s): Icon and SONORA actively revealing.
+      await tester.pump(const Duration(milliseconds: 1450));
+      expect(
+        opacityOf(tester, const Key('splash_icon_opacity')),
+        greaterThan(0.3),
+      );
+      expect(
+        opacityOf(tester, const Key('splash_title_opacity')),
+        greaterThan(0.1),
+      );
 
-      // At 750ms: Staggered reveal in progress (S ahead of A, spacing converging)
+      // Settled phase (~2.2s): Icon, SONORA, and MRH STUDIO fully visible while sheen sweeps.
       await tester.pump(const Duration(milliseconds: 750));
-      final letter0MidOpacity = fadeOpacityOf(
-        tester,
-        const Key('splash_letter_opacity_0'),
+      expect(
+        opacityOf(tester, const Key('splash_icon_opacity')),
+        closeTo(1.0, 0.01),
       );
-      final letter5MidOpacity = fadeOpacityOf(
-        tester,
-        const Key('splash_letter_opacity_5'),
+      expect(
+        opacityOf(tester, const Key('splash_title_opacity')),
+        closeTo(1.0, 0.01),
       );
-      expect(letter0MidOpacity, greaterThan(letter5MidOpacity));
-      expect(letter0MidOpacity, greaterThan(0.2));
-
-      final letter0MidTx = tester
-          .widget<Transform>(find.byKey(const Key('splash_letter_transform_0')))
-          .transform
-          .getTranslation();
-      expect(letter0MidTx.x.abs(), lessThan(letter0InitialTx.x.abs()));
-      expect(letter0MidTx.y, lessThan(letter0InitialTx.y));
-
-      // Tagline not yet visible at 750ms (starts at 56% ~ 1344ms)
-      expect(fadeOpacityOf(tester, const Key('splash_tagline_opacity')), 0.0);
-
-      // At 1600ms (750 + 850): Tagline actively fading in
-      await tester.pump(const Duration(milliseconds: 850));
-      final taglineMidOpacity = fadeOpacityOf(
-        tester,
-        const Key('splash_tagline_opacity'),
+      expect(
+        opacityOf(tester, const Key('splash_studio_opacity')),
+        closeTo(1.0, 0.01),
       );
-      expect(taglineMidOpacity, greaterThan(0.0));
-      expect(taglineMidOpacity, lessThan(1.0));
 
-      // At 2050ms (1600 + 450): Typography and tagline settled before transition
-      await tester.pump(const Duration(milliseconds: 450));
-      final letter5SettledOpacity = fadeOpacityOf(
-        tester,
-        const Key('splash_letter_opacity_5'),
-      );
-      final taglineSettledOpacity = fadeOpacityOf(
-        tester,
-        const Key('splash_tagline_opacity'),
-      );
-      final letter0SettledTx = tester
-          .widget<Transform>(find.byKey(const Key('splash_letter_transform_0')))
-          .transform
-          .getTranslation();
-
-      expect(letter5SettledOpacity, closeTo(1.0, 0.01));
-      expect(taglineSettledOpacity, closeTo(1.0, 0.01));
-      expect(letter0SettledTx.x, closeTo(0.0, 0.01));
-      expect(letter0SettledTx.y, closeTo(0.0, 0.01));
-
-      // Finish timeline and crossfade to Home
       await tester.pumpAndSettle();
       expect(find.text('Home Target'), findsOneWidget);
     },
@@ -184,9 +137,9 @@ void main() {
     );
 
     await tester.pump();
-    // Immediately settled in reduced-motion mode
-    expect(fadeOpacityOf(tester, const Key('splash_letter_opacity_0')), 1.0);
-    expect(fadeOpacityOf(tester, const Key('splash_tagline_opacity')), 1.0);
+    expect(opacityOf(tester, const Key('splash_icon_opacity')), 1.0);
+    expect(opacityOf(tester, const Key('splash_title_opacity')), 1.0);
+    expect(opacityOf(tester, const Key('splash_studio_opacity')), 1.0);
 
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
@@ -196,22 +149,18 @@ void main() {
   testWidgets(
     'SplashScreen supports subsequent launches cleanly without stale state',
     (tester) async {
-      // First launch
       final firstRouter = buildTestRouter();
       await tester.pumpWidget(buildTestSplash(router: firstRouter));
       await tester.pumpAndSettle();
       expect(find.text('Home Target'), findsOneWidget);
 
-      // Unmount (app background/restart simulation)
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
 
-      // Subsequent launch
       final secondRouter = buildTestRouter();
       await tester.pumpWidget(buildTestSplash(router: secondRouter));
       await tester.pump();
-
-      expect(fadeOpacityOf(tester, const Key('splash_letter_opacity_0')), 0.0);
+      expect(opacityOf(tester, const Key('splash_icon_opacity')), 0.0);
 
       await tester.pumpAndSettle();
       expect(find.text('Home Target'), findsOneWidget);
@@ -222,11 +171,11 @@ void main() {
     'SplashScreen respects SafeArea and avoids overflow across phone, landscape, and tablet displays',
     (tester) async {
       const viewports = [
-        Size(320, 480), // Compact phone
-        Size(360, 640), // Standard Android
-        Size(412, 915), // Tall flagship
-        Size(800, 400), // Landscape phone
-        Size(800, 1200), // Tablet
+        Size(320, 480),
+        Size(360, 640),
+        Size(412, 915),
+        Size(800, 400),
+        Size(800, 1200),
       ];
 
       for (final viewport in viewports) {
@@ -246,10 +195,10 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
 
-        await tester.pump(const Duration(milliseconds: 800));
+        await tester.pump(const Duration(milliseconds: 1400));
         expect(tester.takeException(), isNull);
 
-        await tester.pump(const Duration(milliseconds: 900));
+        await tester.pump(const Duration(milliseconds: 1000));
         expect(tester.takeException(), isNull);
 
         await tester.pumpAndSettle();

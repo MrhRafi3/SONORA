@@ -5,6 +5,7 @@ import '../features/collection/presentation/liked_songs_screen.dart';
 import '../features/collection/presentation/recently_played_screen.dart';
 import '../features/discover/presentation/category_detail_screen.dart';
 import '../features/discover/presentation/discover_screen.dart';
+import '../features/downloads/presentation/downloads_screen.dart';
 import '../features/equalizer/presentation/equalizer_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/library/presentation/library_screen.dart';
@@ -43,6 +44,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: const SplashScreen(),
           transitionType: AppTransitionType.fade,
+          duration: const Duration(milliseconds: 360),
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -59,6 +61,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   key: state.pageKey,
                   child: const HomeScreen(),
                   transitionType: AppTransitionType.fade,
+                  duration: const Duration(milliseconds: 360),
                 ),
               ),
             ],
@@ -171,6 +174,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => AppMotion.buildPage(
           key: state.pageKey,
           child: const RecentlyPlayedScreen(),
+          transitionType: AppTransitionType.sharedAxis,
+        ),
+      ),
+      GoRoute(
+        path: '/downloads',
+        name: 'downloads',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => AppMotion.buildPage(
+          key: state.pageKey,
+          child: const DownloadsScreen(standalone: true),
           transitionType: AppTransitionType.sharedAxis,
         ),
       ),

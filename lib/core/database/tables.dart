@@ -70,7 +70,55 @@ class TrackLyrics extends Table {
   TextColumn get plainLyrics => text().nullable()();
   TextColumn get syncedLyrics => text().nullable()();
   TextColumn get source => text().withDefault(const Constant('lrclib'))();
+  TextColumn get lyricsStatus =>
+      text().withDefault(const Constant('available'))();
+  BoolColumn get isInstrumental =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get lrclibId => integer().nullable()();
+  TextColumn get trackName => text().nullable()();
+  TextColumn get artistName => text().nullable()();
+  TextColumn get albumName => text().nullable()();
+  RealColumn get durationSeconds => real().nullable()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {trackId};
+}
+
+/// Offline downloaded audio tracks indexed by canonical track identity.
+@TableIndex(name: 'idx_downloaded_tracks_status', columns: {#status})
+@TableIndex(
+  name: 'idx_downloaded_tracks_downloaded_at',
+  columns: {#downloadedAt},
+)
+@TableIndex(name: 'idx_downloaded_tracks_artist', columns: {#artist})
+@TableIndex(name: 'idx_downloaded_tracks_album', columns: {#album})
+class DownloadedTracks extends Table {
+  TextColumn get trackId => text()();
+  TextColumn get providerId => text()();
+  TextColumn get externalId => text()();
+  TextColumn get title => text()();
+  TextColumn get artist => text()();
+  TextColumn get album => text()();
+  IntColumn get durationMs => integer()();
+  TextColumn get audioFormat => text().withDefault(const Constant('AUDIO'))();
+  TextColumn get fileExtension => text().withDefault(const Constant('m4a'))();
+  TextColumn get sampleRate => text().withDefault(const Constant('44.1 kHz'))();
+  TextColumn get bitDepth => text().withDefault(const Constant('Offline'))();
+  TextColumn get licenseInfo => text().nullable()();
+  TextColumn get attributionUrl => text().nullable()();
+  TextColumn get status => text()();
+  TextColumn get localFilePath => text().nullable()();
+  TextColumn get tempFilePath => text().nullable()();
+  TextColumn get artworkPath => text().nullable()();
+  TextColumn get artworkUrl => text().nullable()();
+  IntColumn get bytesDownloaded => integer().withDefault(const Constant(0))();
+  IntColumn get totalBytes => integer().nullable()();
+  IntColumn get fileSizeBytes => integer().withDefault(const Constant(0))();
+  TextColumn get errorMessage => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get downloadedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {trackId};

@@ -84,7 +84,7 @@ class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
           widget.track.canonicalId != targetTrackId) {
         return;
       }
-      if (existing != null && !existing.isEmpty) return;
+      if (existing != null && existing.isTerminalCached) return;
       await _fetchBestMatch(targetTrackId: targetTrackId, seq: seq);
     });
   }
@@ -207,6 +207,9 @@ class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
     );
 
     Widget buildLyricsContent(TrackLyricsData? data) {
+      if (data != null && data.isInstrumental) {
+        return _buildInstrumental(context);
+      }
       if (data == null || data.isEmpty) {
         return _buildUnavailable(context, _isFetchingLyrics);
       }
@@ -425,6 +428,66 @@ class _LiveLyricsViewState extends ConsumerState<LiveLyricsView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildInstrumental(BuildContext context) {
+    final theme = Theme.of(context);
+    if (widget.isInline) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.music_note_rounded,
+                size: 18,
+                color: theme.colorScheme.primary.withValues(alpha: 0.8),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Instrumental track',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Center(
+      child: Padding(
+        padding: AppSpacing.insetsLg,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.music_note_rounded,
+              size: 46,
+              color: theme.colorScheme.primary.withValues(alpha: 0.75),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Instrumental',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'This track is marked instrumental and has no vocal lyrics.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

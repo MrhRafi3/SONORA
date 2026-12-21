@@ -12,6 +12,7 @@ import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/domain/collection_models.dart';
 import '../../collection/presentation/collection_providers.dart';
+import '../../home/presentation/home_providers.dart';
 import '../../player/domain/ui_track.dart';
 import '../../player/presentation/player_state.dart';
 import '../../streaming/presentation/streaming_providers.dart';
@@ -377,20 +378,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: _suggestions
-              .map(
-                (s) => ActionChip(
-                  avatar: Icon(
-                    Icons.trending_up_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                  label: Text(s),
-                  backgroundColor: sonora.surfaceElevated,
-                  onPressed: () => _selectQuery(s),
-                ),
-              )
-              .toList(),
+          children:
+              [
+                    ...ref.watch(homeFeedProvider.select((f) => f.seedArtists)),
+                    ..._suggestions,
+                  ]
+                  .fold<List<String>>([], (acc, item) {
+                    final norm = item.trim().toLowerCase();
+                    if (norm.isNotEmpty &&
+                        !acc.any((e) => e.toLowerCase() == norm)) {
+                      acc.add(item.trim());
+                    }
+                    return acc;
+                  })
+                  .take(10)
+                  .map(
+                    (s) => ActionChip(
+                      avatar: Icon(
+                        Icons.trending_up_rounded,
+                        size: 16,
+                        color: theme.colorScheme.primary,
+                      ),
+                      label: Text(s),
+                      backgroundColor: sonora.surfaceElevated.withValues(
+                        alpha: 0.78,
+                      ),
+                      onPressed: () => _selectQuery(s),
+                    ),
+                  )
+                  .toList(),
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(

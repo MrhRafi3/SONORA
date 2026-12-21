@@ -9,6 +9,8 @@ import '../../../shared/widgets/sonora_artwork_collage.dart';
 import '../../../shared/widgets/sonora_buttons.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
+import '../../downloads/presentation/download_providers.dart';
+import '../../downloads/presentation/widgets/collection_download_button.dart';
 import '../../player/domain/ui_track.dart';
 import '../../player/presentation/player_state.dart';
 import 'collection_providers.dart';
@@ -29,6 +31,7 @@ class LikedSongsScreen extends ConsumerStatefulWidget {
 class _LikedSongsScreenState extends ConsumerState<LikedSongsScreen> {
   final TextEditingController _filterCtrl = TextEditingController();
   String _filter = '';
+  bool _offlineOnly = false;
   LikedSongsSortOrder _sortOrder = LikedSongsSortOrder.recent;
 
   @override
@@ -78,8 +81,14 @@ class _LikedSongsScreenState extends ConsumerState<LikedSongsScreen> {
       playerProvider.select((s) => s.track?.canonicalId),
     );
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
+    final downloads = ref.watch(downloadsProvider);
 
-    final items = _filteredAndSorted(liked);
+    final sorted = _filteredAndSorted(liked);
+    final items = _offlineOnly
+        ? sorted
+              .where((t) => downloads.isDownloaded(t.canonicalId))
+              .toList(growable: false)
+        : sorted;
     final artworks = [
       for (final t in liked)
         ArtworkSource(path: t.artworkPath, url: t.artworkUrl),
@@ -237,6 +246,23 @@ class _LikedSongsScreenState extends ConsumerState<LikedSongsScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        FilterChip(
+                          label: const Text('Offline Only'),
+                          selected: _offlineOnly,
+                          onSelected: (v) => setState(() => _offlineOnly = v),
+                        ),
+                        const Spacer(),
+                        CollectionDownloadButton(tracks: liked),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                   Expanded(
                     child: items.isEmpty
                         ? const Center(child: Text('No matching liked songs'))

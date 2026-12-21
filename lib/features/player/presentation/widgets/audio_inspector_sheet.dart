@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../shared/widgets/format_badge.dart';
+import '../../../../shared/widgets/sonora_glass.dart';
 import '../../domain/ui_track.dart';
 
 /// Modal bottom sheet displaying detailed technical audio format specifications.
@@ -32,17 +33,8 @@ class AudioInspectorSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Drag Handle
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
+            const SonoraGlassSheetHandle(),
+            const SizedBox(height: AppSpacing.sm),
 
             // Header
             Row(

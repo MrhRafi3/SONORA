@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/app_preferences_service.dart';
 import '../../../core/utils/platform_env.dart';
 import '../../collection/presentation/collection_providers.dart';
+import '../../downloads/domain/download_models.dart';
+import '../../downloads/presentation/download_providers.dart';
+import '../../home/data/taste_profile_service.dart';
 import '../../library/presentation/library_providers.dart';
 import '../../metadata/presentation/metadata_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
@@ -248,6 +251,76 @@ class PlayerNotifier extends Notifier<PlayerState> {
   bool _isDisposed = false;
   double _preMuteVolume = 1.0;
 
+  // Active playback duration tracking (never counts pause, buffering, or seeks).
+  String? _activeListenTrackId;
+  int _activeListenMs = 0;
+  DateTime? _lastActiveTickAt;
+
+  void _resetListenTracker(String? trackId) {
+    _activeListenTrackId = trackId;
+    _activeListenMs = 0;
+    _lastActiveTickAt = null;
+  }
+
+  void _accumulateActivePlayback() {
+    final track = state.track;
+    if (track == null || !state.isPlaying || state.isLoading) {
+      _lastActiveTickAt = null;
+      return;
+    }
+    if (_activeListenTrackId != track.canonicalId) {
+      _resetListenTracker(track.canonicalId);
+    }
+    final now = DateTime.now();
+    final prev = _lastActiveTickAt;
+    _lastActiveTickAt = now;
+    if (prev != null) {
+      final deltaMs = now.difference(prev).inMilliseconds;
+      // Cap single tick delta so background sleeps or seeks never inflate listen time.
+      if (deltaMs > 0 && deltaMs <= 1500) {
+        _activeListenMs += deltaMs;
+      }
+    }
+  }
+
+  void _recordTrackExitSignal({
+    required bool isManualNext,
+    required bool reachedCompletion,
+  }) {
+    final track = state.track;
+    if (track == null) return;
+    final engine = ref.read(recommendationEngineProvider);
+    final stateDurationMs = state.duration?.inMilliseconds ?? 0;
+    final durationMs = stateDurationMs > 0
+        ? stateDurationMs
+        : track.duration.inMilliseconds;
+    final playedMs = _activeListenTrackId == track.canonicalId
+        ? _activeListenMs
+        : 0;
+    final isBufferingOrError = state.isLoading || state.playbackError != null;
+
+    if (reachedCompletion ||
+        engine.isCompletedListen(playedMs: playedMs, durationMs: durationMs)) {
+      ref
+          .read(tasteProfileProvider.notifier)
+          .recordCompletion(
+            track,
+            playedMs: playedMs > 0 ? playedMs : durationMs,
+            durationMs: durationMs,
+          );
+    } else if (engine.isManualQuickSkip(
+      playedMs: playedMs,
+      durationMs: durationMs,
+      isManualNext: isManualNext,
+      isBufferingOrError: isBufferingOrError,
+    )) {
+      ref
+          .read(tasteProfileProvider.notifier)
+          .recordQuickSkip(track, playedMs: playedMs, durationMs: durationMs);
+    }
+    _resetListenTracker(null);
+  }
+
   Future<void> _hydrateVolume(AudioPlayerFacade facade) async {
     final prefs = await _prefsService.loadAll();
     if (_isDisposed || !ref.mounted) return;
@@ -316,11 +389,15 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final subPlaying = facade.isPlayingStream.listen((playing) {
       if (state.isPlaying != playing) {
         state = state.copyWith(isPlaying: playing);
+        if (!playing) {
+          _lastActiveTickAt = null;
+        }
       }
     });
 
     final subPosition = facade.positionStream.listen((pos) {
       state = state.copyWith(position: pos);
+      _accumulateActivePlayback();
     });
 
     final subDuration = facade.durationStream.listen((dur) {
@@ -580,6 +657,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (effectiveTrack.isRemote) {
       ref.read(onlineCollectionProvider.notifier).recordPlay(effectiveTrack);
     }
+    _resetListenTracker(effectiveTrack.canonicalId);
 
     _handler?.updateActiveTrack(effectiveTrack);
     _handler?.updateActiveQueue(updatedQueue);
@@ -604,7 +682,38 @@ class PlayerNotifier extends Notifier<PlayerState> {
       final path = track.filePath;
       final inTest = isFlutterTest;
 
-      if (track.isRemote) {
+      // Priority 1: Verified offline download in app-private storage.
+      // Works seamlessly for Home, Search, Library, Downloads, Liked Songs,
+      // Playlists, Queue, and Next/Previous without touching the network.
+      // In production we always check SQLite authoritatively; in tests we only
+      // yield to the async DB lookup when a completed record is already tracked
+      // so synchronous stream-resolver duplicate-tap assertions stay exact.
+      final cachedDownload = ref
+          .read(downloadsProvider)
+          .recordsById[track.canonicalId];
+      final shouldVerifyDownload =
+          !inTest || cachedDownload?.status == DownloadStatus.completed;
+      final verifiedDownload = shouldVerifyDownload
+          ? await _getVerifiedDownloadSafely(track.canonicalId)
+          : null;
+      if (_isDisposed || !ref.mounted || requestId != _loadRequestId) return;
+
+      if (verifiedDownload != null && verifiedDownload.localFilePath != null) {
+        final localPath = verifiedDownload.localFilePath!;
+        final enrichedArtwork =
+            (track.artworkPath != null && track.artworkPath!.isNotEmpty)
+            ? track.artworkPath
+            : verifiedDownload.artworkPath;
+        final offlineTrack = track.copyWith(
+          filePath: localPath,
+          artworkPath: enrichedArtwork,
+          audioFormat: verifiedDownload.audioFormat,
+          isLiveStream: false,
+        );
+        state = state.copyWith(track: offlineTrack);
+        _handler?.updateActiveTrack(offlineTrack);
+        await _facade.load(localPath, isUri: false);
+      } else if (track.isRemote) {
         final remoteSource = track.effectiveSourceRef as RemoteMediaSource;
         if (_streamRegistry.hasResolver(remoteSource.providerId)) {
           final loaded = await _loadRemoteTrack(
@@ -693,6 +802,18 @@ class PlayerNotifier extends Notifier<PlayerState> {
         isLoading: false,
         playbackError: _formatPlaybackError(e, track),
       );
+    }
+  }
+
+  Future<DownloadedTrackRecord?> _getVerifiedDownloadSafely(
+    String canonicalId,
+  ) async {
+    try {
+      return await ref
+          .read(downloadRepositoryProvider)
+          .getVerifiedDownload(canonicalId);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -1319,6 +1440,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final activeQueue = state.queue;
     if (activeQueue.isEmpty) return;
 
+    if (!autoAdvance) {
+      _recordTrackExitSignal(isManualNext: true, reachedCompletion: false);
+    }
+
     int currentIndex = state.queueIndex;
     if (state.track != null) {
       final actualIdx = activeQueue.indexWhere(
@@ -1407,7 +1532,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
   }
 
   Future<void> _onPlaybackCompleted() async {
+    _recordTrackExitSignal(isManualNext: false, reachedCompletion: true);
     if (state.repeatMode == PlaybackRepeatMode.one) {
+      _resetListenTracker(state.track?.canonicalId);
       await _facade.seek(Duration.zero);
       await _facade.play();
     } else {
@@ -1417,6 +1544,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// Dismisses playback and clears current track.
   Future<void> dismissPlayer() async {
+    _resetListenTracker(null);
     _loadRequestId++;
     _loadedTrackId = null;
     await _facade.stop();

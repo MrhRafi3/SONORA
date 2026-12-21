@@ -1,18 +1,24 @@
 package com.mrhrafi3.sonora
 
 import android.content.ContentUris
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.StatFs
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.ExecutorService
@@ -21,8 +27,12 @@ import java.util.concurrent.Executors
 class MainActivity : AudioServiceActivity() {
     private val channelName = "com.mrhrafi3.sonora/mediastore"
     private val updateChannelName = "com.mrhrafi3.sonora/app_update"
+    private val systemChannelName = "com.mrhrafi3.sonora/system"
+    private val networkEventsChannelName = "com.mrhrafi3.sonora/network_events"
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var networkEventSink: EventChannel.EventSink? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -151,11 +161,120 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getNetworkStatus" -> {
+                    try {
+                        result.success(readNetworkSnapshot())
+                    } catch (e: Exception) {
+                        result.error("NETWORK_ERROR", e.localizedMessage, null)
+                    }
+                }
+                "getAvailableStorageBytes" -> {
+                    try {
+                        val stat = StatFs(filesDir.absolutePath)
+                        result.success(stat.availableBytes)
+                    } catch (e: Exception) {
+                        result.error("STORAGE_ERROR", e.localizedMessage, null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, networkEventsChannelName).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    networkEventSink = events
+                    registerNetworkCallback()
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    unregisterNetworkCallback()
+                    networkEventSink = null
+                }
+            }
+        )
     }
 
     override fun onDestroy() {
+        unregisterNetworkCallback()
+        networkEventSink = null
         executor.shutdown()
         super.onDestroy()
+    }
+
+    private fun readNetworkSnapshot(): Map<String, Boolean> {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return mapOf(
+                "hasNetwork" to false,
+                "hasInternet" to false,
+                "isValidated" to false,
+                "isCaptivePortal" to false,
+                "isWifi" to false,
+            )
+
+        val network = cm.activeNetwork
+        val caps = network?.let { cm.getNetworkCapabilities(it) }
+        if (network == null || caps == null) {
+            return mapOf(
+                "hasNetwork" to false,
+                "hasInternet" to false,
+                "isValidated" to false,
+                "isCaptivePortal" to false,
+                "isWifi" to false,
+            )
+        }
+
+        val hasInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        val isValidated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        val isCaptivePortal = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+        val isWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+
+        return mapOf(
+            "hasNetwork" to true,
+            "hasInternet" to hasInternet,
+            "isValidated" to isValidated,
+            "isCaptivePortal" to isCaptivePortal,
+            "isWifi" to isWifi,
+        )
+    }
+
+    private fun registerNetworkCallback() {
+        unregisterNetworkCallback()
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = emitNetworkSnapshot()
+            override fun onLost(network: Network) = emitNetworkSnapshot()
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                emitNetworkSnapshot()
+            }
+        }
+        try {
+            cm.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        } catch (_: Exception) {
+            networkCallback = null
+        }
+    }
+
+    private fun unregisterNetworkCallback() {
+        val cb = networkCallback ?: return
+        networkCallback = null
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            cm?.unregisterNetworkCallback(cb)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun emitNetworkSnapshot() {
+        val snapshot = readNetworkSnapshot()
+        mainHandler.post {
+            networkEventSink?.success(snapshot)
+        }
     }
 
     private fun queryAudioTracks(): List<Map<String, Any?>> {

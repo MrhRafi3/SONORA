@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/widgets/sonora_glass.dart';
 import '../../../metadata/domain/models/lyrics_model.dart';
 import '../../domain/ui_track.dart';
 import 'live_lyrics_view.dart';
@@ -18,27 +17,15 @@ class LyricsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.78,
-      decoration: BoxDecoration(
-        color: context.sonoraTheme.surfaceElevated,
-        borderRadius: const BorderRadius.vertical(top: AppSpacing.cornerXl),
-      ),
       child: SafeArea(
         top: false,
         child: Column(
           children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                borderRadius: AppSpacing.roundedFull,
-              ),
-            ),
+            const SonoraGlassSheetHandle(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
+              padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
               child: Row(
                 children: [
                   Expanded(

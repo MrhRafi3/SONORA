@@ -30,14 +30,15 @@ class _BlurredOverlayBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sigma = 14.0 * blurFactor.clamp(0.0, 1.0);
+    final clamped = blurFactor.clamp(0.0, 1.0);
+    final sigma = 16.0 * clamped;
     return GestureDetector(
       onTap: onDismiss,
       behavior: HitTestBehavior.opaque,
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
         child: ColoredBox(
-          color: Colors.black.withValues(alpha: 0.38 * blurFactor),
+          color: Colors.black.withValues(alpha: 0.52 * clamped),
         ),
       ),
     );
@@ -75,7 +76,7 @@ class _FloatingGlassInfoCard extends StatelessWidget {
         borderRadius: borderRadius,
         child: Container(
           decoration: BoxDecoration(
-            color: surface.withValues(alpha: 0.80),
+            color: surface.withValues(alpha: 0.90),
             borderRadius: borderRadius,
             gradient: LinearGradient(
               begin: Alignment.topLeft,

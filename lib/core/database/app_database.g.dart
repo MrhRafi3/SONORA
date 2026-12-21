@@ -1922,6 +1922,88 @@ class $TrackLyricsTable extends TrackLyrics
     requiredDuringInsert: false,
     defaultValue: const Constant('lrclib'),
   );
+  static const VerificationMeta _lyricsStatusMeta = const VerificationMeta(
+    'lyricsStatus',
+  );
+  @override
+  late final GeneratedColumn<String> lyricsStatus = GeneratedColumn<String>(
+    'lyrics_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('available'),
+  );
+  static const VerificationMeta _isInstrumentalMeta = const VerificationMeta(
+    'isInstrumental',
+  );
+  @override
+  late final GeneratedColumn<bool> isInstrumental = GeneratedColumn<bool>(
+    'is_instrumental',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_instrumental" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lrclibIdMeta = const VerificationMeta(
+    'lrclibId',
+  );
+  @override
+  late final GeneratedColumn<int> lrclibId = GeneratedColumn<int>(
+    'lrclib_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trackNameMeta = const VerificationMeta(
+    'trackName',
+  );
+  @override
+  late final GeneratedColumn<String> trackName = GeneratedColumn<String>(
+    'track_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _artistNameMeta = const VerificationMeta(
+    'artistName',
+  );
+  @override
+  late final GeneratedColumn<String> artistName = GeneratedColumn<String>(
+    'artist_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _albumNameMeta = const VerificationMeta(
+    'albumName',
+  );
+  @override
+  late final GeneratedColumn<String> albumName = GeneratedColumn<String>(
+    'album_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<double> durationSeconds = GeneratedColumn<double>(
+    'duration_seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -1939,6 +2021,13 @@ class $TrackLyricsTable extends TrackLyrics
     plainLyrics,
     syncedLyrics,
     source,
+    lyricsStatus,
+    isInstrumental,
+    lrclibId,
+    trackName,
+    artistName,
+    albumName,
+    durationSeconds,
     updatedAt,
   ];
   @override
@@ -1985,6 +2074,57 @@ class $TrackLyricsTable extends TrackLyrics
         source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
       );
     }
+    if (data.containsKey('lyrics_status')) {
+      context.handle(
+        _lyricsStatusMeta,
+        lyricsStatus.isAcceptableOrUnknown(
+          data['lyrics_status']!,
+          _lyricsStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_instrumental')) {
+      context.handle(
+        _isInstrumentalMeta,
+        isInstrumental.isAcceptableOrUnknown(
+          data['is_instrumental']!,
+          _isInstrumentalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lrclib_id')) {
+      context.handle(
+        _lrclibIdMeta,
+        lrclibId.isAcceptableOrUnknown(data['lrclib_id']!, _lrclibIdMeta),
+      );
+    }
+    if (data.containsKey('track_name')) {
+      context.handle(
+        _trackNameMeta,
+        trackName.isAcceptableOrUnknown(data['track_name']!, _trackNameMeta),
+      );
+    }
+    if (data.containsKey('artist_name')) {
+      context.handle(
+        _artistNameMeta,
+        artistName.isAcceptableOrUnknown(data['artist_name']!, _artistNameMeta),
+      );
+    }
+    if (data.containsKey('album_name')) {
+      context.handle(
+        _albumNameMeta,
+        albumName.isAcceptableOrUnknown(data['album_name']!, _albumNameMeta),
+      );
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['duration_seconds']!,
+          _durationSecondsMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -2018,6 +2158,34 @@ class $TrackLyricsTable extends TrackLyrics
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       )!,
+      lyricsStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lyrics_status'],
+      )!,
+      isInstrumental: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_instrumental'],
+      )!,
+      lrclibId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lrclib_id'],
+      ),
+      trackName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_name'],
+      ),
+      artistName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artist_name'],
+      ),
+      albumName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album_name'],
+      ),
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}duration_seconds'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -2036,12 +2204,26 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
   final String? plainLyrics;
   final String? syncedLyrics;
   final String source;
+  final String lyricsStatus;
+  final bool isInstrumental;
+  final int? lrclibId;
+  final String? trackName;
+  final String? artistName;
+  final String? albumName;
+  final double? durationSeconds;
   final DateTime updatedAt;
   const TrackLyric({
     required this.trackId,
     this.plainLyrics,
     this.syncedLyrics,
     required this.source,
+    required this.lyricsStatus,
+    required this.isInstrumental,
+    this.lrclibId,
+    this.trackName,
+    this.artistName,
+    this.albumName,
+    this.durationSeconds,
     required this.updatedAt,
   });
   @override
@@ -2055,6 +2237,23 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
       map['synced_lyrics'] = Variable<String>(syncedLyrics);
     }
     map['source'] = Variable<String>(source);
+    map['lyrics_status'] = Variable<String>(lyricsStatus);
+    map['is_instrumental'] = Variable<bool>(isInstrumental);
+    if (!nullToAbsent || lrclibId != null) {
+      map['lrclib_id'] = Variable<int>(lrclibId);
+    }
+    if (!nullToAbsent || trackName != null) {
+      map['track_name'] = Variable<String>(trackName);
+    }
+    if (!nullToAbsent || artistName != null) {
+      map['artist_name'] = Variable<String>(artistName);
+    }
+    if (!nullToAbsent || albumName != null) {
+      map['album_name'] = Variable<String>(albumName);
+    }
+    if (!nullToAbsent || durationSeconds != null) {
+      map['duration_seconds'] = Variable<double>(durationSeconds);
+    }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -2069,6 +2268,23 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
           ? const Value.absent()
           : Value(syncedLyrics),
       source: Value(source),
+      lyricsStatus: Value(lyricsStatus),
+      isInstrumental: Value(isInstrumental),
+      lrclibId: lrclibId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lrclibId),
+      trackName: trackName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trackName),
+      artistName: artistName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(artistName),
+      albumName: albumName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(albumName),
+      durationSeconds: durationSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationSeconds),
       updatedAt: Value(updatedAt),
     );
   }
@@ -2083,6 +2299,13 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
       plainLyrics: serializer.fromJson<String?>(json['plainLyrics']),
       syncedLyrics: serializer.fromJson<String?>(json['syncedLyrics']),
       source: serializer.fromJson<String>(json['source']),
+      lyricsStatus: serializer.fromJson<String>(json['lyricsStatus']),
+      isInstrumental: serializer.fromJson<bool>(json['isInstrumental']),
+      lrclibId: serializer.fromJson<int?>(json['lrclibId']),
+      trackName: serializer.fromJson<String?>(json['trackName']),
+      artistName: serializer.fromJson<String?>(json['artistName']),
+      albumName: serializer.fromJson<String?>(json['albumName']),
+      durationSeconds: serializer.fromJson<double?>(json['durationSeconds']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -2094,6 +2317,13 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
       'plainLyrics': serializer.toJson<String?>(plainLyrics),
       'syncedLyrics': serializer.toJson<String?>(syncedLyrics),
       'source': serializer.toJson<String>(source),
+      'lyricsStatus': serializer.toJson<String>(lyricsStatus),
+      'isInstrumental': serializer.toJson<bool>(isInstrumental),
+      'lrclibId': serializer.toJson<int?>(lrclibId),
+      'trackName': serializer.toJson<String?>(trackName),
+      'artistName': serializer.toJson<String?>(artistName),
+      'albumName': serializer.toJson<String?>(albumName),
+      'durationSeconds': serializer.toJson<double?>(durationSeconds),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -2103,12 +2333,28 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
     Value<String?> plainLyrics = const Value.absent(),
     Value<String?> syncedLyrics = const Value.absent(),
     String? source,
+    String? lyricsStatus,
+    bool? isInstrumental,
+    Value<int?> lrclibId = const Value.absent(),
+    Value<String?> trackName = const Value.absent(),
+    Value<String?> artistName = const Value.absent(),
+    Value<String?> albumName = const Value.absent(),
+    Value<double?> durationSeconds = const Value.absent(),
     DateTime? updatedAt,
   }) => TrackLyric(
     trackId: trackId ?? this.trackId,
     plainLyrics: plainLyrics.present ? plainLyrics.value : this.plainLyrics,
     syncedLyrics: syncedLyrics.present ? syncedLyrics.value : this.syncedLyrics,
     source: source ?? this.source,
+    lyricsStatus: lyricsStatus ?? this.lyricsStatus,
+    isInstrumental: isInstrumental ?? this.isInstrumental,
+    lrclibId: lrclibId.present ? lrclibId.value : this.lrclibId,
+    trackName: trackName.present ? trackName.value : this.trackName,
+    artistName: artistName.present ? artistName.value : this.artistName,
+    albumName: albumName.present ? albumName.value : this.albumName,
+    durationSeconds: durationSeconds.present
+        ? durationSeconds.value
+        : this.durationSeconds,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   TrackLyric copyWithCompanion(TrackLyricsCompanion data) {
@@ -2121,6 +2367,21 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
           ? data.syncedLyrics.value
           : this.syncedLyrics,
       source: data.source.present ? data.source.value : this.source,
+      lyricsStatus: data.lyricsStatus.present
+          ? data.lyricsStatus.value
+          : this.lyricsStatus,
+      isInstrumental: data.isInstrumental.present
+          ? data.isInstrumental.value
+          : this.isInstrumental,
+      lrclibId: data.lrclibId.present ? data.lrclibId.value : this.lrclibId,
+      trackName: data.trackName.present ? data.trackName.value : this.trackName,
+      artistName: data.artistName.present
+          ? data.artistName.value
+          : this.artistName,
+      albumName: data.albumName.present ? data.albumName.value : this.albumName,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -2132,14 +2393,33 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
           ..write('plainLyrics: $plainLyrics, ')
           ..write('syncedLyrics: $syncedLyrics, ')
           ..write('source: $source, ')
+          ..write('lyricsStatus: $lyricsStatus, ')
+          ..write('isInstrumental: $isInstrumental, ')
+          ..write('lrclibId: $lrclibId, ')
+          ..write('trackName: $trackName, ')
+          ..write('artistName: $artistName, ')
+          ..write('albumName: $albumName, ')
+          ..write('durationSeconds: $durationSeconds, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(trackId, plainLyrics, syncedLyrics, source, updatedAt);
+  int get hashCode => Object.hash(
+    trackId,
+    plainLyrics,
+    syncedLyrics,
+    source,
+    lyricsStatus,
+    isInstrumental,
+    lrclibId,
+    trackName,
+    artistName,
+    albumName,
+    durationSeconds,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2148,6 +2428,13 @@ class TrackLyric extends DataClass implements Insertable<TrackLyric> {
           other.plainLyrics == this.plainLyrics &&
           other.syncedLyrics == this.syncedLyrics &&
           other.source == this.source &&
+          other.lyricsStatus == this.lyricsStatus &&
+          other.isInstrumental == this.isInstrumental &&
+          other.lrclibId == this.lrclibId &&
+          other.trackName == this.trackName &&
+          other.artistName == this.artistName &&
+          other.albumName == this.albumName &&
+          other.durationSeconds == this.durationSeconds &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -2156,6 +2443,13 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
   final Value<String?> plainLyrics;
   final Value<String?> syncedLyrics;
   final Value<String> source;
+  final Value<String> lyricsStatus;
+  final Value<bool> isInstrumental;
+  final Value<int?> lrclibId;
+  final Value<String?> trackName;
+  final Value<String?> artistName;
+  final Value<String?> albumName;
+  final Value<double?> durationSeconds;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const TrackLyricsCompanion({
@@ -2163,6 +2457,13 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
     this.plainLyrics = const Value.absent(),
     this.syncedLyrics = const Value.absent(),
     this.source = const Value.absent(),
+    this.lyricsStatus = const Value.absent(),
+    this.isInstrumental = const Value.absent(),
+    this.lrclibId = const Value.absent(),
+    this.trackName = const Value.absent(),
+    this.artistName = const Value.absent(),
+    this.albumName = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2171,6 +2472,13 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
     this.plainLyrics = const Value.absent(),
     this.syncedLyrics = const Value.absent(),
     this.source = const Value.absent(),
+    this.lyricsStatus = const Value.absent(),
+    this.isInstrumental = const Value.absent(),
+    this.lrclibId = const Value.absent(),
+    this.trackName = const Value.absent(),
+    this.artistName = const Value.absent(),
+    this.albumName = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : trackId = Value(trackId),
@@ -2180,6 +2488,13 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
     Expression<String>? plainLyrics,
     Expression<String>? syncedLyrics,
     Expression<String>? source,
+    Expression<String>? lyricsStatus,
+    Expression<bool>? isInstrumental,
+    Expression<int>? lrclibId,
+    Expression<String>? trackName,
+    Expression<String>? artistName,
+    Expression<String>? albumName,
+    Expression<double>? durationSeconds,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -2188,6 +2503,13 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
       if (plainLyrics != null) 'plain_lyrics': plainLyrics,
       if (syncedLyrics != null) 'synced_lyrics': syncedLyrics,
       if (source != null) 'source': source,
+      if (lyricsStatus != null) 'lyrics_status': lyricsStatus,
+      if (isInstrumental != null) 'is_instrumental': isInstrumental,
+      if (lrclibId != null) 'lrclib_id': lrclibId,
+      if (trackName != null) 'track_name': trackName,
+      if (artistName != null) 'artist_name': artistName,
+      if (albumName != null) 'album_name': albumName,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2198,6 +2520,13 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
     Value<String?>? plainLyrics,
     Value<String?>? syncedLyrics,
     Value<String>? source,
+    Value<String>? lyricsStatus,
+    Value<bool>? isInstrumental,
+    Value<int?>? lrclibId,
+    Value<String?>? trackName,
+    Value<String?>? artistName,
+    Value<String?>? albumName,
+    Value<double?>? durationSeconds,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -2206,6 +2535,13 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
       plainLyrics: plainLyrics ?? this.plainLyrics,
       syncedLyrics: syncedLyrics ?? this.syncedLyrics,
       source: source ?? this.source,
+      lyricsStatus: lyricsStatus ?? this.lyricsStatus,
+      isInstrumental: isInstrumental ?? this.isInstrumental,
+      lrclibId: lrclibId ?? this.lrclibId,
+      trackName: trackName ?? this.trackName,
+      artistName: artistName ?? this.artistName,
+      albumName: albumName ?? this.albumName,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2226,6 +2562,27 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (lyricsStatus.present) {
+      map['lyrics_status'] = Variable<String>(lyricsStatus.value);
+    }
+    if (isInstrumental.present) {
+      map['is_instrumental'] = Variable<bool>(isInstrumental.value);
+    }
+    if (lrclibId.present) {
+      map['lrclib_id'] = Variable<int>(lrclibId.value);
+    }
+    if (trackName.present) {
+      map['track_name'] = Variable<String>(trackName.value);
+    }
+    if (artistName.present) {
+      map['artist_name'] = Variable<String>(artistName.value);
+    }
+    if (albumName.present) {
+      map['album_name'] = Variable<String>(albumName.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<double>(durationSeconds.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -2242,6 +2599,13 @@ class TrackLyricsCompanion extends UpdateCompanion<TrackLyric> {
           ..write('plainLyrics: $plainLyrics, ')
           ..write('syncedLyrics: $syncedLyrics, ')
           ..write('source: $source, ')
+          ..write('lyricsStatus: $lyricsStatus, ')
+          ..write('isInstrumental: $isInstrumental, ')
+          ..write('lrclibId: $lrclibId, ')
+          ..write('trackName: $trackName, ')
+          ..write('artistName: $artistName, ')
+          ..write('albumName: $albumName, ')
+          ..write('durationSeconds: $durationSeconds, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2661,6 +3025,1399 @@ class AlbumArtworksCompanion extends UpdateCompanion<AlbumArtwork> {
   }
 }
 
+class $DownloadedTracksTable extends DownloadedTracks
+    with TableInfo<$DownloadedTracksTable, DownloadedTrack> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DownloadedTracksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _trackIdMeta = const VerificationMeta(
+    'trackId',
+  );
+  @override
+  late final GeneratedColumn<String> trackId = GeneratedColumn<String>(
+    'track_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _providerIdMeta = const VerificationMeta(
+    'providerId',
+  );
+  @override
+  late final GeneratedColumn<String> providerId = GeneratedColumn<String>(
+    'provider_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta(
+    'externalId',
+  );
+  @override
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _artistMeta = const VerificationMeta('artist');
+  @override
+  late final GeneratedColumn<String> artist = GeneratedColumn<String>(
+    'artist',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _albumMeta = const VerificationMeta('album');
+  @override
+  late final GeneratedColumn<String> album = GeneratedColumn<String>(
+    'album',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _audioFormatMeta = const VerificationMeta(
+    'audioFormat',
+  );
+  @override
+  late final GeneratedColumn<String> audioFormat = GeneratedColumn<String>(
+    'audio_format',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('AUDIO'),
+  );
+  static const VerificationMeta _fileExtensionMeta = const VerificationMeta(
+    'fileExtension',
+  );
+  @override
+  late final GeneratedColumn<String> fileExtension = GeneratedColumn<String>(
+    'file_extension',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('m4a'),
+  );
+  static const VerificationMeta _sampleRateMeta = const VerificationMeta(
+    'sampleRate',
+  );
+  @override
+  late final GeneratedColumn<String> sampleRate = GeneratedColumn<String>(
+    'sample_rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('44.1 kHz'),
+  );
+  static const VerificationMeta _bitDepthMeta = const VerificationMeta(
+    'bitDepth',
+  );
+  @override
+  late final GeneratedColumn<String> bitDepth = GeneratedColumn<String>(
+    'bit_depth',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Offline'),
+  );
+  static const VerificationMeta _licenseInfoMeta = const VerificationMeta(
+    'licenseInfo',
+  );
+  @override
+  late final GeneratedColumn<String> licenseInfo = GeneratedColumn<String>(
+    'license_info',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _attributionUrlMeta = const VerificationMeta(
+    'attributionUrl',
+  );
+  @override
+  late final GeneratedColumn<String> attributionUrl = GeneratedColumn<String>(
+    'attribution_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localFilePathMeta = const VerificationMeta(
+    'localFilePath',
+  );
+  @override
+  late final GeneratedColumn<String> localFilePath = GeneratedColumn<String>(
+    'local_file_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tempFilePathMeta = const VerificationMeta(
+    'tempFilePath',
+  );
+  @override
+  late final GeneratedColumn<String> tempFilePath = GeneratedColumn<String>(
+    'temp_file_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _artworkPathMeta = const VerificationMeta(
+    'artworkPath',
+  );
+  @override
+  late final GeneratedColumn<String> artworkPath = GeneratedColumn<String>(
+    'artwork_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _artworkUrlMeta = const VerificationMeta(
+    'artworkUrl',
+  );
+  @override
+  late final GeneratedColumn<String> artworkUrl = GeneratedColumn<String>(
+    'artwork_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bytesDownloadedMeta = const VerificationMeta(
+    'bytesDownloaded',
+  );
+  @override
+  late final GeneratedColumn<int> bytesDownloaded = GeneratedColumn<int>(
+    'bytes_downloaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _totalBytesMeta = const VerificationMeta(
+    'totalBytes',
+  );
+  @override
+  late final GeneratedColumn<int> totalBytes = GeneratedColumn<int>(
+    'total_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileSizeBytesMeta = const VerificationMeta(
+    'fileSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> fileSizeBytes = GeneratedColumn<int>(
+    'file_size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _errorMessageMeta = const VerificationMeta(
+    'errorMessage',
+  );
+  @override
+  late final GeneratedColumn<String> errorMessage = GeneratedColumn<String>(
+    'error_message',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _downloadedAtMeta = const VerificationMeta(
+    'downloadedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> downloadedAt = GeneratedColumn<DateTime>(
+    'downloaded_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    trackId,
+    providerId,
+    externalId,
+    title,
+    artist,
+    album,
+    durationMs,
+    audioFormat,
+    fileExtension,
+    sampleRate,
+    bitDepth,
+    licenseInfo,
+    attributionUrl,
+    status,
+    localFilePath,
+    tempFilePath,
+    artworkPath,
+    artworkUrl,
+    bytesDownloaded,
+    totalBytes,
+    fileSizeBytes,
+    errorMessage,
+    createdAt,
+    updatedAt,
+    downloadedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'downloaded_tracks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DownloadedTrack> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('track_id')) {
+      context.handle(
+        _trackIdMeta,
+        trackId.isAcceptableOrUnknown(data['track_id']!, _trackIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_trackIdMeta);
+    }
+    if (data.containsKey('provider_id')) {
+      context.handle(
+        _providerIdMeta,
+        providerId.isAcceptableOrUnknown(data['provider_id']!, _providerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_providerIdMeta);
+    }
+    if (data.containsKey('external_id')) {
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_externalIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('artist')) {
+      context.handle(
+        _artistMeta,
+        artist.isAcceptableOrUnknown(data['artist']!, _artistMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_artistMeta);
+    }
+    if (data.containsKey('album')) {
+      context.handle(
+        _albumMeta,
+        album.isAcceptableOrUnknown(data['album']!, _albumMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_albumMeta);
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_durationMsMeta);
+    }
+    if (data.containsKey('audio_format')) {
+      context.handle(
+        _audioFormatMeta,
+        audioFormat.isAcceptableOrUnknown(
+          data['audio_format']!,
+          _audioFormatMeta,
+        ),
+      );
+    }
+    if (data.containsKey('file_extension')) {
+      context.handle(
+        _fileExtensionMeta,
+        fileExtension.isAcceptableOrUnknown(
+          data['file_extension']!,
+          _fileExtensionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sample_rate')) {
+      context.handle(
+        _sampleRateMeta,
+        sampleRate.isAcceptableOrUnknown(data['sample_rate']!, _sampleRateMeta),
+      );
+    }
+    if (data.containsKey('bit_depth')) {
+      context.handle(
+        _bitDepthMeta,
+        bitDepth.isAcceptableOrUnknown(data['bit_depth']!, _bitDepthMeta),
+      );
+    }
+    if (data.containsKey('license_info')) {
+      context.handle(
+        _licenseInfoMeta,
+        licenseInfo.isAcceptableOrUnknown(
+          data['license_info']!,
+          _licenseInfoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attribution_url')) {
+      context.handle(
+        _attributionUrlMeta,
+        attributionUrl.isAcceptableOrUnknown(
+          data['attribution_url']!,
+          _attributionUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('local_file_path')) {
+      context.handle(
+        _localFilePathMeta,
+        localFilePath.isAcceptableOrUnknown(
+          data['local_file_path']!,
+          _localFilePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('temp_file_path')) {
+      context.handle(
+        _tempFilePathMeta,
+        tempFilePath.isAcceptableOrUnknown(
+          data['temp_file_path']!,
+          _tempFilePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('artwork_path')) {
+      context.handle(
+        _artworkPathMeta,
+        artworkPath.isAcceptableOrUnknown(
+          data['artwork_path']!,
+          _artworkPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('artwork_url')) {
+      context.handle(
+        _artworkUrlMeta,
+        artworkUrl.isAcceptableOrUnknown(data['artwork_url']!, _artworkUrlMeta),
+      );
+    }
+    if (data.containsKey('bytes_downloaded')) {
+      context.handle(
+        _bytesDownloadedMeta,
+        bytesDownloaded.isAcceptableOrUnknown(
+          data['bytes_downloaded']!,
+          _bytesDownloadedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('total_bytes')) {
+      context.handle(
+        _totalBytesMeta,
+        totalBytes.isAcceptableOrUnknown(data['total_bytes']!, _totalBytesMeta),
+      );
+    }
+    if (data.containsKey('file_size_bytes')) {
+      context.handle(
+        _fileSizeBytesMeta,
+        fileSizeBytes.isAcceptableOrUnknown(
+          data['file_size_bytes']!,
+          _fileSizeBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('error_message')) {
+      context.handle(
+        _errorMessageMeta,
+        errorMessage.isAcceptableOrUnknown(
+          data['error_message']!,
+          _errorMessageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('downloaded_at')) {
+      context.handle(
+        _downloadedAtMeta,
+        downloadedAt.isAcceptableOrUnknown(
+          data['downloaded_at']!,
+          _downloadedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {trackId};
+  @override
+  DownloadedTrack map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DownloadedTrack(
+      trackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_id'],
+      )!,
+      providerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_id'],
+      )!,
+      externalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      artist: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artist'],
+      )!,
+      album: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      )!,
+      audioFormat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_format'],
+      )!,
+      fileExtension: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_extension'],
+      )!,
+      sampleRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sample_rate'],
+      )!,
+      bitDepth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bit_depth'],
+      )!,
+      licenseInfo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}license_info'],
+      ),
+      attributionUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attribution_url'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      localFilePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_file_path'],
+      ),
+      tempFilePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}temp_file_path'],
+      ),
+      artworkPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artwork_path'],
+      ),
+      artworkUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artwork_url'],
+      ),
+      bytesDownloaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bytes_downloaded'],
+      )!,
+      totalBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_bytes'],
+      ),
+      fileSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_size_bytes'],
+      )!,
+      errorMessage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error_message'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      downloadedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}downloaded_at'],
+      ),
+    );
+  }
+
+  @override
+  $DownloadedTracksTable createAlias(String alias) {
+    return $DownloadedTracksTable(attachedDatabase, alias);
+  }
+}
+
+class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
+  final String trackId;
+  final String providerId;
+  final String externalId;
+  final String title;
+  final String artist;
+  final String album;
+  final int durationMs;
+  final String audioFormat;
+  final String fileExtension;
+  final String sampleRate;
+  final String bitDepth;
+  final String? licenseInfo;
+  final String? attributionUrl;
+  final String status;
+  final String? localFilePath;
+  final String? tempFilePath;
+  final String? artworkPath;
+  final String? artworkUrl;
+  final int bytesDownloaded;
+  final int? totalBytes;
+  final int fileSizeBytes;
+  final String? errorMessage;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? downloadedAt;
+  const DownloadedTrack({
+    required this.trackId,
+    required this.providerId,
+    required this.externalId,
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.durationMs,
+    required this.audioFormat,
+    required this.fileExtension,
+    required this.sampleRate,
+    required this.bitDepth,
+    this.licenseInfo,
+    this.attributionUrl,
+    required this.status,
+    this.localFilePath,
+    this.tempFilePath,
+    this.artworkPath,
+    this.artworkUrl,
+    required this.bytesDownloaded,
+    this.totalBytes,
+    required this.fileSizeBytes,
+    this.errorMessage,
+    required this.createdAt,
+    required this.updatedAt,
+    this.downloadedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['track_id'] = Variable<String>(trackId);
+    map['provider_id'] = Variable<String>(providerId);
+    map['external_id'] = Variable<String>(externalId);
+    map['title'] = Variable<String>(title);
+    map['artist'] = Variable<String>(artist);
+    map['album'] = Variable<String>(album);
+    map['duration_ms'] = Variable<int>(durationMs);
+    map['audio_format'] = Variable<String>(audioFormat);
+    map['file_extension'] = Variable<String>(fileExtension);
+    map['sample_rate'] = Variable<String>(sampleRate);
+    map['bit_depth'] = Variable<String>(bitDepth);
+    if (!nullToAbsent || licenseInfo != null) {
+      map['license_info'] = Variable<String>(licenseInfo);
+    }
+    if (!nullToAbsent || attributionUrl != null) {
+      map['attribution_url'] = Variable<String>(attributionUrl);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || localFilePath != null) {
+      map['local_file_path'] = Variable<String>(localFilePath);
+    }
+    if (!nullToAbsent || tempFilePath != null) {
+      map['temp_file_path'] = Variable<String>(tempFilePath);
+    }
+    if (!nullToAbsent || artworkPath != null) {
+      map['artwork_path'] = Variable<String>(artworkPath);
+    }
+    if (!nullToAbsent || artworkUrl != null) {
+      map['artwork_url'] = Variable<String>(artworkUrl);
+    }
+    map['bytes_downloaded'] = Variable<int>(bytesDownloaded);
+    if (!nullToAbsent || totalBytes != null) {
+      map['total_bytes'] = Variable<int>(totalBytes);
+    }
+    map['file_size_bytes'] = Variable<int>(fileSizeBytes);
+    if (!nullToAbsent || errorMessage != null) {
+      map['error_message'] = Variable<String>(errorMessage);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || downloadedAt != null) {
+      map['downloaded_at'] = Variable<DateTime>(downloadedAt);
+    }
+    return map;
+  }
+
+  DownloadedTracksCompanion toCompanion(bool nullToAbsent) {
+    return DownloadedTracksCompanion(
+      trackId: Value(trackId),
+      providerId: Value(providerId),
+      externalId: Value(externalId),
+      title: Value(title),
+      artist: Value(artist),
+      album: Value(album),
+      durationMs: Value(durationMs),
+      audioFormat: Value(audioFormat),
+      fileExtension: Value(fileExtension),
+      sampleRate: Value(sampleRate),
+      bitDepth: Value(bitDepth),
+      licenseInfo: licenseInfo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(licenseInfo),
+      attributionUrl: attributionUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attributionUrl),
+      status: Value(status),
+      localFilePath: localFilePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localFilePath),
+      tempFilePath: tempFilePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tempFilePath),
+      artworkPath: artworkPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(artworkPath),
+      artworkUrl: artworkUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(artworkUrl),
+      bytesDownloaded: Value(bytesDownloaded),
+      totalBytes: totalBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalBytes),
+      fileSizeBytes: Value(fileSizeBytes),
+      errorMessage: errorMessage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorMessage),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      downloadedAt: downloadedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(downloadedAt),
+    );
+  }
+
+  factory DownloadedTrack.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DownloadedTrack(
+      trackId: serializer.fromJson<String>(json['trackId']),
+      providerId: serializer.fromJson<String>(json['providerId']),
+      externalId: serializer.fromJson<String>(json['externalId']),
+      title: serializer.fromJson<String>(json['title']),
+      artist: serializer.fromJson<String>(json['artist']),
+      album: serializer.fromJson<String>(json['album']),
+      durationMs: serializer.fromJson<int>(json['durationMs']),
+      audioFormat: serializer.fromJson<String>(json['audioFormat']),
+      fileExtension: serializer.fromJson<String>(json['fileExtension']),
+      sampleRate: serializer.fromJson<String>(json['sampleRate']),
+      bitDepth: serializer.fromJson<String>(json['bitDepth']),
+      licenseInfo: serializer.fromJson<String?>(json['licenseInfo']),
+      attributionUrl: serializer.fromJson<String?>(json['attributionUrl']),
+      status: serializer.fromJson<String>(json['status']),
+      localFilePath: serializer.fromJson<String?>(json['localFilePath']),
+      tempFilePath: serializer.fromJson<String?>(json['tempFilePath']),
+      artworkPath: serializer.fromJson<String?>(json['artworkPath']),
+      artworkUrl: serializer.fromJson<String?>(json['artworkUrl']),
+      bytesDownloaded: serializer.fromJson<int>(json['bytesDownloaded']),
+      totalBytes: serializer.fromJson<int?>(json['totalBytes']),
+      fileSizeBytes: serializer.fromJson<int>(json['fileSizeBytes']),
+      errorMessage: serializer.fromJson<String?>(json['errorMessage']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      downloadedAt: serializer.fromJson<DateTime?>(json['downloadedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'trackId': serializer.toJson<String>(trackId),
+      'providerId': serializer.toJson<String>(providerId),
+      'externalId': serializer.toJson<String>(externalId),
+      'title': serializer.toJson<String>(title),
+      'artist': serializer.toJson<String>(artist),
+      'album': serializer.toJson<String>(album),
+      'durationMs': serializer.toJson<int>(durationMs),
+      'audioFormat': serializer.toJson<String>(audioFormat),
+      'fileExtension': serializer.toJson<String>(fileExtension),
+      'sampleRate': serializer.toJson<String>(sampleRate),
+      'bitDepth': serializer.toJson<String>(bitDepth),
+      'licenseInfo': serializer.toJson<String?>(licenseInfo),
+      'attributionUrl': serializer.toJson<String?>(attributionUrl),
+      'status': serializer.toJson<String>(status),
+      'localFilePath': serializer.toJson<String?>(localFilePath),
+      'tempFilePath': serializer.toJson<String?>(tempFilePath),
+      'artworkPath': serializer.toJson<String?>(artworkPath),
+      'artworkUrl': serializer.toJson<String?>(artworkUrl),
+      'bytesDownloaded': serializer.toJson<int>(bytesDownloaded),
+      'totalBytes': serializer.toJson<int?>(totalBytes),
+      'fileSizeBytes': serializer.toJson<int>(fileSizeBytes),
+      'errorMessage': serializer.toJson<String?>(errorMessage),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'downloadedAt': serializer.toJson<DateTime?>(downloadedAt),
+    };
+  }
+
+  DownloadedTrack copyWith({
+    String? trackId,
+    String? providerId,
+    String? externalId,
+    String? title,
+    String? artist,
+    String? album,
+    int? durationMs,
+    String? audioFormat,
+    String? fileExtension,
+    String? sampleRate,
+    String? bitDepth,
+    Value<String?> licenseInfo = const Value.absent(),
+    Value<String?> attributionUrl = const Value.absent(),
+    String? status,
+    Value<String?> localFilePath = const Value.absent(),
+    Value<String?> tempFilePath = const Value.absent(),
+    Value<String?> artworkPath = const Value.absent(),
+    Value<String?> artworkUrl = const Value.absent(),
+    int? bytesDownloaded,
+    Value<int?> totalBytes = const Value.absent(),
+    int? fileSizeBytes,
+    Value<String?> errorMessage = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> downloadedAt = const Value.absent(),
+  }) => DownloadedTrack(
+    trackId: trackId ?? this.trackId,
+    providerId: providerId ?? this.providerId,
+    externalId: externalId ?? this.externalId,
+    title: title ?? this.title,
+    artist: artist ?? this.artist,
+    album: album ?? this.album,
+    durationMs: durationMs ?? this.durationMs,
+    audioFormat: audioFormat ?? this.audioFormat,
+    fileExtension: fileExtension ?? this.fileExtension,
+    sampleRate: sampleRate ?? this.sampleRate,
+    bitDepth: bitDepth ?? this.bitDepth,
+    licenseInfo: licenseInfo.present ? licenseInfo.value : this.licenseInfo,
+    attributionUrl: attributionUrl.present
+        ? attributionUrl.value
+        : this.attributionUrl,
+    status: status ?? this.status,
+    localFilePath: localFilePath.present
+        ? localFilePath.value
+        : this.localFilePath,
+    tempFilePath: tempFilePath.present ? tempFilePath.value : this.tempFilePath,
+    artworkPath: artworkPath.present ? artworkPath.value : this.artworkPath,
+    artworkUrl: artworkUrl.present ? artworkUrl.value : this.artworkUrl,
+    bytesDownloaded: bytesDownloaded ?? this.bytesDownloaded,
+    totalBytes: totalBytes.present ? totalBytes.value : this.totalBytes,
+    fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+    errorMessage: errorMessage.present ? errorMessage.value : this.errorMessage,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    downloadedAt: downloadedAt.present ? downloadedAt.value : this.downloadedAt,
+  );
+  DownloadedTrack copyWithCompanion(DownloadedTracksCompanion data) {
+    return DownloadedTrack(
+      trackId: data.trackId.present ? data.trackId.value : this.trackId,
+      providerId: data.providerId.present
+          ? data.providerId.value
+          : this.providerId,
+      externalId: data.externalId.present
+          ? data.externalId.value
+          : this.externalId,
+      title: data.title.present ? data.title.value : this.title,
+      artist: data.artist.present ? data.artist.value : this.artist,
+      album: data.album.present ? data.album.value : this.album,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      audioFormat: data.audioFormat.present
+          ? data.audioFormat.value
+          : this.audioFormat,
+      fileExtension: data.fileExtension.present
+          ? data.fileExtension.value
+          : this.fileExtension,
+      sampleRate: data.sampleRate.present
+          ? data.sampleRate.value
+          : this.sampleRate,
+      bitDepth: data.bitDepth.present ? data.bitDepth.value : this.bitDepth,
+      licenseInfo: data.licenseInfo.present
+          ? data.licenseInfo.value
+          : this.licenseInfo,
+      attributionUrl: data.attributionUrl.present
+          ? data.attributionUrl.value
+          : this.attributionUrl,
+      status: data.status.present ? data.status.value : this.status,
+      localFilePath: data.localFilePath.present
+          ? data.localFilePath.value
+          : this.localFilePath,
+      tempFilePath: data.tempFilePath.present
+          ? data.tempFilePath.value
+          : this.tempFilePath,
+      artworkPath: data.artworkPath.present
+          ? data.artworkPath.value
+          : this.artworkPath,
+      artworkUrl: data.artworkUrl.present
+          ? data.artworkUrl.value
+          : this.artworkUrl,
+      bytesDownloaded: data.bytesDownloaded.present
+          ? data.bytesDownloaded.value
+          : this.bytesDownloaded,
+      totalBytes: data.totalBytes.present
+          ? data.totalBytes.value
+          : this.totalBytes,
+      fileSizeBytes: data.fileSizeBytes.present
+          ? data.fileSizeBytes.value
+          : this.fileSizeBytes,
+      errorMessage: data.errorMessage.present
+          ? data.errorMessage.value
+          : this.errorMessage,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      downloadedAt: data.downloadedAt.present
+          ? data.downloadedAt.value
+          : this.downloadedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadedTrack(')
+          ..write('trackId: $trackId, ')
+          ..write('providerId: $providerId, ')
+          ..write('externalId: $externalId, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('album: $album, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('audioFormat: $audioFormat, ')
+          ..write('fileExtension: $fileExtension, ')
+          ..write('sampleRate: $sampleRate, ')
+          ..write('bitDepth: $bitDepth, ')
+          ..write('licenseInfo: $licenseInfo, ')
+          ..write('attributionUrl: $attributionUrl, ')
+          ..write('status: $status, ')
+          ..write('localFilePath: $localFilePath, ')
+          ..write('tempFilePath: $tempFilePath, ')
+          ..write('artworkPath: $artworkPath, ')
+          ..write('artworkUrl: $artworkUrl, ')
+          ..write('bytesDownloaded: $bytesDownloaded, ')
+          ..write('totalBytes: $totalBytes, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('errorMessage: $errorMessage, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('downloadedAt: $downloadedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    trackId,
+    providerId,
+    externalId,
+    title,
+    artist,
+    album,
+    durationMs,
+    audioFormat,
+    fileExtension,
+    sampleRate,
+    bitDepth,
+    licenseInfo,
+    attributionUrl,
+    status,
+    localFilePath,
+    tempFilePath,
+    artworkPath,
+    artworkUrl,
+    bytesDownloaded,
+    totalBytes,
+    fileSizeBytes,
+    errorMessage,
+    createdAt,
+    updatedAt,
+    downloadedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DownloadedTrack &&
+          other.trackId == this.trackId &&
+          other.providerId == this.providerId &&
+          other.externalId == this.externalId &&
+          other.title == this.title &&
+          other.artist == this.artist &&
+          other.album == this.album &&
+          other.durationMs == this.durationMs &&
+          other.audioFormat == this.audioFormat &&
+          other.fileExtension == this.fileExtension &&
+          other.sampleRate == this.sampleRate &&
+          other.bitDepth == this.bitDepth &&
+          other.licenseInfo == this.licenseInfo &&
+          other.attributionUrl == this.attributionUrl &&
+          other.status == this.status &&
+          other.localFilePath == this.localFilePath &&
+          other.tempFilePath == this.tempFilePath &&
+          other.artworkPath == this.artworkPath &&
+          other.artworkUrl == this.artworkUrl &&
+          other.bytesDownloaded == this.bytesDownloaded &&
+          other.totalBytes == this.totalBytes &&
+          other.fileSizeBytes == this.fileSizeBytes &&
+          other.errorMessage == this.errorMessage &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.downloadedAt == this.downloadedAt);
+}
+
+class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
+  final Value<String> trackId;
+  final Value<String> providerId;
+  final Value<String> externalId;
+  final Value<String> title;
+  final Value<String> artist;
+  final Value<String> album;
+  final Value<int> durationMs;
+  final Value<String> audioFormat;
+  final Value<String> fileExtension;
+  final Value<String> sampleRate;
+  final Value<String> bitDepth;
+  final Value<String?> licenseInfo;
+  final Value<String?> attributionUrl;
+  final Value<String> status;
+  final Value<String?> localFilePath;
+  final Value<String?> tempFilePath;
+  final Value<String?> artworkPath;
+  final Value<String?> artworkUrl;
+  final Value<int> bytesDownloaded;
+  final Value<int?> totalBytes;
+  final Value<int> fileSizeBytes;
+  final Value<String?> errorMessage;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> downloadedAt;
+  final Value<int> rowid;
+  const DownloadedTracksCompanion({
+    this.trackId = const Value.absent(),
+    this.providerId = const Value.absent(),
+    this.externalId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.artist = const Value.absent(),
+    this.album = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.audioFormat = const Value.absent(),
+    this.fileExtension = const Value.absent(),
+    this.sampleRate = const Value.absent(),
+    this.bitDepth = const Value.absent(),
+    this.licenseInfo = const Value.absent(),
+    this.attributionUrl = const Value.absent(),
+    this.status = const Value.absent(),
+    this.localFilePath = const Value.absent(),
+    this.tempFilePath = const Value.absent(),
+    this.artworkPath = const Value.absent(),
+    this.artworkUrl = const Value.absent(),
+    this.bytesDownloaded = const Value.absent(),
+    this.totalBytes = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    this.errorMessage = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.downloadedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DownloadedTracksCompanion.insert({
+    required String trackId,
+    required String providerId,
+    required String externalId,
+    required String title,
+    required String artist,
+    required String album,
+    required int durationMs,
+    this.audioFormat = const Value.absent(),
+    this.fileExtension = const Value.absent(),
+    this.sampleRate = const Value.absent(),
+    this.bitDepth = const Value.absent(),
+    this.licenseInfo = const Value.absent(),
+    this.attributionUrl = const Value.absent(),
+    required String status,
+    this.localFilePath = const Value.absent(),
+    this.tempFilePath = const Value.absent(),
+    this.artworkPath = const Value.absent(),
+    this.artworkUrl = const Value.absent(),
+    this.bytesDownloaded = const Value.absent(),
+    this.totalBytes = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    this.errorMessage = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.downloadedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : trackId = Value(trackId),
+       providerId = Value(providerId),
+       externalId = Value(externalId),
+       title = Value(title),
+       artist = Value(artist),
+       album = Value(album),
+       durationMs = Value(durationMs),
+       status = Value(status),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<DownloadedTrack> custom({
+    Expression<String>? trackId,
+    Expression<String>? providerId,
+    Expression<String>? externalId,
+    Expression<String>? title,
+    Expression<String>? artist,
+    Expression<String>? album,
+    Expression<int>? durationMs,
+    Expression<String>? audioFormat,
+    Expression<String>? fileExtension,
+    Expression<String>? sampleRate,
+    Expression<String>? bitDepth,
+    Expression<String>? licenseInfo,
+    Expression<String>? attributionUrl,
+    Expression<String>? status,
+    Expression<String>? localFilePath,
+    Expression<String>? tempFilePath,
+    Expression<String>? artworkPath,
+    Expression<String>? artworkUrl,
+    Expression<int>? bytesDownloaded,
+    Expression<int>? totalBytes,
+    Expression<int>? fileSizeBytes,
+    Expression<String>? errorMessage,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? downloadedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (trackId != null) 'track_id': trackId,
+      if (providerId != null) 'provider_id': providerId,
+      if (externalId != null) 'external_id': externalId,
+      if (title != null) 'title': title,
+      if (artist != null) 'artist': artist,
+      if (album != null) 'album': album,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (audioFormat != null) 'audio_format': audioFormat,
+      if (fileExtension != null) 'file_extension': fileExtension,
+      if (sampleRate != null) 'sample_rate': sampleRate,
+      if (bitDepth != null) 'bit_depth': bitDepth,
+      if (licenseInfo != null) 'license_info': licenseInfo,
+      if (attributionUrl != null) 'attribution_url': attributionUrl,
+      if (status != null) 'status': status,
+      if (localFilePath != null) 'local_file_path': localFilePath,
+      if (tempFilePath != null) 'temp_file_path': tempFilePath,
+      if (artworkPath != null) 'artwork_path': artworkPath,
+      if (artworkUrl != null) 'artwork_url': artworkUrl,
+      if (bytesDownloaded != null) 'bytes_downloaded': bytesDownloaded,
+      if (totalBytes != null) 'total_bytes': totalBytes,
+      if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
+      if (errorMessage != null) 'error_message': errorMessage,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (downloadedAt != null) 'downloaded_at': downloadedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DownloadedTracksCompanion copyWith({
+    Value<String>? trackId,
+    Value<String>? providerId,
+    Value<String>? externalId,
+    Value<String>? title,
+    Value<String>? artist,
+    Value<String>? album,
+    Value<int>? durationMs,
+    Value<String>? audioFormat,
+    Value<String>? fileExtension,
+    Value<String>? sampleRate,
+    Value<String>? bitDepth,
+    Value<String?>? licenseInfo,
+    Value<String?>? attributionUrl,
+    Value<String>? status,
+    Value<String?>? localFilePath,
+    Value<String?>? tempFilePath,
+    Value<String?>? artworkPath,
+    Value<String?>? artworkUrl,
+    Value<int>? bytesDownloaded,
+    Value<int?>? totalBytes,
+    Value<int>? fileSizeBytes,
+    Value<String?>? errorMessage,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? downloadedAt,
+    Value<int>? rowid,
+  }) {
+    return DownloadedTracksCompanion(
+      trackId: trackId ?? this.trackId,
+      providerId: providerId ?? this.providerId,
+      externalId: externalId ?? this.externalId,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      album: album ?? this.album,
+      durationMs: durationMs ?? this.durationMs,
+      audioFormat: audioFormat ?? this.audioFormat,
+      fileExtension: fileExtension ?? this.fileExtension,
+      sampleRate: sampleRate ?? this.sampleRate,
+      bitDepth: bitDepth ?? this.bitDepth,
+      licenseInfo: licenseInfo ?? this.licenseInfo,
+      attributionUrl: attributionUrl ?? this.attributionUrl,
+      status: status ?? this.status,
+      localFilePath: localFilePath ?? this.localFilePath,
+      tempFilePath: tempFilePath ?? this.tempFilePath,
+      artworkPath: artworkPath ?? this.artworkPath,
+      artworkUrl: artworkUrl ?? this.artworkUrl,
+      bytesDownloaded: bytesDownloaded ?? this.bytesDownloaded,
+      totalBytes: totalBytes ?? this.totalBytes,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      errorMessage: errorMessage ?? this.errorMessage,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      downloadedAt: downloadedAt ?? this.downloadedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (trackId.present) {
+      map['track_id'] = Variable<String>(trackId.value);
+    }
+    if (providerId.present) {
+      map['provider_id'] = Variable<String>(providerId.value);
+    }
+    if (externalId.present) {
+      map['external_id'] = Variable<String>(externalId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (artist.present) {
+      map['artist'] = Variable<String>(artist.value);
+    }
+    if (album.present) {
+      map['album'] = Variable<String>(album.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (audioFormat.present) {
+      map['audio_format'] = Variable<String>(audioFormat.value);
+    }
+    if (fileExtension.present) {
+      map['file_extension'] = Variable<String>(fileExtension.value);
+    }
+    if (sampleRate.present) {
+      map['sample_rate'] = Variable<String>(sampleRate.value);
+    }
+    if (bitDepth.present) {
+      map['bit_depth'] = Variable<String>(bitDepth.value);
+    }
+    if (licenseInfo.present) {
+      map['license_info'] = Variable<String>(licenseInfo.value);
+    }
+    if (attributionUrl.present) {
+      map['attribution_url'] = Variable<String>(attributionUrl.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (localFilePath.present) {
+      map['local_file_path'] = Variable<String>(localFilePath.value);
+    }
+    if (tempFilePath.present) {
+      map['temp_file_path'] = Variable<String>(tempFilePath.value);
+    }
+    if (artworkPath.present) {
+      map['artwork_path'] = Variable<String>(artworkPath.value);
+    }
+    if (artworkUrl.present) {
+      map['artwork_url'] = Variable<String>(artworkUrl.value);
+    }
+    if (bytesDownloaded.present) {
+      map['bytes_downloaded'] = Variable<int>(bytesDownloaded.value);
+    }
+    if (totalBytes.present) {
+      map['total_bytes'] = Variable<int>(totalBytes.value);
+    }
+    if (fileSizeBytes.present) {
+      map['file_size_bytes'] = Variable<int>(fileSizeBytes.value);
+    }
+    if (errorMessage.present) {
+      map['error_message'] = Variable<String>(errorMessage.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (downloadedAt.present) {
+      map['downloaded_at'] = Variable<DateTime>(downloadedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadedTracksCompanion(')
+          ..write('trackId: $trackId, ')
+          ..write('providerId: $providerId, ')
+          ..write('externalId: $externalId, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('album: $album, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('audioFormat: $audioFormat, ')
+          ..write('fileExtension: $fileExtension, ')
+          ..write('sampleRate: $sampleRate, ')
+          ..write('bitDepth: $bitDepth, ')
+          ..write('licenseInfo: $licenseInfo, ')
+          ..write('attributionUrl: $attributionUrl, ')
+          ..write('status: $status, ')
+          ..write('localFilePath: $localFilePath, ')
+          ..write('tempFilePath: $tempFilePath, ')
+          ..write('artworkPath: $artworkPath, ')
+          ..write('artworkUrl: $artworkUrl, ')
+          ..write('bytesDownloaded: $bytesDownloaded, ')
+          ..write('totalBytes: $totalBytes, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('errorMessage: $errorMessage, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('downloadedAt: $downloadedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2669,6 +4426,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PlaylistTracksTable playlistTracks = $PlaylistTracksTable(this);
   late final $TrackLyricsTable trackLyrics = $TrackLyricsTable(this);
   late final $AlbumArtworksTable albumArtworks = $AlbumArtworksTable(this);
+  late final $DownloadedTracksTable downloadedTracks = $DownloadedTracksTable(
+    this,
+  );
   late final Index idxTracksTitle = Index(
     'idx_tracks_title',
     'CREATE INDEX idx_tracks_title ON tracks (title)',
@@ -2697,6 +4457,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_playlist_tracks_order',
     'CREATE INDEX idx_playlist_tracks_order ON playlist_tracks (playlist_id, sort_order)',
   );
+  late final Index idxDownloadedTracksStatus = Index(
+    'idx_downloaded_tracks_status',
+    'CREATE INDEX idx_downloaded_tracks_status ON downloaded_tracks (status)',
+  );
+  late final Index idxDownloadedTracksDownloadedAt = Index(
+    'idx_downloaded_tracks_downloaded_at',
+    'CREATE INDEX idx_downloaded_tracks_downloaded_at ON downloaded_tracks (downloaded_at)',
+  );
+  late final Index idxDownloadedTracksArtist = Index(
+    'idx_downloaded_tracks_artist',
+    'CREATE INDEX idx_downloaded_tracks_artist ON downloaded_tracks (artist)',
+  );
+  late final Index idxDownloadedTracksAlbum = Index(
+    'idx_downloaded_tracks_album',
+    'CREATE INDEX idx_downloaded_tracks_album ON downloaded_tracks (album)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2707,6 +4483,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     playlistTracks,
     trackLyrics,
     albumArtworks,
+    downloadedTracks,
     idxTracksTitle,
     idxTracksArtist,
     idxTracksAlbum,
@@ -2714,6 +4491,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxTracksDateAdded,
     idxTracksDuration,
     idxPlaylistTracksOrder,
+    idxDownloadedTracksStatus,
+    idxDownloadedTracksDownloadedAt,
+    idxDownloadedTracksArtist,
+    idxDownloadedTracksAlbum,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4069,6 +5850,13 @@ typedef $$TrackLyricsTableCreateCompanionBuilder =
       Value<String?> plainLyrics,
       Value<String?> syncedLyrics,
       Value<String> source,
+      Value<String> lyricsStatus,
+      Value<bool> isInstrumental,
+      Value<int?> lrclibId,
+      Value<String?> trackName,
+      Value<String?> artistName,
+      Value<String?> albumName,
+      Value<double?> durationSeconds,
       required DateTime updatedAt,
       Value<int> rowid,
     });
@@ -4078,6 +5866,13 @@ typedef $$TrackLyricsTableUpdateCompanionBuilder =
       Value<String?> plainLyrics,
       Value<String?> syncedLyrics,
       Value<String> source,
+      Value<String> lyricsStatus,
+      Value<bool> isInstrumental,
+      Value<int?> lrclibId,
+      Value<String?> trackName,
+      Value<String?> artistName,
+      Value<String?> albumName,
+      Value<double?> durationSeconds,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -4108,6 +5903,41 @@ class $$TrackLyricsTableFilterComposer
 
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lyricsStatus => $composableBuilder(
+    column: $table.lyricsStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isInstrumental => $composableBuilder(
+    column: $table.isInstrumental,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lrclibId => $composableBuilder(
+    column: $table.lrclibId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackName => $composableBuilder(
+    column: $table.trackName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get artistName => $composableBuilder(
+    column: $table.artistName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get albumName => $composableBuilder(
+    column: $table.albumName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4146,6 +5976,41 @@ class $$TrackLyricsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get lyricsStatus => $composableBuilder(
+    column: $table.lyricsStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isInstrumental => $composableBuilder(
+    column: $table.isInstrumental,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lrclibId => $composableBuilder(
+    column: $table.lrclibId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackName => $composableBuilder(
+    column: $table.trackName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get artistName => $composableBuilder(
+    column: $table.artistName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get albumName => $composableBuilder(
+    column: $table.albumName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4176,6 +6041,35 @@ class $$TrackLyricsTableAnnotationComposer
 
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get lyricsStatus => $composableBuilder(
+    column: $table.lyricsStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isInstrumental => $composableBuilder(
+    column: $table.isInstrumental,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lrclibId =>
+      $composableBuilder(column: $table.lrclibId, builder: (column) => column);
+
+  GeneratedColumn<String> get trackName =>
+      $composableBuilder(column: $table.trackName, builder: (column) => column);
+
+  GeneratedColumn<String> get artistName => $composableBuilder(
+    column: $table.artistName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get albumName =>
+      $composableBuilder(column: $table.albumName, builder: (column) => column);
+
+  GeneratedColumn<double> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -4216,6 +6110,13 @@ class $$TrackLyricsTableTableManager
                 Value<String?> plainLyrics = const Value.absent(),
                 Value<String?> syncedLyrics = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String> lyricsStatus = const Value.absent(),
+                Value<bool> isInstrumental = const Value.absent(),
+                Value<int?> lrclibId = const Value.absent(),
+                Value<String?> trackName = const Value.absent(),
+                Value<String?> artistName = const Value.absent(),
+                Value<String?> albumName = const Value.absent(),
+                Value<double?> durationSeconds = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TrackLyricsCompanion(
@@ -4223,6 +6124,13 @@ class $$TrackLyricsTableTableManager
                 plainLyrics: plainLyrics,
                 syncedLyrics: syncedLyrics,
                 source: source,
+                lyricsStatus: lyricsStatus,
+                isInstrumental: isInstrumental,
+                lrclibId: lrclibId,
+                trackName: trackName,
+                artistName: artistName,
+                albumName: albumName,
+                durationSeconds: durationSeconds,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -4232,6 +6140,13 @@ class $$TrackLyricsTableTableManager
                 Value<String?> plainLyrics = const Value.absent(),
                 Value<String?> syncedLyrics = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String> lyricsStatus = const Value.absent(),
+                Value<bool> isInstrumental = const Value.absent(),
+                Value<int?> lrclibId = const Value.absent(),
+                Value<String?> trackName = const Value.absent(),
+                Value<String?> artistName = const Value.absent(),
+                Value<String?> albumName = const Value.absent(),
+                Value<double?> durationSeconds = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => TrackLyricsCompanion.insert(
@@ -4239,6 +6154,13 @@ class $$TrackLyricsTableTableManager
                 plainLyrics: plainLyrics,
                 syncedLyrics: syncedLyrics,
                 source: source,
+                lyricsStatus: lyricsStatus,
+                isInstrumental: isInstrumental,
+                lrclibId: lrclibId,
+                trackName: trackName,
+                artistName: artistName,
+                albumName: albumName,
+                durationSeconds: durationSeconds,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -4506,6 +6428,635 @@ typedef $$AlbumArtworksTableProcessedTableManager =
       AlbumArtwork,
       PrefetchHooks Function()
     >;
+typedef $$DownloadedTracksTableCreateCompanionBuilder =
+    DownloadedTracksCompanion Function({
+      required String trackId,
+      required String providerId,
+      required String externalId,
+      required String title,
+      required String artist,
+      required String album,
+      required int durationMs,
+      Value<String> audioFormat,
+      Value<String> fileExtension,
+      Value<String> sampleRate,
+      Value<String> bitDepth,
+      Value<String?> licenseInfo,
+      Value<String?> attributionUrl,
+      required String status,
+      Value<String?> localFilePath,
+      Value<String?> tempFilePath,
+      Value<String?> artworkPath,
+      Value<String?> artworkUrl,
+      Value<int> bytesDownloaded,
+      Value<int?> totalBytes,
+      Value<int> fileSizeBytes,
+      Value<String?> errorMessage,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> downloadedAt,
+      Value<int> rowid,
+    });
+typedef $$DownloadedTracksTableUpdateCompanionBuilder =
+    DownloadedTracksCompanion Function({
+      Value<String> trackId,
+      Value<String> providerId,
+      Value<String> externalId,
+      Value<String> title,
+      Value<String> artist,
+      Value<String> album,
+      Value<int> durationMs,
+      Value<String> audioFormat,
+      Value<String> fileExtension,
+      Value<String> sampleRate,
+      Value<String> bitDepth,
+      Value<String?> licenseInfo,
+      Value<String?> attributionUrl,
+      Value<String> status,
+      Value<String?> localFilePath,
+      Value<String?> tempFilePath,
+      Value<String?> artworkPath,
+      Value<String?> artworkUrl,
+      Value<int> bytesDownloaded,
+      Value<int?> totalBytes,
+      Value<int> fileSizeBytes,
+      Value<String?> errorMessage,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> downloadedAt,
+      Value<int> rowid,
+    });
+
+class $$DownloadedTracksTableFilterComposer
+    extends Composer<_$AppDatabase, $DownloadedTracksTable> {
+  $$DownloadedTracksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get trackId => $composableBuilder(
+    column: $table.trackId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get artist => $composableBuilder(
+    column: $table.artist,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get album => $composableBuilder(
+    column: $table.album,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioFormat => $composableBuilder(
+    column: $table.audioFormat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sampleRate => $composableBuilder(
+    column: $table.sampleRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bitDepth => $composableBuilder(
+    column: $table.bitDepth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get licenseInfo => $composableBuilder(
+    column: $table.licenseInfo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attributionUrl => $composableBuilder(
+    column: $table.attributionUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localFilePath => $composableBuilder(
+    column: $table.localFilePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tempFilePath => $composableBuilder(
+    column: $table.tempFilePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get artworkPath => $composableBuilder(
+    column: $table.artworkPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get artworkUrl => $composableBuilder(
+    column: $table.artworkUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bytesDownloaded => $composableBuilder(
+    column: $table.bytesDownloaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DownloadedTracksTableOrderingComposer
+    extends Composer<_$AppDatabase, $DownloadedTracksTable> {
+  $$DownloadedTracksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get trackId => $composableBuilder(
+    column: $table.trackId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get artist => $composableBuilder(
+    column: $table.artist,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get album => $composableBuilder(
+    column: $table.album,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioFormat => $composableBuilder(
+    column: $table.audioFormat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sampleRate => $composableBuilder(
+    column: $table.sampleRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bitDepth => $composableBuilder(
+    column: $table.bitDepth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get licenseInfo => $composableBuilder(
+    column: $table.licenseInfo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attributionUrl => $composableBuilder(
+    column: $table.attributionUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localFilePath => $composableBuilder(
+    column: $table.localFilePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tempFilePath => $composableBuilder(
+    column: $table.tempFilePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get artworkPath => $composableBuilder(
+    column: $table.artworkPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get artworkUrl => $composableBuilder(
+    column: $table.artworkUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bytesDownloaded => $composableBuilder(
+    column: $table.bytesDownloaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DownloadedTracksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DownloadedTracksTable> {
+  $$DownloadedTracksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get trackId =>
+      $composableBuilder(column: $table.trackId, builder: (column) => column);
+
+  GeneratedColumn<String> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get artist =>
+      $composableBuilder(column: $table.artist, builder: (column) => column);
+
+  GeneratedColumn<String> get album =>
+      $composableBuilder(column: $table.album, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get audioFormat => $composableBuilder(
+    column: $table.audioFormat,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sampleRate => $composableBuilder(
+    column: $table.sampleRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get bitDepth =>
+      $composableBuilder(column: $table.bitDepth, builder: (column) => column);
+
+  GeneratedColumn<String> get licenseInfo => $composableBuilder(
+    column: $table.licenseInfo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get attributionUrl => $composableBuilder(
+    column: $table.attributionUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get localFilePath => $composableBuilder(
+    column: $table.localFilePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tempFilePath => $composableBuilder(
+    column: $table.tempFilePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get artworkPath => $composableBuilder(
+    column: $table.artworkPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get artworkUrl => $composableBuilder(
+    column: $table.artworkUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get bytesDownloaded => $composableBuilder(
+    column: $table.bytesDownloaded,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$DownloadedTracksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DownloadedTracksTable,
+          DownloadedTrack,
+          $$DownloadedTracksTableFilterComposer,
+          $$DownloadedTracksTableOrderingComposer,
+          $$DownloadedTracksTableAnnotationComposer,
+          $$DownloadedTracksTableCreateCompanionBuilder,
+          $$DownloadedTracksTableUpdateCompanionBuilder,
+          (
+            DownloadedTrack,
+            BaseReferences<
+              _$AppDatabase,
+              $DownloadedTracksTable,
+              DownloadedTrack
+            >,
+          ),
+          DownloadedTrack,
+          PrefetchHooks Function()
+        > {
+  $$DownloadedTracksTableTableManager(
+    _$AppDatabase db,
+    $DownloadedTracksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DownloadedTracksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DownloadedTracksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DownloadedTracksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> trackId = const Value.absent(),
+                Value<String> providerId = const Value.absent(),
+                Value<String> externalId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> artist = const Value.absent(),
+                Value<String> album = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<String> audioFormat = const Value.absent(),
+                Value<String> fileExtension = const Value.absent(),
+                Value<String> sampleRate = const Value.absent(),
+                Value<String> bitDepth = const Value.absent(),
+                Value<String?> licenseInfo = const Value.absent(),
+                Value<String?> attributionUrl = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> localFilePath = const Value.absent(),
+                Value<String?> tempFilePath = const Value.absent(),
+                Value<String?> artworkPath = const Value.absent(),
+                Value<String?> artworkUrl = const Value.absent(),
+                Value<int> bytesDownloaded = const Value.absent(),
+                Value<int?> totalBytes = const Value.absent(),
+                Value<int> fileSizeBytes = const Value.absent(),
+                Value<String?> errorMessage = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> downloadedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DownloadedTracksCompanion(
+                trackId: trackId,
+                providerId: providerId,
+                externalId: externalId,
+                title: title,
+                artist: artist,
+                album: album,
+                durationMs: durationMs,
+                audioFormat: audioFormat,
+                fileExtension: fileExtension,
+                sampleRate: sampleRate,
+                bitDepth: bitDepth,
+                licenseInfo: licenseInfo,
+                attributionUrl: attributionUrl,
+                status: status,
+                localFilePath: localFilePath,
+                tempFilePath: tempFilePath,
+                artworkPath: artworkPath,
+                artworkUrl: artworkUrl,
+                bytesDownloaded: bytesDownloaded,
+                totalBytes: totalBytes,
+                fileSizeBytes: fileSizeBytes,
+                errorMessage: errorMessage,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                downloadedAt: downloadedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String trackId,
+                required String providerId,
+                required String externalId,
+                required String title,
+                required String artist,
+                required String album,
+                required int durationMs,
+                Value<String> audioFormat = const Value.absent(),
+                Value<String> fileExtension = const Value.absent(),
+                Value<String> sampleRate = const Value.absent(),
+                Value<String> bitDepth = const Value.absent(),
+                Value<String?> licenseInfo = const Value.absent(),
+                Value<String?> attributionUrl = const Value.absent(),
+                required String status,
+                Value<String?> localFilePath = const Value.absent(),
+                Value<String?> tempFilePath = const Value.absent(),
+                Value<String?> artworkPath = const Value.absent(),
+                Value<String?> artworkUrl = const Value.absent(),
+                Value<int> bytesDownloaded = const Value.absent(),
+                Value<int?> totalBytes = const Value.absent(),
+                Value<int> fileSizeBytes = const Value.absent(),
+                Value<String?> errorMessage = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> downloadedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DownloadedTracksCompanion.insert(
+                trackId: trackId,
+                providerId: providerId,
+                externalId: externalId,
+                title: title,
+                artist: artist,
+                album: album,
+                durationMs: durationMs,
+                audioFormat: audioFormat,
+                fileExtension: fileExtension,
+                sampleRate: sampleRate,
+                bitDepth: bitDepth,
+                licenseInfo: licenseInfo,
+                attributionUrl: attributionUrl,
+                status: status,
+                localFilePath: localFilePath,
+                tempFilePath: tempFilePath,
+                artworkPath: artworkPath,
+                artworkUrl: artworkUrl,
+                bytesDownloaded: bytesDownloaded,
+                totalBytes: totalBytes,
+                fileSizeBytes: fileSizeBytes,
+                errorMessage: errorMessage,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                downloadedAt: downloadedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DownloadedTracksTable, DownloadedTrack>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DownloadedTracksTable,
+                    DownloadedTrack
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DownloadedTracksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DownloadedTracksTable,
+      DownloadedTrack,
+      $$DownloadedTracksTableFilterComposer,
+      $$DownloadedTracksTableOrderingComposer,
+      $$DownloadedTracksTableAnnotationComposer,
+      $$DownloadedTracksTableCreateCompanionBuilder,
+      $$DownloadedTracksTableUpdateCompanionBuilder,
+      (
+        DownloadedTrack,
+        BaseReferences<_$AppDatabase, $DownloadedTracksTable, DownloadedTrack>,
+      ),
+      DownloadedTrack,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4520,4 +7071,6 @@ class $AppDatabaseManager {
       $$TrackLyricsTableTableManager(_db, _db.trackLyrics);
   $$AlbumArtworksTableTableManager get albumArtworks =>
       $$AlbumArtworksTableTableManager(_db, _db.albumArtworks);
+  $$DownloadedTracksTableTableManager get downloadedTracks =>
+      $$DownloadedTracksTableTableManager(_db, _db.downloadedTracks);
 }

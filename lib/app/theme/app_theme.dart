@@ -261,14 +261,37 @@ abstract final class AppTheme {
           ),
         ),
       ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: surfaceElevated,
+      dialogTheme: DialogThemeData(
+        backgroundColor: surfaceElevated.withValues(alpha: 0.94),
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: 0.12),
+            width: 0.8,
+          ),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaceElevated.withValues(alpha: 0.92),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: 0.10),
+            width: 0.8,
+          ),
+        ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: surfaceElevated,
-        side: const BorderSide(color: AppColors.darkBorder),
-        shape: const RoundedRectangleBorder(borderRadius: AppSpacing.roundedSm),
+        backgroundColor: Colors.white.withValues(alpha: 0.06),
+        selectedColor: primary.withValues(alpha: 0.20),
+        side: BorderSide(
+          color: Colors.white.withValues(alpha: 0.11),
+          width: 0.8,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         labelStyle: const TextStyle(
           fontSize: 12,
           color: AppColors.darkTextPrimary,

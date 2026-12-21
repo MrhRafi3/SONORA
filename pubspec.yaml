@@ -78,11 +78,9 @@ flutter_launcher_icons:
 
 flutter_native_splash:
   color: "#171717"
-  color_dark: "#171717"
   image: "assets/branding/adaptive_foreground.png"
   android_12:
     color: "#171717"
-    color_dark: "#171717"
     image: "assets/branding/adaptive_foreground.png"
 
 # The following section is specific to Flutter packages.
@@ -92,6 +90,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/branding/sonora_logo.png
 
   # Build-time branding assets (assets/branding/*) are consumed by
   # flutter_launcher_icons and flutter_native_splash; no unused raster assets

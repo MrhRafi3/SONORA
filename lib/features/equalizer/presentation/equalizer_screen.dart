@@ -37,7 +37,6 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: context.sonoraTheme.surfaceElevated,
           title: const Text('Save Custom Preset'),
           content: TextField(
             controller: _customPresetController,

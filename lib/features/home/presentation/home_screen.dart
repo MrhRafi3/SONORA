@@ -12,8 +12,10 @@ import '../../../shared/widgets/sonora_skeleton.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/presentation/collection_providers.dart';
+import '../../downloads/presentation/download_providers.dart';
 import '../../player/domain/ui_track.dart';
 import '../../player/presentation/player_state.dart';
+import '../data/taste_profile_service.dart';
 import 'home_providers.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -63,6 +65,11 @@ class HomeScreen extends ConsumerWidget {
       playerProvider.select((s) => s.track?.canonicalId),
     );
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
+    final activeDownloadCount = ref.watch(
+      downloadsProvider.select(
+        (s) => s.downloadingRecords.length + s.queuedRecords.length,
+      ),
+    );
 
     final now = DateTime.now();
     final heroArtwork =
@@ -111,442 +118,485 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
-          color: theme.colorScheme.primary,
-          onRefresh: () => ref.read(homeFeedProvider.notifier).loadFeed(),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            slivers: [
-              // Floating translucent top bar
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        'Home',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      const Spacer(),
-                      SonoraGlassIconButton(
-                        icon: Icons.cloud_done_outlined,
-                        tooltip: 'Online Streaming',
-                        onPressed: () => context.push('/settings/library'),
-                      ),
-                      const SizedBox(width: 8),
-                      SonoraGlassIconButton(
-                        icon: Icons.search_rounded,
-                        tooltip: 'Search',
-                        onPressed: () => context.go('/search'),
-                      ),
-                      const SizedBox(width: 8),
-                      const _HomeProfileAvatarButton(),
-                    ],
-                  ),
-                ),
+        child: RepaintBoundary(
+          child: RefreshIndicator(
+            color: theme.colorScheme.primary,
+            onRefresh: () => ref.read(homeFeedProvider.notifier).loadFeed(),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-
-              // Greeting & Date
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _greetingForHour(now.hour),
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _formatCurrentDate(now),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.62,
+              slivers: [
+                // Floating translucent top bar
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          'Home',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
                           ),
                         ),
-                      ),
-                    ],
+                        const Spacer(),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            SonoraGlassIconButton(
+                              key: const Key('home_downloads_button'),
+                              icon: Icons.cloud_download_outlined,
+                              tooltip: 'Downloads',
+                              onPressed: () => context.push('/downloads'),
+                            ),
+                            if (activeDownloadCount > 0)
+                              Positioned(
+                                right: 6,
+                                top: 6,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(width: 8),
+                        SonoraGlassIconButton(
+                          icon: Icons.search_rounded,
+                          tooltip: 'Search',
+                          onPressed: () => context.go('/search'),
+                        ),
+                        const SizedBox(width: 8),
+                        const _HomeProfileAvatarButton(),
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              // Infinite Radio Hero Card
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                  ),
-                  child: _InfiniteRadioCard(
-                    artworkUrl: heroArtwork,
-                    onPlay: () {
-                      final seeds = collection.recentlyPlayed.isNotEmpty
-                          ? collection.recentlyPlayed
-                          : feed.trendingTracks;
-                      ref
-                          .read(playerProvider.notifier)
-                          .startInfiniteRadio(seeds: seeds);
-                    },
-                  ),
-                ),
-              ),
-
-              // Quick Access Container
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: sonora.surfaceElevated.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withValues(alpha: 0.3),
-                      ),
+                // Greeting & Date
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            'Quick access',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                        Text(
+                          _greetingForHour(now.hour),
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          height: 178,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            children: [
-                              _QuickAccessCard(
-                                key: const Key('quick_access_liked'),
-                                title: 'Liked Songs',
-                                subtitle:
-                                    '${collection.likedSongs.length} tracks',
-                                icon: Icons.favorite_rounded,
-                                gradientColors: const [
-                                  Color(0xFF6B4249),
-                                  Color(0xFF3A2227),
-                                ],
-                                artworks: likedArtworks,
-                                onTap: () => context.push('/liked-songs'),
-                              ),
-                              const SizedBox(width: 12),
-                              _QuickAccessCard(
-                                key: const Key('quick_access_discover'),
-                                title: 'Discover',
-                                subtitle: 'Made for you',
-                                icon: Icons.explore_rounded,
-                                gradientColors: const [
-                                  Color(0xFF5D6242),
-                                  Color(0xFF2D301F),
-                                ],
-                                artworks: discoverArtworks,
-                                onTap: () => context.push('/discover'),
-                              ),
-                              const SizedBox(width: 12),
-                              _QuickAccessCard(
-                                key: const Key('quick_access_recent'),
-                                title: 'Recently Played',
-                                subtitle:
-                                    '${collection.recentlyPlayed.length} played',
-                                icon: Icons.history_rounded,
-                                gradientColors: const [
-                                  Color(0xFF4F465C),
-                                  Color(0xFF26212E),
-                                ],
-                                artworks: recentArtworks,
-                                onTap: () => context.push('/recently-played'),
-                              ),
-                              const SizedBox(width: 12),
-                              _QuickAccessCard(
-                                key: const Key('quick_access_playlists'),
-                                title: 'Playlists',
-                                subtitle:
-                                    '${collection.playlists.length} lists',
-                                icon: Icons.queue_music_rounded,
-                                gradientColors: const [
-                                  Color(0xFF3E5663),
-                                  Color(0xFF1D2930),
-                                ],
-                                artworks: playlistArtworks,
-                                onTap: () => context.go('/library'),
-                              ),
-                            ],
+                        const SizedBox(height: 2),
+                        Text(
+                          _formatCurrentDate(now),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.62,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
 
-              // Genre Chips
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 18, bottom: 8),
-                  child: SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                      ),
-                      itemCount: HomeFeedNotifier.genres.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final genre = HomeFeedNotifier.genres[index];
-                        final selected = feed.selectedGenre == genre;
-                        return ChoiceChip(
-                          label: Text(genre),
-                          selected: selected,
-                          showCheckmark: false,
-                          selectedColor: theme.colorScheme.primary.withValues(
-                            alpha: 0.22,
-                          ),
-                          backgroundColor: sonora.surfaceElevated,
-                          labelStyle: TextStyle(
-                            fontSize: 13,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: selected
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.8,
-                                  ),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: AppSpacing.roundedFull,
-                            side: BorderSide(
-                              color: selected
-                                  ? theme.colorScheme.primary.withValues(
-                                      alpha: 0.5,
-                                    )
-                                  : theme.colorScheme.outline.withValues(
-                                      alpha: 0.4,
-                                    ),
-                            ),
-                          ),
-                          onSelected: (_) => ref
-                              .read(homeFeedProvider.notifier)
-                              .selectGenre(genre),
-                        );
+                // Infinite Radio Hero Card
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                    ),
+                    child: _InfiniteRadioCard(
+                      artworkUrl: heroArtwork,
+                      onPlay: () {
+                        final seeds = collection.recentlyPlayed.isNotEmpty
+                            ? collection.recentlyPlayed
+                            : feed.trendingTracks;
+                        ref
+                            .read(playerProvider.notifier)
+                            .startInfiniteRadio(seeds: seeds);
                       },
                     ),
                   ),
                 ),
-              ),
 
-              // Continue Listening (if user has recent plays)
-              if (collection.recentlyPlayed.isNotEmpty)
+                // Quick Access Container
                 SliverToBoxAdapter(
-                  child: _SectionCarouselBlock(
-                    title: 'Continue listening',
-                    tracks: collection.recentlyPlayed.take(10).toList(),
-                    onTrackTap: (track) => ref
-                        .read(playerProvider.notifier)
-                        .playTrack(track, queue: collection.recentlyPlayed),
-                  ),
-                ),
-
-              // Quick Picks / Trending Songs header
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Quick picks',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: SonoraGlassContainer.card(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      borderRadius: BorderRadius.circular(24),
+                      tintColor: sonora.surfaceElevated.withValues(alpha: 0.72),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              'Quick access',
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            Text(
-                              'Trending songs worth playing',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.6,
+                          ),
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            height: 178,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              children: [
+                                _QuickAccessCard(
+                                  key: const Key('quick_access_liked'),
+                                  title: 'Liked Songs',
+                                  subtitle:
+                                      '${collection.likedSongs.length} tracks',
+                                  icon: Icons.favorite_rounded,
+                                  gradientColors: const [
+                                    Color(0xFF6B4249),
+                                    Color(0xFF3A2227),
+                                  ],
+                                  artworks: likedArtworks,
+                                  onTap: () => context.push('/liked-songs'),
                                 ),
-                              ),
+                                const SizedBox(width: 12),
+                                _QuickAccessCard(
+                                  key: const Key('quick_access_discover'),
+                                  title: 'Discover',
+                                  subtitle: 'Made for you',
+                                  icon: Icons.explore_rounded,
+                                  gradientColors: const [
+                                    Color(0xFF5D6242),
+                                    Color(0xFF2D301F),
+                                  ],
+                                  artworks: discoverArtworks,
+                                  onTap: () => context.push('/discover'),
+                                ),
+                                const SizedBox(width: 12),
+                                _QuickAccessCard(
+                                  key: const Key('quick_access_recent'),
+                                  title: 'Recently Played',
+                                  subtitle:
+                                      '${collection.recentlyPlayed.length} played',
+                                  icon: Icons.history_rounded,
+                                  gradientColors: const [
+                                    Color(0xFF4F465C),
+                                    Color(0xFF26212E),
+                                  ],
+                                  artworks: recentArtworks,
+                                  onTap: () => context.push('/recently-played'),
+                                ),
+                                const SizedBox(width: 12),
+                                _QuickAccessCard(
+                                  key: const Key('quick_access_playlists'),
+                                  title: 'Playlists',
+                                  subtitle:
+                                      '${collection.playlists.length} lists',
+                                  icon: Icons.queue_music_rounded,
+                                  gradientColors: const [
+                                    Color(0xFF3E5663),
+                                    Color(0xFF1D2930),
+                                  ],
+                                  artworks: playlistArtworks,
+                                  onTap: () => context.go('/library'),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                      if (feed.trendingTracks.isNotEmpty) ...[
-                        SonoraGlassIconButton(
-                          icon: Icons.shuffle_rounded,
-                          size: 36,
-                          iconSize: 18,
-                          tooltip: 'Shuffle',
-                          onPressed: () {
-                            final shuffled = List<UiTrack>.from(
-                              feed.trendingTracks,
-                            )..shuffle();
-                            ref
-                                .read(playerProvider.notifier)
-                                .playTrack(shuffled.first, queue: shuffled);
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        SonoraPillButton(
-                          label: 'Play all',
-                          icon: Icons.play_arrow_rounded,
-                          isSecondary: true,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          onPressed: () => ref
-                              .read(playerProvider.notifier)
-                              .playTrack(
-                                feed.trendingTracks.first,
-                                queue: feed.trendingTracks,
-                              ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-
-              // Trending Songs list or loading/error state
-              if (feed.isLoading && feed.trendingTracks.isEmpty)
-                const SliverToBoxAdapter(child: TrackListSkeleton(itemCount: 5))
-              else if (feed.errorMessage != null && feed.trendingTracks.isEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Container(
-                      padding: AppSpacing.insetsMd,
-                      decoration: BoxDecoration(
-                        color: sonora.surfaceElevated,
-                        borderRadius: AppSpacing.roundedLg,
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.wifi_off_rounded,
-                            size: 36,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            feed.errorMessage!,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 12),
-                          SonoraPillButton(
-                            label: 'Retry',
-                            icon: Icons.refresh_rounded,
-                            onPressed: () =>
-                                ref.read(homeFeedProvider.notifier).loadFeed(),
                           ),
                         ],
                       ),
                     ),
                   ),
-                )
-              else
-                SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final track = feed.trendingTracks[index];
-                    final isCurrent = currentTrackId == track.canonicalId;
-                    return TrackTile(
-                      track: track,
-                      isPlaying: isCurrent && isPlaying,
-                      onTap: () => ref
-                          .read(playerProvider.notifier)
-                          .playTrack(track, queue: feed.trendingTracks),
-                      onMoreOptions: () => showTrackOptionsSheet(
-                        context,
-                        ref,
-                        track,
-                        queue: feed.trendingTracks,
-                      ),
-                    );
-                  }, childCount: feed.trendingTracks.take(6).length),
                 ),
 
-              // Made For You / Discover Carousel
-              if (feed.discoverTracks.isNotEmpty)
+                // Genre Chips
                 SliverToBoxAdapter(
-                  child: _SectionCarouselBlock(
-                    title: 'Made for you',
-                    tracks: feed.discoverTracks,
-                    onTrackTap: (track) => ref
-                        .read(playerProvider.notifier)
-                        .playTrack(track, queue: feed.discoverTracks),
-                  ),
-                )
-              else if (feed.isLoading)
-                const SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.only(top: 16),
-                    child: CarouselSkeleton(),
+                    padding: const EdgeInsets.only(top: 18, bottom: 8),
+                    child: SizedBox(
+                      height: 38,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        itemCount: HomeFeedNotifier.genres.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final genre = HomeFeedNotifier.genres[index];
+                          final selected = feed.selectedGenre == genre;
+                          return ChoiceChip(
+                            label: Text(genre),
+                            selected: selected,
+                            showCheckmark: false,
+                            selectedColor: theme.colorScheme.primary.withValues(
+                              alpha: 0.22,
+                            ),
+                            backgroundColor: sonora.surfaceElevated,
+                            labelStyle: TextStyle(
+                              fontSize: 13,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: selected
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.8,
+                                    ),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: AppSpacing.roundedFull,
+                              side: BorderSide(
+                                color: selected
+                                    ? theme.colorScheme.primary.withValues(
+                                        alpha: 0.5,
+                                      )
+                                    : theme.colorScheme.outline.withValues(
+                                        alpha: 0.4,
+                                      ),
+                              ),
+                            ),
+                            onSelected: (_) => ref
+                                .read(homeFeedProvider.notifier)
+                                .selectGenre(genre),
+                          );
+                        },
+                      ),
+                    ),
                   ),
                 ),
 
-              // Recommended Albums
-              if (feed.recommendedAlbums.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _AlbumCarouselBlock(albums: feed.recommendedAlbums),
-                ),
+                // Personalized Recommendations (gradual cold-start -> personalized)
+                if (feed.personalizedTracks.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _SectionCarouselBlock(
+                      title: feed.personalizationMaturity >= 0.65
+                          ? 'Made for you'
+                          : 'Picked for you',
+                      tracks: feed.personalizedTracks.take(10).toList(),
+                      onTrackTap: (track) {
+                        ref
+                            .read(tasteProfileProvider.notifier)
+                            .recordRecommendationClick();
+                        ref
+                            .read(playerProvider.notifier)
+                            .playTrack(track, queue: feed.personalizedTracks);
+                      },
+                    ),
+                  ),
 
-              // Popular Artists
-              if (feed.popularArtists.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _ArtistCarouselBlock(artists: feed.popularArtists),
-                ),
+                // Continue Listening (if user has recent plays)
+                if (collection.recentlyPlayed.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _SectionCarouselBlock(
+                      title: 'Continue listening',
+                      tracks: collection.recentlyPlayed.take(10).toList(),
+                      onTrackTap: (track) => ref
+                          .read(playerProvider.notifier)
+                          .playTrack(track, queue: collection.recentlyPlayed),
+                    ),
+                  ),
 
-              // New Releases
-              if (feed.newReleaseTracks.isNotEmpty)
+                // Quick Picks / Trending Songs header
                 SliverToBoxAdapter(
-                  child: _SectionCarouselBlock(
-                    title: 'New releases',
-                    tracks: feed.newReleaseTracks,
-                    onTrackTap: (track) => ref
-                        .read(playerProvider.notifier)
-                        .playTrack(track, queue: feed.newReleaseTracks),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Quick picks',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'Trending songs worth playing',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.6,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (feed.trendingTracks.isNotEmpty) ...[
+                          SonoraGlassIconButton(
+                            icon: Icons.shuffle_rounded,
+                            size: 36,
+                            iconSize: 18,
+                            tooltip: 'Shuffle',
+                            onPressed: () {
+                              final shuffled = List<UiTrack>.from(
+                                feed.trendingTracks,
+                              )..shuffle();
+                              ref
+                                  .read(playerProvider.notifier)
+                                  .playTrack(shuffled.first, queue: shuffled);
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          SonoraPillButton(
+                            label: 'Play all',
+                            icon: Icons.play_arrow_rounded,
+                            isSecondary: true,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            onPressed: () => ref
+                                .read(playerProvider.notifier)
+                                .playTrack(
+                                  feed.trendingTracks.first,
+                                  queue: feed.trendingTracks,
+                                ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 172)),
-            ],
+                // Trending Songs list or loading/error state
+                if (feed.isLoading && feed.trendingTracks.isEmpty)
+                  const SliverToBoxAdapter(
+                    child: TrackListSkeleton(itemCount: 5),
+                  )
+                else if (feed.errorMessage != null &&
+                    feed.trendingTracks.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Container(
+                        padding: AppSpacing.insetsMd,
+                        decoration: BoxDecoration(
+                          color: sonora.surfaceElevated,
+                          borderRadius: AppSpacing.roundedLg,
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.wifi_off_rounded,
+                              size: 36,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              feed.errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: 12),
+                            SonoraPillButton(
+                              label: 'Retry',
+                              icon: Icons.refresh_rounded,
+                              onPressed: () => ref
+                                  .read(homeFeedProvider.notifier)
+                                  .loadFeed(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final track = feed.trendingTracks[index];
+                      final isCurrent = currentTrackId == track.canonicalId;
+                      return TrackTile(
+                        track: track,
+                        isPlaying: isCurrent && isPlaying,
+                        onTap: () => ref
+                            .read(playerProvider.notifier)
+                            .playTrack(track, queue: feed.trendingTracks),
+                        onMoreOptions: () => showTrackOptionsSheet(
+                          context,
+                          ref,
+                          track,
+                          queue: feed.trendingTracks,
+                        ),
+                      );
+                    }, childCount: feed.trendingTracks.take(6).length),
+                  ),
+
+                // Made For You / Discover Carousel
+                if (feed.discoverTracks.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _SectionCarouselBlock(
+                      title: 'Made for you',
+                      tracks: feed.discoverTracks,
+                      onTrackTap: (track) => ref
+                          .read(playerProvider.notifier)
+                          .playTrack(track, queue: feed.discoverTracks),
+                    ),
+                  )
+                else if (feed.isLoading)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 16),
+                      child: CarouselSkeleton(),
+                    ),
+                  ),
+
+                // Recommended Albums
+                if (feed.recommendedAlbums.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _AlbumCarouselBlock(albums: feed.recommendedAlbums),
+                  ),
+
+                // Popular Artists
+                if (feed.popularArtists.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _ArtistCarouselBlock(artists: feed.popularArtists),
+                  ),
+
+                // New Releases
+                if (feed.newReleaseTracks.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _SectionCarouselBlock(
+                      title: 'New releases',
+                      tracks: feed.newReleaseTracks,
+                      onTrackTap: (track) => ref
+                          .read(playerProvider.notifier)
+                          .playTrack(track, queue: feed.newReleaseTracks),
+                    ),
+                  ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 172)),
+              ],
+            ),
           ),
         ),
       ),

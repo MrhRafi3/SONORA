@@ -140,7 +140,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                         borderRadius: BorderRadius.circular(34),
                         child: SonoraGlassContainer(
                           borderRadius: BorderRadius.circular(34),
-                          blurSigma: 20,
+                          blurSigma: 12,
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 64),
                             child: Stack(

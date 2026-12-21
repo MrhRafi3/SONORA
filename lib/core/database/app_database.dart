@@ -8,7 +8,14 @@ import 'tables.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [Tracks, Playlists, PlaylistTracks, TrackLyrics, AlbumArtworks],
+  tables: [
+    Tracks,
+    Playlists,
+    PlaylistTracks,
+    TrackLyrics,
+    AlbumArtworks,
+    DownloadedTracks,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
@@ -17,7 +24,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -26,6 +33,18 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(trackLyrics);
         await m.createTable(albumArtworks);
+      }
+      if (from < 3) {
+        await m.createTable(downloadedTracks);
+        if (from >= 2) {
+          await m.addColumn(trackLyrics, trackLyrics.lyricsStatus);
+          await m.addColumn(trackLyrics, trackLyrics.isInstrumental);
+          await m.addColumn(trackLyrics, trackLyrics.lrclibId);
+          await m.addColumn(trackLyrics, trackLyrics.trackName);
+          await m.addColumn(trackLyrics, trackLyrics.artistName);
+          await m.addColumn(trackLyrics, trackLyrics.albumName);
+          await m.addColumn(trackLyrics, trackLyrics.durationSeconds);
+        }
       }
     },
   );
@@ -389,13 +408,37 @@ class AppDatabase extends _$AppDatabase {
     String? plainLyrics,
     String? syncedLyrics,
     String source = 'lrclib',
+    String? lyricsStatus,
+    bool isInstrumental = false,
+    int? lrclibId,
+    String? trackName,
+    String? artistName,
+    String? albumName,
+    double? durationSeconds,
   }) {
+    final effectiveStatus =
+        lyricsStatus ??
+        (isInstrumental
+            ? 'instrumental'
+            : (syncedLyrics != null && syncedLyrics.trim().isNotEmpty)
+            ? 'synced'
+            : (plainLyrics != null && plainLyrics.trim().isNotEmpty)
+            ? 'plain'
+            : 'not_found');
+
     return into(trackLyrics).insertOnConflictUpdate(
       TrackLyricsCompanion(
         trackId: Value(trackId),
         plainLyrics: Value(plainLyrics),
         syncedLyrics: Value(syncedLyrics),
         source: Value(source),
+        lyricsStatus: Value(effectiveStatus),
+        isInstrumental: Value(isInstrumental),
+        lrclibId: Value(lrclibId),
+        trackName: Value(trackName),
+        artistName: Value(artistName),
+        albumName: Value(albumName),
+        durationSeconds: Value(durationSeconds),
         updatedAt: Value(DateTime.now()),
       ),
     );
@@ -403,6 +446,62 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> deleteLyricsForTrack(String trackId) {
     return (delete(trackLyrics)..where((l) => l.trackId.equals(trackId))).go();
+  }
+
+  // --- Downloaded Tracks Operations ---
+
+  Stream<List<DownloadedTrack>> watchAllDownloadedTracks() {
+    return (select(downloadedTracks)..orderBy([
+          (d) => OrderingTerm.desc(d.downloadedAt),
+          (d) => OrderingTerm.desc(d.updatedAt),
+        ]))
+        .watch();
+  }
+
+  Future<List<DownloadedTrack>> getAllDownloadedTracks() {
+    return (select(downloadedTracks)..orderBy([
+          (d) => OrderingTerm.desc(d.downloadedAt),
+          (d) => OrderingTerm.desc(d.updatedAt),
+        ]))
+        .get();
+  }
+
+  Future<DownloadedTrack?> getDownloadedTrackById(String trackId) {
+    return (select(
+      downloadedTracks,
+    )..where((d) => d.trackId.equals(trackId))).getSingleOrNull();
+  }
+
+  Future<int> upsertDownloadedTrack(DownloadedTracksCompanion entry) {
+    return into(downloadedTracks).insertOnConflictUpdate(entry);
+  }
+
+  Future<int> updateDownloadedTrack(
+    String trackId,
+    DownloadedTracksCompanion companion,
+  ) {
+    return (update(
+      downloadedTracks,
+    )..where((d) => d.trackId.equals(trackId))).write(companion);
+  }
+
+  Future<int> deleteDownloadedTrack(String trackId) {
+    return (delete(
+      downloadedTracks,
+    )..where((d) => d.trackId.equals(trackId))).go();
+  }
+
+  Future<int> deleteDownloadedTracks(List<String> trackIds) {
+    if (trackIds.isEmpty) return Future.value(0);
+    return (delete(
+      downloadedTracks,
+    )..where((d) => d.trackId.isIn(trackIds))).go();
+  }
+
+  Future<int> deleteCompletedDownloads() {
+    return (delete(
+      downloadedTracks,
+    )..where((d) => d.status.equals('completed'))).go();
   }
 
   // --- Album Artworks Operations ---

@@ -82,7 +82,7 @@ class MetadataRepository {
   }) async {
     if (!forceRefresh) {
       final cached = await getCachedLyrics(trackId);
-      if (cached != null && !cached.isEmpty) return cached;
+      if (cached != null && cached.isTerminalCached) return cached;
 
       final negExpiry = _lyricsNegativeCache[trackId];
       if (negExpiry != null && DateTime.now().isBefore(negExpiry)) {
@@ -133,15 +133,126 @@ class MetadataRepository {
 
     final best = results.firstWhere(
       (r) => r.isSynced,
-      orElse: () => results.first,
+      orElse: () => results.firstWhere(
+        (r) => r.plainLyrics?.trim().isNotEmpty ?? false,
+        orElse: () => results.first,
+      ),
     );
     await saveLyrics(
       trackId: trackId,
       plainLyrics: best.plainLyrics,
       syncedLyrics: best.syncedLyrics,
       source: 'lrclib_auto',
+      isInstrumental: best.instrumental,
+      lyricsStatus: best.instrumental
+          ? LyricsAvailabilityStatus.instrumental.toDbValue()
+          : (best.isSynced
+                ? LyricsAvailabilityStatus.synced.toDbValue()
+                : LyricsAvailabilityStatus.plain.toDbValue()),
+      lrclibId: best.id > 0 ? best.id : null,
+      trackName: best.trackName,
+      artistName: best.artistName,
+      albumName: best.albumName,
+      durationSeconds: best.duration > 0 ? best.duration : null,
     );
     return getCachedLyrics(trackId);
+  }
+
+  /// Fetches and persists lyrics for offline playback when downloading a track.
+  ///
+  /// 1. Returns immediately if synced, plain, instrumental, or not-found state
+  ///    is already cached locally (avoiding unnecessary LRCLIB API calls).
+  /// 2. Queries `/api/get` exact match first, falling back to `/api/search`.
+  /// 3. Persists original LRC timestamps, plain lyrics, instrumental state,
+  ///    and LRCLIB metadata (or `not_found` when LRCLIB has no matches).
+  Future<TrackLyricsData?> fetchAndCacheLyricsForOffline({
+    required String trackId,
+    required String title,
+    required String artist,
+    String? album,
+    Duration? duration,
+  }) async {
+    final existing = await getCachedLyrics(trackId);
+    if (existing != null && existing.isTerminalCached) {
+      return existing;
+    }
+
+    try {
+      final exact = await lrclibClient.getExactLyrics(
+        title: title,
+        artist: artist,
+        album: album,
+        duration: duration,
+      );
+
+      LrclibSearchResult? chosen;
+      var source = 'lrclib_exact';
+      if (exact != null &&
+          exact.hasContent &&
+          exact.isExactMatch(
+            targetTitle: title,
+            targetArtist: artist,
+            targetDuration: duration,
+          )) {
+        chosen = exact;
+      } else {
+        final candidates = await searchOnlineLyrics(
+          trackId: trackId,
+          title: title,
+          artist: artist,
+          album: album,
+          duration: duration,
+        );
+        if (candidates.isNotEmpty) {
+          chosen = candidates.firstWhere(
+            (r) => r.isSynced,
+            orElse: () => candidates.firstWhere(
+              (r) => r.plainLyrics?.trim().isNotEmpty ?? false,
+              orElse: () => candidates.first,
+            ),
+          );
+          source = 'lrclib_offline';
+        }
+      }
+
+      if (chosen == null) {
+        await saveLyrics(
+          trackId: trackId,
+          source: 'lrclib_offline',
+          lyricsStatus: LyricsAvailabilityStatus.notFound.toDbValue(),
+          isInstrumental: false,
+        );
+        return await getCachedLyrics(trackId);
+      }
+
+      final status = chosen.instrumental
+          ? LyricsAvailabilityStatus.instrumental
+          : (chosen.isSynced
+                ? LyricsAvailabilityStatus.synced
+                : (chosen.plainLyrics?.trim().isNotEmpty ?? false)
+                ? LyricsAvailabilityStatus.plain
+                : LyricsAvailabilityStatus.notFound);
+
+      await saveLyrics(
+        trackId: trackId,
+        plainLyrics: chosen.plainLyrics,
+        syncedLyrics: chosen.syncedLyrics,
+        source: source,
+        lyricsStatus: status.toDbValue(),
+        isInstrumental: chosen.instrumental,
+        lrclibId: chosen.id > 0 ? chosen.id : null,
+        trackName: chosen.trackName.isNotEmpty ? chosen.trackName : null,
+        artistName: chosen.artistName.isNotEmpty ? chosen.artistName : null,
+        albumName: chosen.albumName.isNotEmpty ? chosen.albumName : null,
+        durationSeconds: chosen.duration > 0 ? chosen.duration : null,
+      );
+      return await getCachedLyrics(trackId);
+    } catch (e) {
+      debugPrint(
+        '[MetadataRepository] fetchAndCacheLyricsForOffline failed: $e',
+      );
+      return null;
+    }
   }
 
   /// Watches persistent lyrics for [trackId]. Emits offline whenever database updates.
@@ -209,6 +320,17 @@ class MetadataRepository {
         plainLyrics: exact.plainLyrics,
         syncedLyrics: exact.syncedLyrics,
         source: 'lrclib_exact',
+        isInstrumental: exact.instrumental,
+        lyricsStatus: exact.instrumental
+            ? LyricsAvailabilityStatus.instrumental.toDbValue()
+            : (exact.isSynced
+                  ? LyricsAvailabilityStatus.synced.toDbValue()
+                  : LyricsAvailabilityStatus.plain.toDbValue()),
+        lrclibId: exact.id > 0 ? exact.id : null,
+        trackName: exact.trackName,
+        artistName: exact.artistName,
+        albumName: exact.albumName,
+        durationSeconds: exact.duration > 0 ? exact.duration : null,
       );
       return getCachedLyrics(trackId);
     }
@@ -222,12 +344,32 @@ class MetadataRepository {
     String? plainLyrics,
     String? syncedLyrics,
     String source = 'lrclib',
+    String? lyricsStatus,
+    bool isInstrumental = false,
+    int? lrclibId,
+    String? trackName,
+    String? artistName,
+    String? albumName,
+    double? durationSeconds,
   }) async {
+    final effectiveStatus = LyricsAvailabilityStatus.fromDbValue(
+      lyricsStatus,
+      isInstrumental: isInstrumental,
+      syncedLyrics: syncedLyrics,
+      plainLyrics: plainLyrics,
+    );
     await database.saveLyrics(
       trackId: trackId,
       plainLyrics: plainLyrics,
       syncedLyrics: syncedLyrics,
       source: source,
+      lyricsStatus: effectiveStatus.toDbValue(),
+      isInstrumental: isInstrumental,
+      lrclibId: lrclibId,
+      trackName: trackName,
+      artistName: artistName,
+      albumName: albumName,
+      durationSeconds: durationSeconds,
     );
     _storeMemoryLyrics(
       TrackLyricsData(
@@ -235,6 +377,13 @@ class MetadataRepository {
         plainLyrics: plainLyrics,
         syncedLyrics: syncedLyrics,
         source: source,
+        status: effectiveStatus,
+        isInstrumental: isInstrumental,
+        lrclibId: lrclibId,
+        trackName: trackName,
+        artistName: artistName,
+        albumName: albumName,
+        durationSeconds: durationSeconds,
         updatedAt: DateTime.now(),
       ),
     );
@@ -248,11 +397,24 @@ class MetadataRepository {
   }
 
   TrackLyricsData _mapRowToLyrics(TrackLyric row) {
+    final status = LyricsAvailabilityStatus.fromDbValue(
+      row.lyricsStatus,
+      isInstrumental: row.isInstrumental,
+      syncedLyrics: row.syncedLyrics,
+      plainLyrics: row.plainLyrics,
+    );
     return TrackLyricsData(
       trackId: row.trackId,
       plainLyrics: row.plainLyrics,
       syncedLyrics: row.syncedLyrics,
       source: row.source,
+      status: status,
+      isInstrumental: row.isInstrumental,
+      lrclibId: row.lrclibId,
+      trackName: row.trackName,
+      artistName: row.artistName,
+      albumName: row.albumName,
+      durationSeconds: row.durationSeconds,
       updatedAt: row.updatedAt,
     );
   }

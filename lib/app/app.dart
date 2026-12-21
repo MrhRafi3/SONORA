@@ -58,19 +58,31 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
 /// Uses a single cohesive Dynamic Dark Gray theme derived from the active
 /// track's artwork, and warms collection/home providers in the background
 /// during splash without blocking first frame rendering.
-class SonoraApp extends ConsumerWidget {
+class SonoraApp extends ConsumerStatefulWidget {
   const SonoraApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SonoraApp> createState() => _SonoraAppState();
+}
+
+class _SonoraAppState extends ConsumerState<SonoraApp> {
+  @override
+  void initState() {
+    super.initState();
+    if (!isFlutterTest) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(onlineCollectionProvider);
+        ref.read(homeFeedProvider);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final themeAccent = ref.watch(themeAccentProvider);
     final dynamicPalette = ref.watch(dynamicThemeProvider);
-
-    if (!isFlutterTest) {
-      ref.read(onlineCollectionProvider);
-      ref.read(homeFeedProvider);
-    }
 
     final activeTheme = AppTheme.buildDarkTheme(
       accent: themeAccent,

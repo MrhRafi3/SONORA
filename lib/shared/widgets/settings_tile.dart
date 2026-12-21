@@ -42,11 +42,19 @@ class SettingsTile extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: sonora.surfaceElevated,
+                color: sonora.surfaceElevated.withValues(alpha: 0.78),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.08),
+                    Colors.white.withValues(alpha: 0.015),
+                  ],
+                ),
                 borderRadius: AppSpacing.roundedSm,
                 border: Border.all(
-                  color: effectiveIconColor.withValues(alpha: 0.2),
-                  width: 1,
+                  color: effectiveIconColor.withValues(alpha: 0.24),
+                  width: 0.8,
                 ),
               ),
               child: Icon(icon, size: 20, color: effectiveIconColor),

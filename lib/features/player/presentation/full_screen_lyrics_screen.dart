@@ -5,6 +5,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../shared/widgets/animated_play_pause_button.dart';
 import '../../../shared/widgets/sonora_artwork.dart';
+import '../../../shared/widgets/sonora_glass.dart';
 import 'player_state.dart';
 import 'widgets/live_lyrics_view.dart';
 
@@ -43,11 +44,19 @@ class FullScreenLyricsScreen extends ConsumerWidget {
         child: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
+              SonoraGlassContainer.card(
+                margin: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.xs,
                 ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: 6,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [],
                 child: Row(
                   children: [
                     IconButton(
@@ -57,6 +66,7 @@ class FullScreenLyricsScreen extends ConsumerWidget {
                     SonoraArtwork(
                       size: 38,
                       borderRadius: AppSpacing.roundedSm,
+                      artworkPath: track.artworkPath,
                       artworkUrl: track.artworkUrl,
                     ),
                     const SizedBox(width: 12),
@@ -89,8 +99,10 @@ class FullScreenLyricsScreen extends ConsumerWidget {
                 ),
               ),
               Expanded(child: LiveLyricsView(track: track, isFullScreen: true)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              SonoraGlassContainer.card(
+                margin: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                borderRadius: BorderRadius.circular(22),
                 child: Column(
                   children: [
                     _LyricsProgressStrip(),

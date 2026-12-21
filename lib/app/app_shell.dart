@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../app/theme/app_spacing.dart';
 import '../app/theme/app_theme.dart';
+import '../core/services/connectivity_service.dart';
 import '../core/utils/platform_env.dart';
 import '../features/library/presentation/library_providers.dart';
 import '../features/player/presentation/player_state.dart';
@@ -37,6 +38,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     super.initState();
     _lifecycleListener = AppLifecycleListener(
       onResume: () {
+        if (!mounted) return;
+        ref.read(connectivityProvider.notifier).refresh();
         if (!isFlutterTest &&
             ref.read(updatePlatformBridgeProvider).supportsUpdateCheck) {
           ref.read(updateProvider.notifier).checkForUpdates(manual: false);
@@ -733,7 +736,7 @@ class _VerticalFloatingCapsule extends ConsumerWidget {
       width: 62,
       child: SonoraGlassContainer(
         borderRadius: BorderRadius.circular(32),
-        blurSigma: 24,
+        blurSigma: 12,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -850,7 +853,7 @@ class _FloatingGlassNavBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18),
         child: SonoraGlassContainer(
           borderRadius: BorderRadius.circular(42),
-          blurSigma: 24,
+          blurSigma: 12,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,

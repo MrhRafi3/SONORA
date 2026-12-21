@@ -15,6 +15,8 @@ import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/domain/collection_models.dart';
 import '../../collection/presentation/collection_providers.dart';
+import '../../downloads/presentation/downloads_screen.dart';
+import '../../downloads/presentation/widgets/collection_download_button.dart';
 import '../../library/domain/entities.dart';
 import '../../library/presentation/library_providers.dart';
 import '../../player/domain/ui_track.dart';
@@ -24,6 +26,7 @@ import '../../playlists/presentation/widgets/playlist_editor_dialog.dart';
 enum LibraryTab {
   playlists,
   liked,
+  downloads,
   albums,
   artists,
   history,
@@ -173,6 +176,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   currentTrackId,
                   isPlaying,
                 ),
+                LibraryTab.downloads => const DownloadsScreen(
+                  standalone: false,
+                ),
                 LibraryTab.albums => _buildAlbumsTab(
                   context,
                   collection.savedAlbums,
@@ -208,6 +214,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return switch (tab) {
       LibraryTab.playlists => 'Playlists',
       LibraryTab.liked => 'Liked Songs',
+      LibraryTab.downloads => 'Downloads',
       LibraryTab.albums => 'Albums',
       LibraryTab.artists => 'Artists',
       LibraryTab.history => 'History',
@@ -495,11 +502,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: IconButton(
-            icon: const Icon(Icons.delete_outline_rounded),
-            onPressed: () => ref
-                .read(onlineCollectionProvider.notifier)
-                .toggleSaveAlbum(album),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CollectionDownloadButton(tracks: album.tracks, compact: true),
+              IconButton(
+                icon: const Icon(Icons.delete_outline_rounded),
+                onPressed: () => ref
+                    .read(onlineCollectionProvider.notifier)
+                    .toggleSaveAlbum(album),
+              ),
+            ],
           ),
           onTap: () {
             if (album.tracks.isNotEmpty) {

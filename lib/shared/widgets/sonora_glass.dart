@@ -1,16 +1,16 @@
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 
-/// Liquid-glass translucent surface for floating chrome (mini-player, floating navbar).
-///
-/// Renders soft frosted glass with subtle specular inner highlight and diffused shadow,
-/// adapting cleanly to both Light and Dark themes without harsh rectangular borders.
+/// Liquid-glass translucent surface for floating chrome (mini-player, floating navbar)
+/// and lightweight zero-blur specular glass cards ([SonoraGlassContainer.card])
+/// safe for use inside scrollable lists on mid-range Android GPUs.
 class SonoraGlassContainer extends StatelessWidget {
   const SonoraGlassContainer({
     super.key,
     required this.child,
     this.borderRadius = const BorderRadius.all(Radius.circular(32)),
     this.padding,
+    this.margin,
     this.enableBlur = true,
     this.blurSigma = 22.0,
     this.tintColor,
@@ -18,9 +18,26 @@ class SonoraGlassContainer extends StatelessWidget {
     this.boxShadow,
   });
 
+  /// Scroll-safe Liquid Glass card surface without `BackdropFilter`.
+  ///
+  /// Uses a translucent dark tint, subtle top-edge specular gradient, and crisp
+  /// hairline border for consistent depth at 60/120 FPS inside lists and grids.
+  const SonoraGlassContainer.card({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(Radius.circular(20)),
+    this.padding,
+    this.margin,
+    this.tintColor,
+    this.borderColor,
+    this.boxShadow,
+  }) : enableBlur = false,
+       blurSigma = 0.0;
+
   final Widget child;
   final BorderRadius borderRadius;
   final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
   final bool enableBlur;
   final double blurSigma;
   final Color? tintColor;
@@ -34,12 +51,14 @@ class SonoraGlassContainer extends StatelessWidget {
     final effectiveTint =
         tintColor ??
         (isDark
-            ? theme.colorScheme.surface.withValues(alpha: 0.72)
+            ? theme.colorScheme.surface.withValues(
+                alpha: enableBlur ? 0.72 : 0.78,
+              )
             : const Color(0xE0F8FAFC));
     final effectiveBorder =
         borderColor ??
         (isDark
-            ? Colors.white.withValues(alpha: 0.10)
+            ? Colors.white.withValues(alpha: enableBlur ? 0.10 : 0.11)
             : const Color(0xFFD5DCE2));
 
     final container = Container(
@@ -52,8 +71,8 @@ class SonoraGlassContainer extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: isDark
               ? [
-                  Colors.white.withValues(alpha: 0.09),
-                  Colors.white.withValues(alpha: 0.02),
+                  Colors.white.withValues(alpha: enableBlur ? 0.09 : 0.075),
+                  Colors.white.withValues(alpha: enableBlur ? 0.02 : 0.015),
                 ]
               : [
                   Colors.white.withValues(alpha: 0.75),
@@ -75,21 +94,49 @@ class SonoraGlassContainer extends StatelessWidget {
           : container,
     );
 
-    return DecoratedBox(
+    final decorated = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         boxShadow:
             boxShadow ??
             [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),
-                blurRadius: 26,
+                color: Colors.black.withValues(
+                  alpha: isDark ? (enableBlur ? 0.36 : 0.22) : 0.10,
+                ),
+                blurRadius: enableBlur ? 26 : 16,
                 spreadRadius: -2,
-                offset: const Offset(0, 10),
+                offset: Offset(0, enableBlur ? 10 : 5),
               ),
             ],
       ),
       child: wrapped,
+    );
+
+    if (margin != null) {
+      return Padding(padding: margin!, child: decorated);
+    }
+    return decorated;
+  }
+}
+
+/// Subtle translucent drag handle for SONORA Liquid Glass bottom sheets.
+class SonoraGlassSheetHandle extends StatelessWidget {
+  const SonoraGlassSheetHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Center(
+      child: Container(
+        width: 36,
+        height: 4,
+        margin: const EdgeInsets.only(top: 10, bottom: 4),
+        decoration: BoxDecoration(
+          color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.22),
+          borderRadius: BorderRadius.circular(999),
+        ),
+      ),
     );
   }
 }

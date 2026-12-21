@@ -12,11 +12,13 @@ import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/domain/collection_models.dart';
 import '../../collection/presentation/collection_providers.dart';
+import '../../downloads/presentation/download_providers.dart';
+import '../../downloads/presentation/widgets/collection_download_button.dart';
 import '../../player/domain/ui_track.dart';
 import '../../player/presentation/player_state.dart';
 import 'widgets/playlist_editor_dialog.dart';
 
-class PlaylistDetailScreen extends ConsumerWidget {
+class PlaylistDetailScreen extends ConsumerStatefulWidget {
   const PlaylistDetailScreen({
     super.key,
     required this.playlistId,
@@ -28,9 +30,16 @@ class PlaylistDetailScreen extends ConsumerWidget {
   final String initialTitle;
   final bool isSmart;
 
+  @override
+  ConsumerState<PlaylistDetailScreen> createState() =>
+      _PlaylistDetailScreenState();
+}
+
+class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
+  bool _offlineOnly = false;
+
   Future<void> _editPlaylist(
     BuildContext context,
-    WidgetRef ref,
     OnlinePlaylist playlist,
   ) async {
     final result = await showSonoraOverlayDialog<PlaylistEditorResult>(
@@ -69,7 +78,6 @@ class PlaylistDetailScreen extends ConsumerWidget {
 
   Future<void> _confirmDeletePlaylist(
     BuildContext context,
-    WidgetRef ref,
     OnlinePlaylist playlist,
   ) async {
     final confirmed = await showSonoraOverlayDialog<bool>(
@@ -104,19 +112,20 @@ class PlaylistDetailScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final sonora = context.sonoraTheme;
     final collection = ref.watch(onlineCollectionProvider);
-    final playlist = collection.playlistById(playlistId);
+    final playlist = collection.playlistById(widget.playlistId);
     final currentTrackId = ref.watch(
       playerProvider.select((s) => s.track?.canonicalId),
     );
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
+    final downloads = ref.watch(downloadsProvider);
 
     if (playlist == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(initialTitle)),
+        appBar: AppBar(title: Text(widget.initialTitle)),
         body: EmptyStateView(
           icon: Icons.queue_music_rounded,
           title: 'Playlist not found',
@@ -128,7 +137,12 @@ class PlaylistDetailScreen extends ConsumerWidget {
       );
     }
 
-    final tracks = playlist.tracks;
+    final allTracks = playlist.tracks;
+    final tracks = _offlineOnly
+        ? allTracks
+              .where((t) => downloads.isDownloaded(t.canonicalId))
+              .toList(growable: false)
+        : allTracks;
 
     return Scaffold(
       appBar: AppBar(
@@ -137,7 +151,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Edit Playlist',
             icon: const Icon(Icons.edit_outlined),
-            onPressed: () => _editPlaylist(context, ref, playlist),
+            onPressed: () => _editPlaylist(context, playlist),
           ),
           PopupMenuButton<String>(
             onSelected: (action) {
@@ -151,7 +165,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
                   ),
                 );
               } else if (action == 'delete') {
-                _confirmDeletePlaylist(context, ref, playlist);
+                _confirmDeletePlaylist(context, playlist);
               }
             },
             itemBuilder: (_) => const [
@@ -220,7 +234,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                if (tracks.isNotEmpty) ...[
+                if (allTracks.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -228,9 +242,11 @@ class PlaylistDetailScreen extends ConsumerWidget {
                         child: SonoraPillButton(
                           label: 'Play all',
                           icon: Icons.play_arrow_rounded,
-                          onPressed: () => ref
-                              .read(playerProvider.notifier)
-                              .playTrack(tracks.first, queue: tracks),
+                          onPressed: tracks.isEmpty
+                              ? null
+                              : () => ref
+                                    .read(playerProvider.notifier)
+                                    .playTrack(tracks.first, queue: tracks),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -239,15 +255,32 @@ class PlaylistDetailScreen extends ConsumerWidget {
                           label: 'Shuffle',
                           icon: Icons.shuffle_rounded,
                           isSecondary: true,
-                          onPressed: () {
-                            final shuffled = List<UiTrack>.from(tracks)
-                              ..shuffle();
-                            ref
-                                .read(playerProvider.notifier)
-                                .playTrack(shuffled.first, queue: shuffled);
-                          },
+                          onPressed: tracks.isEmpty
+                              ? null
+                              : () {
+                                  final shuffled = List<UiTrack>.from(tracks)
+                                    ..shuffle();
+                                  ref
+                                      .read(playerProvider.notifier)
+                                      .playTrack(
+                                        shuffled.first,
+                                        queue: shuffled,
+                                      );
+                                },
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      FilterChip(
+                        label: const Text('Offline Only'),
+                        selected: _offlineOnly,
+                        onSelected: (v) => setState(() => _offlineOnly = v),
+                      ),
+                      const Spacer(),
+                      CollectionDownloadButton(tracks: allTracks),
                     ],
                   ),
                 ],

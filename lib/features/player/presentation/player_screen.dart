@@ -11,6 +11,8 @@ import '../../../shared/widgets/sonora_overlay_host.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/presentation/collection_providers.dart';
+import '../../downloads/domain/download_models.dart';
+import '../../downloads/presentation/download_providers.dart';
 import '../domain/ui_track.dart';
 import 'player_state.dart';
 import 'widgets/audio_inspector_sheet.dart';
@@ -187,6 +189,10 @@ class PlayerScreen extends ConsumerWidget {
     }
 
     final isLiked = collection.isLiked(track.canonicalId) || track.isFavorite;
+    final downloadStatus = ref.watch(
+      trackDownloadStatusProvider(track.canonicalId),
+    );
+    final isOfflineReady = downloadStatus == DownloadStatus.completed;
     final disableAnimations =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
@@ -238,9 +244,14 @@ class PlayerScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 Text(
-                                  _providerLabel(track.providerId),
+                                  isOfflineReady
+                                      ? 'Downloaded • Offline'
+                                      : _providerLabel(track.providerId),
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     fontWeight: FontWeight.w600,
+                                    color: isOfflineReady
+                                        ? theme.colorScheme.primary
+                                        : null,
                                   ),
                                 ),
                               ],
@@ -447,7 +458,8 @@ class PlayerScreen extends ConsumerWidget {
                                 'Lyrics',
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              onPressed: () => _showLyricsSheet(context, track),
+                              onPressed: () =>
+                                  _showLyricsSheet(context, ref, track),
                             ),
                           ),
                           Flexible(
@@ -505,11 +517,11 @@ class PlayerScreen extends ConsumerWidget {
     );
   }
 
-  void _showLyricsSheet(BuildContext context, UiTrack track) {
-    showModalBottomSheet<void>(
+  void _showLyricsSheet(BuildContext context, WidgetRef ref, UiTrack track) {
+    showSonoraOverlaySheet<void>(
       context: context,
+      ref: ref,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => LyricsSheet(track: track),
     );
   }

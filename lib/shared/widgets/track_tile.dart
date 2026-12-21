@@ -1,6 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../../features/downloads/domain/download_models.dart';
+import '../../features/downloads/presentation/download_providers.dart';
+import '../../features/downloads/presentation/widgets/download_status_button.dart';
 import '../../features/player/domain/ui_track.dart';
 import 'format_badge.dart';
 import 'sonora_artwork.dart';
@@ -15,6 +19,8 @@ class TrackTile extends StatelessWidget {
     this.showArtwork = true,
     this.trackIndex,
     this.onMoreOptions,
+    this.showDownloadStatus = true,
+    this.showQuickDownload = true,
   });
 
   final UiTrack track;
@@ -23,6 +29,8 @@ class TrackTile extends StatelessWidget {
   final bool showArtwork;
   final int? trackIndex;
   final VoidCallback? onMoreOptions;
+  final bool showDownloadStatus;
+  final bool showQuickDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +110,10 @@ class TrackTile extends StatelessWidget {
                             : track.audioFormat,
                         isGold: track.isRemote,
                       ),
+                      if (showDownloadStatus &&
+                          !showQuickDownload &&
+                          track.isRemote)
+                        _TrackDownloadIndicator(trackId: track.canonicalId),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -127,6 +139,8 @@ class TrackTile extends StatelessWidget {
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
               ),
             ),
+            if (showQuickDownload && track.isRemote)
+              DownloadStatusButton(track: track, size: 19),
             if (onMoreOptions != null)
               IconButton(
                 icon: const Icon(Icons.more_vert_rounded, size: 20),
@@ -146,6 +160,62 @@ class TrackTile extends StatelessWidget {
       'audius' => 'AUDIUS',
       'internet_archive' => 'ARCHIVE',
       _ => 'ONLINE',
+    };
+  }
+}
+
+class _TrackDownloadIndicator extends ConsumerWidget {
+  const _TrackDownloadIndicator({required this.trackId});
+
+  final String trackId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final record = ref.watch(trackDownloadRecordProvider(trackId));
+    if (record == null) return const SizedBox.shrink();
+
+    final theme = Theme.of(context);
+    return switch (record.status) {
+      DownloadStatus.completed => Padding(
+        padding: const EdgeInsets.only(left: 5),
+        child: Tooltip(
+          message: 'Downloaded offline',
+          child: Icon(
+            Icons.download_done_rounded,
+            size: 13,
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+      DownloadStatus.downloading || DownloadStatus.queued => Padding(
+        padding: const EdgeInsets.only(left: 5),
+        child: SizedBox(
+          width: 11,
+          height: 11,
+          child: CircularProgressIndicator(
+            value: record.progress,
+            strokeWidth: 1.6,
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+      DownloadStatus.paused => Padding(
+        padding: const EdgeInsets.only(left: 5),
+        child: Icon(
+          Icons.pause_circle_outline_rounded,
+          size: 13,
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+        ),
+      ),
+      DownloadStatus.failed => Padding(
+        padding: const EdgeInsets.only(left: 5),
+        child: Icon(
+          Icons.error_outline_rounded,
+          size: 13,
+          color: theme.colorScheme.error,
+        ),
+      ),
+      _ => const SizedBox.shrink(),
     };
   }
 }

@@ -50,8 +50,16 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 borderRadius: AppSpacing.roundedXl,
                 border: Border.all(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.25),
+                  color: Colors.white.withValues(alpha: 0.14),
+                  width: 0.8,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.24),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
