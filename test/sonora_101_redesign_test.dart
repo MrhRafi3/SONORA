@@ -266,7 +266,7 @@ void main() {
       );
       await tester.pump();
       expect(find.text('SONORA'), findsOneWidget);
-      expect(find.text('VERSION 1.0.3'), findsOneWidget);
+      expect(find.text('VERSION 1.0.4'), findsOneWidget);
       expect(find.text('MRH RAFI'), findsOneWidget);
       expect(find.text('License'), findsOneWidget);
       expect(find.text('GitHub'), findsOneWidget);

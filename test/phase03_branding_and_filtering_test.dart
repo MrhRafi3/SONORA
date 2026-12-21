@@ -363,7 +363,7 @@ void main() {
         );
         expect(launchBackground.existsSync(), isTrue);
         final bgContent = launchBackground.readAsStringSync();
-        expect(bgContent, contains('android:src="@drawable/splash"'));
+        expect(bgContent, contains('android:src="@drawable/android12splash"'));
 
         final stylesV31 = File(
           'android/app/src/main/res/values-v31/styles.xml',
