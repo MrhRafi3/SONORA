@@ -13,8 +13,6 @@
 # Audio Service & Just Audio background playback
 -keep class com.ryanheise.audioservice.** { *; }
 -keep class com.ryanheise.just_audio.** { *; }
--keep class androidx.media.** { *; }
--keep class androidx.media3.** { *; }
 
 # Native FFI audio engine
 -keep class com.mrhrafi3.sonora_audio_engine.** { *; }

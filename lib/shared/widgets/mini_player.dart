@@ -138,173 +138,188 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                           context.push('/player');
                         },
                         borderRadius: BorderRadius.circular(34),
-                        child: SonoraGlassContainer(
-                          borderRadius: BorderRadius.circular(34),
-                          blurSigma: 12,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 64),
-                            child: Stack(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      SonoraArtwork(
-                                        size: 46,
-                                        primaryColor: track.artworkColor,
-                                        accentColor: track.accentColor,
-                                        borderRadius: BorderRadius.circular(23),
-                                        heroTag: 'now-playing-art',
-                                        artworkPath: track.artworkPath,
-                                        artworkUrl: track.artworkUrl,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              track.title,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: theme.textTheme.titleSmall
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w700,
-                                                    color: theme
-                                                        .colorScheme
-                                                        .onSurface,
-                                                  ),
-                                            ),
-                                            const SizedBox(height: 1),
-                                            Text(
-                                              track.artist,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(
-                                                    fontSize: 12,
-                                                    color: theme
-                                                        .colorScheme
-                                                        .onSurface
-                                                        .withValues(
-                                                          alpha: 0.68,
-                                                        ),
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      if (isWide) ...[
-                                        IconButton(
-                                          key: const Key(
-                                            'mini_player_prev_button',
+                        child: RepaintBoundary(
+                          child: SonoraGlassContainer(
+                            borderRadius: BorderRadius.circular(34),
+                            blurSigma: 12,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 64),
+                              child: Stack(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        SonoraArtwork(
+                                          size: 46,
+                                          primaryColor: track.artworkColor,
+                                          accentColor: track.accentColor,
+                                          borderRadius: BorderRadius.circular(
+                                            23,
                                           ),
-                                          tooltip: 'Previous',
+                                          heroTag: 'now-playing-art',
+                                          artworkPath: track.artworkPath,
+                                          artworkUrl: track.artworkUrl,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                track.title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: theme
+                                                    .textTheme
+                                                    .titleSmall
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: theme
+                                                          .colorScheme
+                                                          .onSurface,
+                                                    ),
+                                              ),
+                                              const SizedBox(height: 1),
+                                              Text(
+                                                track.artist,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: theme.textTheme.bodySmall
+                                                    ?.copyWith(
+                                                      fontSize: 12,
+                                                      color: theme
+                                                          .colorScheme
+                                                          .onSurface
+                                                          .withValues(
+                                                            alpha: 0.68,
+                                                          ),
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        if (isWide) ...[
+                                          IconButton(
+                                            key: const Key(
+                                              'mini_player_prev_button',
+                                            ),
+                                            tooltip: 'Previous',
+                                            icon: Icon(
+                                              Icons.skip_previous_rounded,
+                                              size: 24,
+                                              color:
+                                                  theme.colorScheme.onSurface,
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            onPressed: () => ref
+                                                .read(playerProvider.notifier)
+                                                .previousTrack(),
+                                          ),
+                                          const SizedBox(width: 2),
+                                        ],
+                                        AnimatedPlayPauseButton(
+                                          size: 40,
+                                          iconSize: 21,
+                                          isPlaying: isPlaying,
+                                          backgroundColor:
+                                              theme.colorScheme.primary,
+                                          iconColor:
+                                              theme.colorScheme.onPrimary,
+                                          onPressed: () => ref
+                                              .read(playerProvider.notifier)
+                                              .togglePlayPause(),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        IconButton(
+                                          tooltip: 'Next',
                                           icon: Icon(
-                                            Icons.skip_previous_rounded,
+                                            Icons.skip_next_rounded,
                                             size: 24,
                                             color: theme.colorScheme.onSurface,
                                           ),
                                           visualDensity: VisualDensity.compact,
                                           onPressed: () => ref
                                               .read(playerProvider.notifier)
-                                              .previousTrack(),
+                                              .nextTrack(),
                                         ),
-                                        const SizedBox(width: 2),
-                                      ],
-                                      AnimatedPlayPauseButton(
-                                        size: 40,
-                                        iconSize: 21,
-                                        isPlaying: isPlaying,
-                                        backgroundColor:
-                                            theme.colorScheme.primary,
-                                        iconColor: theme.colorScheme.onPrimary,
-                                        onPressed: () => ref
-                                            .read(playerProvider.notifier)
-                                            .togglePlayPause(),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      IconButton(
-                                        tooltip: 'Next',
-                                        icon: Icon(
-                                          Icons.skip_next_rounded,
-                                          size: 24,
-                                          color: theme.colorScheme.onSurface,
-                                        ),
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () => ref
-                                            .read(playerProvider.notifier)
-                                            .nextTrack(),
-                                      ),
-                                      if (isWide) ...[
-                                        const SizedBox(width: 8),
-                                        IconButton(
-                                          key: const Key(
-                                            'mini_player_mute_button',
-                                          ),
-                                          tooltip: isMuted || volume == 0.0
-                                              ? 'Unmute'
-                                              : 'Mute',
-                                          icon: Icon(
-                                            isMuted || volume == 0.0
-                                                ? Icons.volume_off_rounded
-                                                : volume < 0.5
-                                                ? Icons.volume_down_rounded
-                                                : Icons.volume_up_rounded,
-                                            size: 20,
-                                            color: theme.colorScheme.onSurface
-                                                .withValues(alpha: 0.78),
-                                          ),
-                                          visualDensity: VisualDensity.compact,
-                                          onPressed: () => ref
-                                              .read(playerProvider.notifier)
-                                              .toggleMute(),
-                                        ),
-                                        SizedBox(
-                                          width: 110,
-                                          child: SliderTheme(
-                                            data: theme.sliderTheme.copyWith(
-                                              trackHeight: 3,
-                                              thumbShape:
-                                                  const RoundSliderThumbShape(
-                                                    enabledThumbRadius: 5.5,
-                                                  ),
-                                              overlayShape:
-                                                  const RoundSliderOverlayShape(
-                                                    overlayRadius: 12,
-                                                  ),
+                                        if (isWide) ...[
+                                          const SizedBox(width: 8),
+                                          IconButton(
+                                            key: const Key(
+                                              'mini_player_mute_button',
                                             ),
-                                            child: Slider(
-                                              key: const Key(
-                                                'mini_player_volume_slider',
+                                            tooltip: isMuted || volume == 0.0
+                                                ? 'Unmute'
+                                                : 'Mute',
+                                            icon: Icon(
+                                              isMuted || volume == 0.0
+                                                  ? Icons.volume_off_rounded
+                                                  : volume < 0.5
+                                                  ? Icons.volume_down_rounded
+                                                  : Icons.volume_up_rounded,
+                                              size: 20,
+                                              color: theme.colorScheme.onSurface
+                                                  .withValues(alpha: 0.78),
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            onPressed: () => ref
+                                                .read(playerProvider.notifier)
+                                                .toggleMute(),
+                                          ),
+                                          SizedBox(
+                                            width: 110,
+                                            child: SliderTheme(
+                                              data: theme.sliderTheme.copyWith(
+                                                trackHeight: 3,
+                                                thumbShape:
+                                                    const RoundSliderThumbShape(
+                                                      enabledThumbRadius: 5.5,
+                                                    ),
+                                                overlayShape:
+                                                    const RoundSliderOverlayShape(
+                                                      overlayRadius: 12,
+                                                    ),
                                               ),
-                                              value: isMuted ? 0.0 : volume,
-                                              min: 0.0,
-                                              max: 1.0,
-                                              onChanged: (v) => ref
-                                                  .read(playerProvider.notifier)
-                                                  .setVolume(v),
+                                              child: Slider(
+                                                key: const Key(
+                                                  'mini_player_volume_slider',
+                                                ),
+                                                value: isMuted ? 0.0 : volume,
+                                                min: 0.0,
+                                                max: 1.0,
+                                                onChanged: (v) => ref
+                                                    .read(
+                                                      playerProvider.notifier,
+                                                    )
+                                                    .setVolume(v),
+                                              ),
                                             ),
                                           ),
-                                        ),
+                                        ],
                                       ],
-                                    ],
+                                    ),
                                   ),
-                                ),
-                                Positioned(
-                                  left: 20,
-                                  right: 20,
-                                  bottom: 0,
-                                  child: _MiniPlayerProgressBar(),
-                                ),
-                              ],
+                                  Positioned(
+                                    left: 20,
+                                    right: 20,
+                                    bottom: 0,
+                                    child: RepaintBoundary(
+                                      child: _MiniPlayerProgressBar(),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

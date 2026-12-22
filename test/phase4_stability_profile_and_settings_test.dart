@@ -190,7 +190,7 @@ void main() {
 
         expect(find.byKey(const Key('settings_profile_card')), findsOneWidget);
         expect(find.text('Listener'), findsOneWidget);
-        expect(find.text('@sonora_listener'), findsOneWidget);
+        expect(find.text('@sonora_listener'), findsNothing);
         expect(find.text('Edit'), findsOneWidget);
 
         container
@@ -205,7 +205,7 @@ void main() {
         await tester.pump();
 
         expect(find.text('Rafi'), findsOneWidget);
-        expect(find.text('@mrhrafi'), findsOneWidget);
+        expect(find.text('@mrhrafi'), findsNothing);
 
         // Verify HomeScreen uses the same updated profile via SonoraProfileAvatar
         await tester.pumpWidget(
@@ -225,6 +225,21 @@ void main() {
         expect(homeAvatar.zoom, 1.6);
         expect(homeAvatar.offsetX, 0.25);
         expect(homeAvatar.offsetY, -0.15);
+
+        // Tapping Home profile avatar opens the Instagram-style popup
+        await tester.tap(find.byType(SonoraProfileAvatar));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('sonora_profile_popup')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('sonora_profile_popup')),
+            matching: find.text('Rafi'),
+          ),
+          findsOneWidget,
+        );
+        await tester.tapAt(const Offset(12, 12));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('sonora_profile_popup')), findsNothing);
       },
     );
 

@@ -91,6 +91,18 @@
         </receiver>
 
         <receiver
+            android:name=".widget.SonoraLyricsWideWidgetProvider"
+            android:label="@string/widget_lyrics_wide_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sonora_widget_lyrics_wide_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.SonoraWidgetActionReceiver"
             android:exported="false" />
 

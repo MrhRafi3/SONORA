@@ -321,10 +321,12 @@ void main() {
         expect(find.text('Equalizer'), findsOneWidget);
         expect(find.text('Privacy Policy'), findsOneWidget);
         expect(find.text('Feedback'), findsOneWidget);
-        expect(find.text('About'), findsOneWidget);
-        expect(find.text('MRH RAFI'), findsOneWidget);
-        expect(find.text('https://github.com/MrhRafi3/SONORA'), findsOneWidget);
-        expect(find.text('GPL-3.0 License'), findsOneWidget);
+        expect(find.text('About'), findsNothing);
+        expect(find.text('MRH STUDIO'), findsOneWidget);
+        expect(find.text('Developed by MRH RAFI'), findsOneWidget);
+        expect(find.text('V1.0.5'), findsOneWidget);
+        expect(find.text('https://github.com/MrhRafi3/SONORA'), findsNothing);
+        expect(find.text('GPL-3.0 License'), findsNothing);
         expect(find.byType(SegmentedButton<ThemeMode>), findsNothing);
 
         await tester.pumpWidget(

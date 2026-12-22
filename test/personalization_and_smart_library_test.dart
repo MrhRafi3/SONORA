@@ -460,7 +460,7 @@ void main() {
         expect(find.text('Quick access'), findsOneWidget);
         expect(find.text('Liked Songs'), findsOneWidget);
         expect(find.text('Discover'), findsOneWidget);
-        expect(find.text('Infinite Radio'), findsOneWidget);
+        expect(find.text('Stay in the Moment.'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 100));

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.5] - 2026-12-22
+
+### What's New
+- **Three Artwork-Adaptive Liquid Glass Android Widgets**: Added a **2×2 Live Lyrics Player**, a **4×2 Glass Lyrics Bar** with horizontal artwork fade and frosted active-lyric pill, and a **4×2 Vinyl Player** with live synced lyrics, playback progress, and background media controls.
+- **Instagram-Style Profile Popup**: Tapping the profile avatar on Home or Settings opens a smooth, blurred Liquid Glass profile preview without navigating away.
+- **Redesigned Library, Settings & Search**: Streamlined Library into 6 square Liquid Glass cards, simplified Settings into 5 compact sections with email Feedback (`mailto:`), and refreshed Search genres (`POP`, `LO-FI`, `BANGLA`, `HINDI`).
+
+### Improvements & Fixes
+- Reduced unnecessary widget rebuilds via granular Riverpod `.select(...)` watchers, `RepaintBoundary` isolation, and throttled playback position ticks.
+- Shrunk ARM64 release APK size via R8 Media3 tree-shaking, WebP drawable compression, and asset optimization.
+
 ## [1.0.3] - 2026-12-15
 
 ### Fixed

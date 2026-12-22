@@ -107,7 +107,11 @@ android {
             excludes += setOf(
                 "META-INF/*.version",
                 "META-INF/version-control-info.textproto",
+                "META-INF/*.kotlin_module",
+                "META-INF/CHANGES",
+                "META-INF/README.md",
                 "DebugProbesKt.bin",
+                "kotlin/**",
             )
         }
     }

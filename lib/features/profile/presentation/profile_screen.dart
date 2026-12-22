@@ -1,14 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../shared/widgets/sonora_artwork.dart';
 import '../../../shared/widgets/sonora_glass.dart';
 import '../../../shared/widgets/sonora_profile_avatar.dart';
-import '../../../shared/widgets/track_tile.dart';
 import '../../collection/presentation/collection_providers.dart';
-import '../../player/presentation/player_state.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -17,290 +14,101 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final sonora = context.sonoraTheme;
-    final collection = ref.watch(onlineCollectionProvider);
-    final profile = collection.profile;
-    final minutes = (collection.totalListeningSeconds / 60).round();
+    final profile = ref.watch(
+      onlineCollectionProvider.select((s) => s.profile),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        actions: [
-          IconButton(
-            tooltip: 'Edit profile',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => context.push('/profile/edit'),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Profile')),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            Container(
-              padding: AppSpacing.insetsLg,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(profile.bannerColorValue).withValues(
-                      alpha: theme.brightness == Brightness.dark ? 0.9 : 0.2,
-                    ),
-                    sonora.surfaceElevated,
-                  ],
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: SonoraGlassContainer.card(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xl,
                 ),
                 borderRadius: AppSpacing.roundedXl,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  width: 0.8,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.24),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
+                tintColor: Color.alphaBlend(
+                  Color(profile.bannerColorValue).withValues(
+                    alpha: theme.brightness == Brightness.dark ? 0.38 : 0.16,
                   ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.7,
-                            ),
-                            width: 1.8,
+                  sonora.surfaceElevated.withValues(alpha: 0.78),
+                ),
+                borderColor: Colors.white.withValues(alpha: 0.14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.72,
+                          ),
+                          width: 2,
+                        ),
+                      ),
+                      child: SonoraProfileAvatar(
+                        size: 96,
+                        displayName: profile.displayName,
+                        avatarColorValue: profile.avatarColorValue,
+                        avatarPath: profile.avatarPath,
+                        zoom: profile.avatarZoom,
+                        offsetX: profile.avatarOffsetX,
+                        offsetY: profile.avatarOffsetY,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      profile.displayName,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/profile/edit'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        side: BorderSide(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.5,
                           ),
                         ),
-                        child: SonoraProfileAvatar(
-                          size: 74,
-                          displayName: profile.displayName,
-                          avatarColorValue: profile.avatarColorValue,
-                          avatarPath: profile.avatarPath,
-                          zoom: profile.avatarZoom,
-                          offsetX: profile.avatarOffsetX,
-                          offsetY: profile.avatarOffsetY,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppSpacing.roundedFull,
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              profile.displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              '@${profile.username}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.7,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primary.withValues(
-                                  alpha: 0.14,
-                                ),
-                                borderRadius: AppSpacing.roundedFull,
-                              ),
-                              child: Text(
-                                'Stored locally on this device',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: theme.colorScheme.primary,
                       ),
-                    ],
-                  ),
-                  if (profile.bio.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      profile.bio,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.85,
+                      label: Text(
+                        'Edit Profile',
+                        style: TextStyle(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => context.push('/profile/edit'),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Edit Profile'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Listening Statistics',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 10),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 2.0,
-              children: [
-                _StatCard(
-                  label: 'Tracks Played',
-                  value: '${collection.totalPlays}',
-                ),
-                _StatCard(label: 'Minutes Listened', value: '$minutes min'),
-                _StatCard(
-                  label: 'Liked Songs',
-                  value: '${collection.likedSongs.length}',
-                ),
-                _StatCard(
-                  label: 'Playlists',
-                  value: '${collection.playlists.length}',
-                ),
-              ],
-            ),
-            if (collection.topArtists.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                'Top Artists',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 8),
-              ...collection.topArtists.map(
-                (entry) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const SonoraArtwork(
-                    size: 40,
-                    borderRadius: AppSpacing.roundedFull,
-                  ),
-                  title: Text(entry.key),
-                  trailing: Text(
-                    '${entry.value} plays',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Your Collection',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
             ),
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.favorite_rounded),
-              title: const Text('Liked Songs'),
-              trailing: Text('${collection.likedSongs.length}'),
-              onTap: () => context.go('/library'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.queue_music_rounded),
-              title: const Text('Playlists'),
-              trailing: Text('${collection.playlists.length}'),
-              onTap: () => context.go('/library'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.person_outline_rounded),
-              title: const Text('Followed Artists'),
-              trailing: Text('${collection.followedArtists.length}'),
-              onTap: () => context.go('/library'),
-            ),
-            if (collection.recentlyPlayed.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Recently Played',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              ...collection.recentlyPlayed
-                  .take(5)
-                  .map(
-                    (track) => TrackTile(
-                      track: track,
-                      onTap: () => ref
-                          .read(playerProvider.notifier)
-                          .playTrack(track, queue: collection.recentlyPlayed),
-                    ),
-                  ),
-            ],
-          ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SonoraGlassContainer.card(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      borderRadius: AppSpacing.roundedLg,
-      tintColor: context.sonoraTheme.surfaceElevated.withValues(alpha: 0.78),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-            ),
-          ),
-        ],
       ),
     );
   }

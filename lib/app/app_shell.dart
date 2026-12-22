@@ -732,97 +732,103 @@ class _VerticalFloatingCapsule extends ConsumerWidget {
     final track = ref.watch(playerProvider.select((s) => s.track));
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
 
-    return SizedBox(
-      width: 62,
-      child: SonoraGlassContainer(
-        borderRadius: BorderRadius.circular(32),
-        blurSigma: 12,
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (track != null) ...[
-              Tooltip(
-                message: 'Now Playing: ${track.title}',
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      FocusManager.instance.primaryFocus?.unfocus();
-                      context.push('/player');
-                    },
-                    customBorder: const CircleBorder(),
-                    child: SonoraArtwork(
-                      size: 42,
-                      borderRadius: BorderRadius.circular(21),
-                      primaryColor: track.artworkColor,
-                      accentColor: track.accentColor,
-                      artworkPath: track.artworkPath,
-                      artworkUrl: track.artworkUrl,
+    return RepaintBoundary(
+      child: SizedBox(
+        width: 62,
+        child: SonoraGlassContainer(
+          borderRadius: BorderRadius.circular(32),
+          blurSigma: 12,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (track != null) ...[
+                Tooltip(
+                  message: 'Now Playing: ${track.title}',
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        context.push('/player');
+                      },
+                      customBorder: const CircleBorder(),
+                      child: SonoraArtwork(
+                        size: 42,
+                        borderRadius: BorderRadius.circular(21),
+                        primaryColor: track.artworkColor,
+                        accentColor: track.accentColor,
+                        artworkPath: track.artworkPath,
+                        artworkUrl: track.artworkUrl,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              AnimatedPlayPauseButton(
-                size: 38,
-                iconSize: 20,
-                isPlaying: isPlaying,
-                backgroundColor: primary,
-                iconColor: theme.colorScheme.onPrimary,
-                onPressed: () =>
-                    ref.read(playerProvider.notifier).togglePlayPause(),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Container(
-                  width: 26,
-                  height: 1,
-                  color: theme.colorScheme.outline.withValues(alpha: 0.25),
+                const SizedBox(height: 8),
+                AnimatedPlayPauseButton(
+                  size: 38,
+                  iconSize: 20,
+                  isPlaying: isPlaying,
+                  backgroundColor: primary,
+                  iconColor: theme.colorScheme.onPrimary,
+                  onPressed: () =>
+                      ref.read(playerProvider.notifier).togglePlayPause(),
                 ),
-              ),
-            ],
-            for (int index = 0; index < _kNavDestinations.length; index++) ...[
-              if (index > 0) const SizedBox(height: 4),
-              Builder(
-                builder: (context) {
-                  final item = _kNavDestinations[index];
-                  final isSelected = index == selectedIndex;
-                  return Tooltip(
-                    message: item.label,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => onSelected(index),
-                        borderRadius: BorderRadius.circular(22),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? primary.withValues(
-                                    alpha: isDark ? 0.22 : 0.15,
-                                  )
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          child: Icon(
-                            isSelected ? item.selectedIcon : item.icon,
-                            size: 21,
-                            color: isSelected
-                                ? primary
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.68,
-                                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Container(
+                    width: 26,
+                    height: 1,
+                    color: theme.colorScheme.outline.withValues(alpha: 0.25),
+                  ),
+                ),
+              ],
+              for (
+                int index = 0;
+                index < _kNavDestinations.length;
+                index++
+              ) ...[
+                if (index > 0) const SizedBox(height: 4),
+                Builder(
+                  builder: (context) {
+                    final item = _kNavDestinations[index];
+                    final isSelected = index == selectedIndex;
+                    return Tooltip(
+                      message: item.label,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => onSelected(index),
+                          borderRadius: BorderRadius.circular(22),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? primary.withValues(
+                                      alpha: isDark ? 0.22 : 0.15,
+                                    )
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            child: Icon(
+                              isSelected ? item.selectedIcon : item.icon,
+                              size: 21,
+                              color: isSelected
+                                  ? primary
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.68,
+                                    ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
+                    );
+                  },
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -848,94 +854,96 @@ class _FloatingGlassNavBar extends StatelessWidget {
     final disableAnimations =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: SonoraGlassContainer(
-          borderRadius: BorderRadius.circular(42),
-          blurSigma: 12,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(_items.length, (index) {
-              final item = _items[index];
-              final isSelected = index == selectedIndex;
+    return RepaintBoundary(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: SonoraGlassContainer(
+            borderRadius: BorderRadius.circular(42),
+            blurSigma: 12,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(_items.length, (index) {
+                final item = _items[index];
+                final isSelected = index == selectedIndex;
 
-              return Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => onSelected(index),
-                  borderRadius: BorderRadius.circular(32),
-                  splashColor: primary.withValues(alpha: 0.16),
-                  highlightColor: primary.withValues(alpha: 0.08),
-                  child: AnimatedContainer(
-                    duration: disableAnimations
-                        ? Duration.zero
-                        : const Duration(milliseconds: 260),
-                    curve: Curves.easeOutCubic,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isSelected ? 20 : 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? primary.withValues(alpha: isDark ? 0.20 : 0.14)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(32),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: primary.withValues(alpha: 0.22),
-                                blurRadius: 14,
-                                spreadRadius: -4,
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedScale(
-                          scale: isSelected ? 1.06 : 1.0,
-                          duration: disableAnimations
-                              ? Duration.zero
-                              : const Duration(milliseconds: 220),
-                          curve: Curves.easeOutBack,
-                          child: Icon(
-                            isSelected ? item.selectedIcon : item.icon,
-                            size: 23,
-                            color: isSelected
-                                ? primary
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.64,
-                                  ),
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => onSelected(index),
+                    borderRadius: BorderRadius.circular(32),
+                    splashColor: primary.withValues(alpha: 0.16),
+                    highlightColor: primary.withValues(alpha: 0.08),
+                    child: AnimatedContainer(
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isSelected ? 20 : 16,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? primary.withValues(alpha: isDark ? 0.20 : 0.14)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(32),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: primary.withValues(alpha: 0.22),
+                                  blurRadius: 14,
+                                  spreadRadius: -4,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedScale(
+                            scale: isSelected ? 1.06 : 1.0,
+                            duration: disableAnimations
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            curve: Curves.easeOutBack,
+                            child: Icon(
+                              isSelected ? item.selectedIcon : item.icon,
+                              size: 23,
+                              color: isSelected
+                                  ? primary
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.64,
+                                    ),
+                            ),
                           ),
-                        ),
-                        AnimatedSize(
-                          duration: disableAnimations
-                              ? Duration.zero
-                              : const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          child: isSelected
-                              ? Padding(
-                                  padding: const EdgeInsets.only(left: 7),
-                                  child: Text(
-                                    item.label,
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                          color: primary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
+                          AnimatedSize(
+                            duration: disableAnimations
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            child: isSelected
+                                ? Padding(
+                                    padding: const EdgeInsets.only(left: 7),
+                                    child: Text(
+                                      item.label,
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color: primary,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ),
       ),

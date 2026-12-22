@@ -53,6 +53,9 @@ class SonoraArtwork extends StatelessWidget {
         height: effectiveSize,
         cacheWidth: targetDimension,
         cacheHeight: targetDimension,
+        filterQuality: effectiveSize <= 80
+            ? FilterQuality.low
+            : FilterQuality.medium,
         gaplessPlayback: true,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) =>
@@ -67,92 +70,92 @@ class SonoraArtwork extends StatelessWidget {
     final hasRealArtwork = artworkPath != null && artworkPath!.isNotEmpty;
     final remoteArtworkUri = parseValidHttpsUrl(artworkUrl);
 
+    Widget buildForSize(double effectiveSize) {
+      final targetDimension = (effectiveSize * 2.0).round().clamp(64, 1024);
+      final localImage = hasRealArtwork
+          ? buildLocalFileImage(
+              artworkPath!,
+              width: effectiveSize,
+              height: effectiveSize,
+              cacheWidth: targetDimension,
+              cacheHeight: targetDimension,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => remoteArtworkUri != null
+                  ? _buildNetworkArtwork(
+                      httpsUri: remoteArtworkUri,
+                      effectiveSize: effectiveSize,
+                      targetDimension: targetDimension,
+                      effectiveRadius: effectiveRadius,
+                    )
+                  : _buildProceduralVinyl(effectiveSize, isLoading: isLoading),
+            )
+          : null;
+
+      Widget content;
+      if (localImage != null) {
+        content = ClipRRect(borderRadius: effectiveRadius, child: localImage);
+      } else if (remoteArtworkUri != null) {
+        content = _buildNetworkArtwork(
+          httpsUri: remoteArtworkUri,
+          effectiveSize: effectiveSize,
+          targetDimension: targetDimension,
+          effectiveRadius: effectiveRadius,
+        );
+      } else {
+        content = _buildProceduralVinyl(effectiveSize, isLoading: isLoading);
+      }
+
+      Widget artwork = Container(
+        width: size.isInfinite ? double.infinity : effectiveSize,
+        height: size.isInfinite ? double.infinity : effectiveSize,
+        decoration: BoxDecoration(
+          borderRadius: effectiveRadius,
+          boxShadow: showGlow
+              ? [
+                  BoxShadow(
+                    color: accentColor.withValues(alpha: 0.22),
+                    blurRadius: 28,
+                    spreadRadius: 2,
+                    offset: const Offset(0, 8),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 1,
+          ),
+        ),
+        child: content,
+      );
+
+      if (heroTag != null) {
+        artwork = Hero(tag: heroTag!, child: artwork);
+      }
+
+      return artwork;
+    }
+
+    if (size.isFinite) {
+      return buildForSize(size);
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final effectiveSize = size.isInfinite
-            ? (constraints.maxWidth.isFinite
-                  ? constraints.maxWidth
-                  : (constraints.maxHeight.isFinite
-                        ? constraints.maxHeight
-                        : 160.0))
-            : size;
-
-        final targetDimension = (effectiveSize * 2.0).round().clamp(64, 1024);
-        final localImage = hasRealArtwork
-            ? buildLocalFileImage(
-                artworkPath!,
-                width: effectiveSize,
-                height: effectiveSize,
-                cacheWidth: targetDimension,
-                cacheHeight: targetDimension,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => remoteArtworkUri != null
-                    ? _buildNetworkArtwork(
-                        httpsUri: remoteArtworkUri,
-                        effectiveSize: effectiveSize,
-                        targetDimension: targetDimension,
-                        effectiveRadius: effectiveRadius,
-                      )
-                    : _buildProceduralVinyl(
-                        effectiveSize,
-                        isLoading: isLoading,
-                      ),
-              )
-            : null;
-
-        Widget content;
-        if (localImage != null) {
-          content = ClipRRect(borderRadius: effectiveRadius, child: localImage);
-        } else if (remoteArtworkUri != null) {
-          content = _buildNetworkArtwork(
-            httpsUri: remoteArtworkUri,
-            effectiveSize: effectiveSize,
-            targetDimension: targetDimension,
-            effectiveRadius: effectiveRadius,
-          );
-        } else {
-          content = _buildProceduralVinyl(effectiveSize, isLoading: isLoading);
-        }
-
-        Widget artwork = Container(
-          width: size.isInfinite ? double.infinity : effectiveSize,
-          height: size.isInfinite ? double.infinity : effectiveSize,
-          decoration: BoxDecoration(
-            borderRadius: effectiveRadius,
-            boxShadow: showGlow
-                ? [
-                    BoxShadow(
-                      color: accentColor.withValues(alpha: 0.22),
-                      blurRadius: 28,
-                      spreadRadius: 2,
-                      offset: const Offset(0, 8),
-                    ),
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.28),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 1,
-            ),
-          ),
-          child: content,
-        );
-
-        if (heroTag != null) {
-          artwork = Hero(tag: heroTag!, child: artwork);
-        }
-
-        return artwork;
+        final effectiveSize = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : (constraints.maxHeight.isFinite ? constraints.maxHeight : 160.0);
+        return buildForSize(effectiveSize);
       },
     );
   }

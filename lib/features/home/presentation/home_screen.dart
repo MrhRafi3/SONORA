@@ -8,6 +8,7 @@ import '../../../shared/widgets/sonora_artwork_collage.dart';
 import '../../../shared/widgets/sonora_buttons.dart';
 import '../../../shared/widgets/sonora_glass.dart';
 import '../../../shared/widgets/sonora_profile_avatar.dart';
+import '../../../shared/widgets/sonora_profile_popup.dart';
 import '../../../shared/widgets/sonora_skeleton.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
@@ -60,7 +61,15 @@ class HomeScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final sonora = context.sonoraTheme;
     final feed = ref.watch(homeFeedProvider);
-    final collection = ref.watch(onlineCollectionProvider);
+    final recentlyPlayed = ref.watch(
+      onlineCollectionProvider.select((s) => s.recentlyPlayed),
+    );
+    final likedSongs = ref.watch(
+      onlineCollectionProvider.select((s) => s.likedSongs),
+    );
+    final playlists = ref.watch(
+      onlineCollectionProvider.select((s) => s.playlists),
+    );
     final currentTrackId = ref.watch(
       playerProvider.select((s) => s.track?.canonicalId),
     );
@@ -73,13 +82,13 @@ class HomeScreen extends ConsumerWidget {
 
     final now = DateTime.now();
     final heroArtwork =
-        collection.recentlyPlayed
+        recentlyPlayed
             .map((t) => t.artworkUrl)
             .firstWhere(
               (u) => SonoraArtwork.parseValidHttpsUrl(u) != null,
               orElse: () => null,
             ) ??
-        collection.likedSongs
+        likedSongs
             .map((t) => t.artworkUrl)
             .firstWhere(
               (u) => SonoraArtwork.parseValidHttpsUrl(u) != null,
@@ -93,7 +102,7 @@ class HomeScreen extends ConsumerWidget {
             );
 
     final likedArtworks = [
-      for (final t in collection.likedSongs)
+      for (final t in likedSongs)
         ArtworkSource(path: t.artworkPath, url: t.artworkUrl),
     ];
     final discoverSourceTracks = feed.discoverTracks.isNotEmpty
@@ -104,11 +113,11 @@ class HomeScreen extends ConsumerWidget {
         ArtworkSource(path: t.artworkPath, url: t.artworkUrl),
     ];
     final recentArtworks = [
-      for (final t in collection.recentlyPlayed)
+      for (final t in recentlyPlayed)
         ArtworkSource(path: t.artworkPath, url: t.artworkUrl),
     ];
     final playlistArtworks = <ArtworkSource>[
-      for (final pl in collection.playlists)
+      for (final pl in playlists)
         if (pl.hasCustomCover)
           ArtworkSource(path: pl.coverImagePath, url: pl.artworkUrl)
         else
@@ -226,8 +235,8 @@ class HomeScreen extends ConsumerWidget {
                     child: _InfiniteRadioCard(
                       artworkUrl: heroArtwork,
                       onPlay: () {
-                        final seeds = collection.recentlyPlayed.isNotEmpty
-                            ? collection.recentlyPlayed
+                        final seeds = recentlyPlayed.isNotEmpty
+                            ? recentlyPlayed
                             : feed.trendingTracks;
                         ref
                             .read(playerProvider.notifier)
@@ -271,8 +280,7 @@ class HomeScreen extends ConsumerWidget {
                                 _QuickAccessCard(
                                   key: const Key('quick_access_liked'),
                                   title: 'Liked Songs',
-                                  subtitle:
-                                      '${collection.likedSongs.length} tracks',
+                                  subtitle: '${likedSongs.length} tracks',
                                   icon: Icons.favorite_rounded,
                                   gradientColors: const [
                                     Color(0xFF6B4249),
@@ -298,8 +306,7 @@ class HomeScreen extends ConsumerWidget {
                                 _QuickAccessCard(
                                   key: const Key('quick_access_recent'),
                                   title: 'Recently Played',
-                                  subtitle:
-                                      '${collection.recentlyPlayed.length} played',
+                                  subtitle: '${recentlyPlayed.length} played',
                                   icon: Icons.history_rounded,
                                   gradientColors: const [
                                     Color(0xFF4F465C),
@@ -312,8 +319,7 @@ class HomeScreen extends ConsumerWidget {
                                 _QuickAccessCard(
                                   key: const Key('quick_access_playlists'),
                                   title: 'Playlists',
-                                  subtitle:
-                                      '${collection.playlists.length} lists',
+                                  subtitle: '${playlists.length} lists',
                                   icon: Icons.queue_music_rounded,
                                   gradientColors: const [
                                     Color(0xFF3E5663),
@@ -408,14 +414,14 @@ class HomeScreen extends ConsumerWidget {
                   ),
 
                 // Continue Listening (if user has recent plays)
-                if (collection.recentlyPlayed.isNotEmpty)
+                if (recentlyPlayed.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _SectionCarouselBlock(
                       title: 'Continue listening',
-                      tracks: collection.recentlyPlayed.take(10).toList(),
+                      tracks: recentlyPlayed.take(10).toList(),
                       onTrackTap: (track) => ref
                           .read(playerProvider.notifier)
-                          .playTrack(track, queue: collection.recentlyPlayed),
+                          .playTrack(track, queue: recentlyPlayed),
                     ),
                   ),
 
@@ -619,7 +625,7 @@ class _HomeProfileAvatarButton extends ConsumerWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => context.push('/profile'),
+          onTap: () => showSonoraProfilePopup(context, profile),
           customBorder: const CircleBorder(),
           child: Container(
             width: 42,
@@ -721,7 +727,7 @@ class _InfiniteRadioCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          'MADE FOR YOU',
+                          'LET THE MUSIC TAKE OVER',
                           style: theme.textTheme.labelSmall?.copyWith(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -734,7 +740,7 @@ class _InfiniteRadioCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Infinite Radio',
+                    'Stay in the Moment.',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -742,7 +748,7 @@ class _InfiniteRadioCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'An endless station shaped by your listening',
+                    'A continuous journey through sound.',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(

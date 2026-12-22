@@ -11,7 +11,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 1. Initial on Home shows LastWave-inspired online Home
-    expect(find.text('Infinite Radio'), findsOneWidget);
+    expect(find.text('Stay in the Moment.'), findsOneWidget);
     expect(find.text('Quick access'), findsOneWidget);
 
     // 2. Tap Library tab
@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Equalizer'), findsOneWidget);
     expect(find.text('Privacy Policy'), findsOneWidget);
     expect(find.text('Feedback'), findsOneWidget);
-    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Developed by MRH RAFI'), findsOneWidget);
 
     // 5. Clean launch has no demo track in MiniPlayer
     expect(find.text('Clair de Lune (Audiophile Re-Master)'), findsNothing);

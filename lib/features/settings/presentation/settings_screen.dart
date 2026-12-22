@@ -3,14 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/services/external_link_service.dart';
 import '../../../shared/widgets/format_badge.dart';
-import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/sonora_glass.dart';
 import '../../../shared/widgets/sonora_profile_avatar.dart';
+import '../../../shared/widgets/sonora_profile_popup.dart';
 import '../../collection/domain/collection_models.dart';
 import '../../collection/presentation/collection_providers.dart';
 import '../../equalizer/presentation/equalizer_providers.dart';
+import '../../player/presentation/player_state.dart';
 
 /// SONORA Settings screen structured into five focused Liquid Glass sections:
 /// Profile, Equalizer, Privacy Policy, Feedback, and About.
@@ -28,6 +28,11 @@ class SettingsScreen extends ConsumerWidget {
       equalizerProvider.select((s) => s.isEnabled && s.isHardwareEqSupported),
     );
     final eqPreset = ref.watch(equalizerProvider.select((s) => s.activePreset));
+    final hasActiveTrack = ref.watch(
+      playerProvider.select((s) => s.track != null),
+    );
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final listBottomPadding = (hasActiveTrack ? 164.0 : 104.0) + bottomInset;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -50,19 +55,20 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           SafeArea(
+            bottom: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 AppSpacing.md,
                 AppSpacing.xs,
                 AppSpacing.md,
-                172,
+                listBottomPadding,
               ),
               children: [
-                const SectionHeader(title: 'Profile'),
+                const _SettingsSectionLabel(title: 'Profile'),
                 _GlossyProfileCard(profile: profile, theme: theme),
 
-                const SizedBox(height: AppSpacing.md),
-                const SectionHeader(title: 'Audio'),
+                const SizedBox(height: 10),
+                const _SettingsSectionLabel(title: 'Audio'),
                 _GlossySettingsGroup(
                   theme: theme,
                   children: [
@@ -77,8 +83,8 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: AppSpacing.md),
-                const SectionHeader(title: 'Legal & Support'),
+                const SizedBox(height: 10),
+                const _SettingsSectionLabel(title: 'Legal & Support'),
                 _GlossySettingsGroup(
                   theme: theme,
                   children: [
@@ -98,13 +104,33 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: AppSpacing.md),
-                const SectionHeader(title: 'About'),
+                const SizedBox(height: 12),
                 _AboutSummaryCard(theme: theme, primary: primary),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SettingsSectionLabel extends StatelessWidget {
+  const _SettingsSectionLabel({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 5),
+      child: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.88),
+        ),
       ),
     );
   }
@@ -119,32 +145,31 @@ class _GlossyProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = theme.colorScheme.primary;
-    return SonoraGlassContainer(
+    return SonoraGlassContainer.card(
       key: const Key('settings_profile_card'),
       borderRadius: AppSpacing.roundedXl,
-      blurSigma: 14,
       tintColor: theme.colorScheme.surface.withValues(alpha: 0.72),
       borderColor: Colors.white.withValues(alpha: 0.12),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          onTap: () => context.push('/profile'),
+          onTap: () => showSonoraProfilePopup(context, profile),
           borderRadius: AppSpacing.roundedXl,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(2.5),
+                  padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: primary.withValues(alpha: 0.72),
-                      width: 1.6,
+                      width: 1.5,
                     ),
                   ),
                   child: SonoraProfileAvatar(
-                    size: 58,
+                    size: 48,
                     displayName: profile.displayName,
                     avatarColorValue: profile.avatarColorValue,
                     avatarPath: profile.avatarPath,
@@ -153,44 +178,15 @@ class _GlossyProfileCard extends StatelessWidget {
                     offsetY: profile.avatarOffsetY,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        profile.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '@${profile.username}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.68,
-                          ),
-                        ),
-                      ),
-                      if (profile.bio.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          profile.bio,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.52,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: Text(
+                    profile.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
@@ -203,7 +199,7 @@ class _GlossyProfileCard extends StatelessWidget {
                       borderRadius: AppSpacing.roundedFull,
                     ),
                   ),
-                  icon: Icon(Icons.edit_outlined, size: 16, color: primary),
+                  icon: Icon(Icons.edit_outlined, size: 15, color: primary),
                   label: Text('Edit', style: TextStyle(color: primary)),
                 ),
               ],
@@ -223,9 +219,8 @@ class _GlossySettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SonoraGlassContainer(
+    return SonoraGlassContainer.card(
       borderRadius: AppSpacing.roundedLg,
-      blurSigma: 12,
       tintColor: theme.colorScheme.surface.withValues(alpha: 0.68),
       borderColor: Colors.white.withValues(alpha: 0.10),
       child: Material(
@@ -254,13 +249,12 @@ class _SettingsRow extends StatelessWidget {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 4,
-      ),
+      dense: true,
+      visualDensity: const VisualDensity(vertical: -2),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
       leading: Container(
-        width: 38,
-        height: 38,
+        width: 34,
+        height: 34,
         decoration: BoxDecoration(
           borderRadius: AppSpacing.roundedSm,
           color: primary.withValues(alpha: 0.14),
@@ -269,7 +263,7 @@ class _SettingsRow extends StatelessWidget {
             width: 0.8,
           ),
         ),
-        child: Icon(icon, size: 20, color: primary),
+        child: Icon(icon, size: 18, color: primary),
       ),
       title: Text(
         title,
@@ -283,13 +277,14 @@ class _SettingsRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 11.5,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
               ),
             )
           : null,
       trailing: Icon(
         Icons.chevron_right_rounded,
-        size: 20,
+        size: 19,
         color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
       ),
       onTap: onTap,
@@ -306,7 +301,7 @@ class _SettingsDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Divider(
       height: 1,
-      indent: 66,
+      indent: 60,
       color: theme.colorScheme.outline.withValues(alpha: 0.16),
     );
   }
@@ -320,182 +315,71 @@ class _AboutSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SonoraGlassContainer(
+    return SonoraGlassContainer.card(
+      key: const Key('settings_about_card'),
       borderRadius: AppSpacing.roundedXl,
-      blurSigma: 12,
       tintColor: theme.colorScheme.surface.withValues(alpha: 0.68),
       borderColor: Colors.white.withValues(alpha: 0.11),
-      child: Material(
-        type: MaterialType.transparency,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 14,
+        ),
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.sm,
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: primary.withValues(alpha: 0.14),
+                border: Border.all(
+                  color: primary.withValues(alpha: 0.45),
+                  width: 1.4,
+                ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: primary.withValues(alpha: 0.15),
-                      border: Border.all(color: primary.withValues(alpha: 0.4)),
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/branding/sonora_logo.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.graphic_eq_rounded,
-                          color: primary,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'SONORA',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.6,
-                            color: primary,
-                          ),
-                        ),
-                        Text(
-                          'MRH STUDIO • High-fidelity audio player',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.68,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const FormatBadge(
-                    label: 'v${AppConstants.appVersion}',
-                    isGold: true,
-                  ),
-                ],
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/branding/sonora_logo.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      Icon(Icons.graphic_eq_rounded, color: primary, size: 24),
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
+            const SizedBox(height: 8),
+            Text(
+              'SONORA',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 2.2,
+                color: primary,
               ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.10),
-                  borderRadius: AppSpacing.roundedMd,
-                  border: Border.all(color: primary.withValues(alpha: 0.28)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.person_rounded, size: 18, color: primary),
-                    const SizedBox(width: 10),
-                    Text(
-                      'DEVELOPED BY',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.65,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      'MRH RAFI',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: primary,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'MRH STUDIO',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelMedium?.copyWith(
+                letterSpacing: 2.0,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
               ),
             ),
             const SizedBox(height: 4),
-            _SettingsDivider(theme: theme),
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 2,
-              ),
-              leading: Icon(Icons.code_rounded, size: 21, color: primary),
-              title: const Text('GitHub Repository'),
-              subtitle: const Text(
-                AppConstants.githubRepoUrl,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: Icon(
-                Icons.open_in_new_rounded,
-                size: 18,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
-              ),
-              onTap: () => ExternalLinkService.openUrl(
-                context,
-                AppConstants.githubRepoUrl,
+            Text(
+              'Developed by MRH RAFI',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
-            _SettingsDivider(theme: theme),
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 2,
-              ),
-              leading: Icon(Icons.policy_outlined, size: 21, color: primary),
-              title: const Text('GPL-3.0 License'),
-              subtitle: const Text('Open-source license & attributions'),
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
-              ),
-              onTap: () => showLicensePage(
-                context: context,
-                applicationName: AppConstants.appName,
-                applicationVersion: AppConstants.appVersion,
-              ),
-            ),
-            _SettingsDivider(theme: theme),
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 2,
-              ),
-              leading: Icon(
-                Icons.info_outline_rounded,
-                size: 21,
-                color: primary,
-              ),
-              title: const Text('About SONORA'),
-              subtitle: const Text('Studio, developer & project details'),
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
-              ),
-              onTap: () => context.push('/settings/about'),
+            const SizedBox(height: 8),
+            const FormatBadge(
+              label: 'v${AppConstants.appVersion}',
+              isGold: true,
             ),
           ],
         ),

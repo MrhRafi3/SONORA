@@ -194,6 +194,11 @@ class MainActivity : AudioServiceActivity() {
                     val hasTrack = call.argument<Boolean>("hasTrack") ?: false
                     val artworkPath = call.argument<String>("artworkPath")
                     val artworkUrl = call.argument<String>("artworkUrl")
+                    val positionMs = call.argument<Number>("positionMs")?.toLong() ?: 0L
+                    val durationMs = call.argument<Number>("durationMs")?.toLong() ?: 0L
+                    val lyricPrev = call.argument<String>("lyricPrev") ?: ""
+                    val lyricCurrent = call.argument<String>("lyricCurrent") ?: ""
+                    val lyricNext = call.argument<String>("lyricNext") ?: ""
                     SonoraWidgetRenderer.syncFromFlutter(
                         context = applicationContext,
                         title = title,
@@ -202,6 +207,11 @@ class MainActivity : AudioServiceActivity() {
                         hasTrack = hasTrack,
                         artworkPath = artworkPath,
                         artworkUrl = artworkUrl,
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        lyricPrev = lyricPrev,
+                        lyricCurrent = lyricCurrent,
+                        lyricNext = lyricNext,
                     )
                     result.success(true)
                 }

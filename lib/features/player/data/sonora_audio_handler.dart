@@ -7,7 +7,6 @@ import 'package:just_audio/just_audio.dart' as ja;
 import '../../../core/utils/platform_env.dart';
 import '../domain/stream_url_resolver.dart';
 import '../domain/ui_track.dart';
-import 'android_widget_bridge.dart';
 
 /// Single production audio handler integrating [just_audio] with the platform's
 /// background audio subsystem and media session controls (Android MediaSessionCompat
@@ -84,7 +83,6 @@ class SonoraAudioHandler extends BaseAudioHandler
   bool _pauseOnBecomingNoisy = true;
   bool _audioSessionInitialized = false;
   bool _isLiveStream = false;
-  UiTrack? _activeTrack;
   int? _queueIndex;
   AudioServiceRepeatMode _repeatMode = AudioServiceRepeatMode.none;
   AudioServiceShuffleMode _shuffleMode = AudioServiceShuffleMode.none;
@@ -238,7 +236,6 @@ class SonoraAudioHandler extends BaseAudioHandler
 
   /// Synchronizes active track metadata with lock screen and notification shade.
   void updateActiveTrack(UiTrack track) {
-    _activeTrack = track;
     mediaItem.add(trackToMediaItem(track));
     _broadcastState();
   }
@@ -386,17 +383,6 @@ class SonoraAudioHandler extends BaseAudioHandler
         shuffleMode: _shuffleMode,
       ),
     );
-
-    final track = _activeTrack;
-    AndroidWidgetBridge.instance.sync(
-      trackId: track?.canonicalId,
-      title: track?.title ?? 'SONORA',
-      artist: track?.artist ?? 'Tap to play music',
-      isPlaying: isPlaying,
-      hasTrack: track != null,
-      artworkPath: track?.artworkPath,
-      artworkUrl: track?.artworkUrl,
-    );
   }
 
   // --- Remote Media Control Handlers ---
@@ -419,7 +405,6 @@ class SonoraAudioHandler extends BaseAudioHandler
   Future<void> stop() async {
     _wasInterruptedPlaying = false;
     _isLiveStream = false;
-    _activeTrack = null;
     await _player.stop();
     await super.stop();
   }

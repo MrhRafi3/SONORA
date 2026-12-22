@@ -399,7 +399,7 @@ void main() {
           await tester.pumpAndSettle();
 
           // Renders online-only Home UI without local scan prompts
-          expect(find.text('Infinite Radio'), findsOneWidget);
+          expect(find.text('Stay in the Moment.'), findsOneWidget);
           expect(find.text('Quick access'), findsOneWidget);
           // No demo song in UI
           expect(

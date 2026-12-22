@@ -89,24 +89,21 @@ void main() {
           'Listener',
         );
 
-        // Cycle 2: Open, edit displayName, username, bio, save
+        // Cycle 2: Open, edit displayName, save (username preserved without UI field)
         await tester.tap(find.text('Edit Profile'));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.widgetWithText(TextFormField, 'Listener'),
           'Rafi',
         );
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'sonora_listener'),
-          'mrh_rafi',
-        );
         await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
 
         final profile = container.read(onlineCollectionProvider).profile;
         expect(profile.displayName, 'Rafi');
-        expect(profile.username, 'mrh_rafi');
-        expect(find.text('@mrh_rafi'), findsOneWidget);
+        expect(profile.username, 'sonora_listener');
+        expect(find.text('Rafi'), findsOneWidget);
+        expect(find.text('@sonora_listener'), findsNothing);
       },
     );
 

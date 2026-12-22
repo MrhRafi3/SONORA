@@ -80,19 +80,23 @@ void main() {
       expect(find.text('Profile'), findsOneWidget);
       expect(find.text('Audio'), findsOneWidget);
       expect(find.text('Legal & Support'), findsOneWidget);
-      expect(find.text('About'), findsOneWidget);
+      expect(find.text('About'), findsNothing);
 
       // Verify only the 5 required sections/rows & About info
       expect(find.text('Listener'), findsOneWidget);
       expect(find.text('Equalizer'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
       expect(find.text('Feedback'), findsOneWidget);
-      expect(find.text('MRH RAFI'), findsOneWidget);
-      expect(find.text('https://github.com/MrhRafi3/SONORA'), findsOneWidget);
-      expect(find.text('V1.0.4'), findsOneWidget);
+      expect(find.text('SONORA'), findsOneWidget);
+      expect(find.text('MRH STUDIO'), findsOneWidget);
+      expect(find.text('Developed by MRH RAFI'), findsOneWidget);
+      expect(find.text('V1.0.5'), findsOneWidget);
 
       // Verify removed options are absent
+      expect(find.text('@sonora_listener'), findsNothing);
       expect(find.text('Check for Updates'), findsNothing);
+      expect(find.text('GitHub Repository'), findsNothing);
+      expect(find.text('GPL-3.0 License'), findsNothing);
       expect(find.text('Playback'), findsNothing);
       expect(find.text('Downloads & Storage'), findsNothing);
       expect(find.text('Notifications'), findsNothing);
@@ -101,6 +105,57 @@ void main() {
       // Clean unmount
       await tester.pumpWidget(const SizedBox.shrink());
     });
+
+    testWidgets(
+      'Settings fits cleanly on a 393x873 phone screen and Profile card opens Instagram-style popup',
+      (tester) async {
+        tester.view.physicalSize = const Size(393, 873);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const SettingsScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final aboutRect = tester.getRect(
+          find.byKey(const Key('settings_about_card')),
+        );
+        expect(aboutRect.bottom, lessThanOrEqualTo(873 - 96));
+
+        // Tap Profile card -> opens popup with avatar & name only, no Edit button
+        await tester.tap(find.byKey(const Key('settings_profile_card')));
+        await tester.pumpAndSettle();
+
+        final popup = find.byKey(const Key('sonora_profile_popup'));
+        expect(popup, findsOneWidget);
+        expect(
+          find.descendant(of: popup, matching: find.text('Listener')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: popup, matching: find.text('Edit')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: popup, matching: find.text('Edit Profile')),
+          findsNothing,
+        );
+
+        // Tap backdrop outside popup -> dismisses cleanly
+        await tester.tapAt(const Offset(16, 16));
+        await tester.pumpAndSettle();
+        expect(popup, findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
 
     testWidgets('PlaybackSettingsScreen toggles options and updates state', (
       tester,
@@ -163,18 +218,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('SONORA'), findsOneWidget);
-        expect(find.text('VERSION 1.0.4'), findsOneWidget);
-        expect(
-          find.text('A modern online music streaming application.'),
-          findsOneWidget,
-        );
-
-        expect(find.text('DEVELOPER'), findsOneWidget);
-        expect(find.text('MRH RAFI'), findsOneWidget);
-
-        expect(find.text('License'), findsOneWidget);
-        expect(find.text('GitHub'), findsOneWidget);
-        expect(find.text('https://github.com/MrhRafi3/SONORA'), findsOneWidget);
+        expect(find.text('MRH STUDIO'), findsOneWidget);
+        expect(find.text('Developed by MRH RAFI'), findsOneWidget);
+        expect(find.text('V1.0.5'), findsOneWidget);
+        expect(find.text('License'), findsNothing);
+        expect(find.text('GitHub'), findsNothing);
+        expect(find.text('https://github.com/MrhRafi3/SONORA'), findsNothing);
         expect(find.text('Third-Party Acknowledgements'), findsNothing);
         expect(find.text('Privacy Information'), findsNothing);
 

@@ -11,7 +11,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Home'), findsWidgets);
-    expect(find.text('Infinite Radio'), findsOneWidget);
+    expect(find.text('Stay in the Moment.'), findsOneWidget);
     expect(find.text('Quick access'), findsOneWidget);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -360));
     await tester.pumpAndSettle();

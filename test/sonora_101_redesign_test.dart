@@ -198,7 +198,7 @@ void main() {
         );
         await tester.pump();
         expect(find.text('Home'), findsOneWidget);
-        expect(find.text('Infinite Radio'), findsOneWidget);
+        expect(find.text('Stay in the Moment.'), findsOneWidget);
         expect(find.text('Quick access'), findsOneWidget);
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -360));
         await tester.pump();
@@ -263,8 +263,10 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('Listening Statistics'), findsOneWidget);
-      expect(find.text('Stored locally on this device'), findsOneWidget);
+      expect(find.text('Listener'), findsOneWidget);
+      expect(find.text('Edit Profile'), findsOneWidget);
+      expect(find.text('Listening Statistics'), findsNothing);
+      expect(find.text('Stored locally on this device'), findsNothing);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -276,15 +278,11 @@ void main() {
       );
       await tester.pump();
       expect(find.text('SONORA'), findsOneWidget);
-      expect(find.text('VERSION 1.0.4'), findsOneWidget);
-      expect(find.text('MRH RAFI'), findsOneWidget);
-      expect(find.text('License'), findsOneWidget);
-      expect(find.text('GitHub'), findsOneWidget);
-      expect(find.text('Third-Party Acknowledgements'), findsNothing);
-      expect(
-        find.text('A modern online music streaming application.'),
-        findsOneWidget,
-      );
+      expect(find.text('MRH STUDIO'), findsOneWidget);
+      expect(find.text('Developed by MRH RAFI'), findsOneWidget);
+      expect(find.text('V1.0.5'), findsOneWidget);
+      expect(find.text('License'), findsNothing);
+      expect(find.text('GitHub'), findsNothing);
     });
 
     testWidgets(

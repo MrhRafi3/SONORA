@@ -23,10 +23,10 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _displayNameCtrl;
-  late final TextEditingController _usernameCtrl;
-  late final TextEditingController _bioCtrl;
 
   String? _avatarPath;
+  late String _persistedUsername;
+  late String _persistedBio;
   late int _avatarColorValue;
   late int _bannerColorValue;
   late double _avatarZoom;
@@ -58,8 +58,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.initState();
     final profile = ref.read(onlineCollectionProvider).profile;
     _displayNameCtrl = TextEditingController(text: profile.displayName);
-    _usernameCtrl = TextEditingController(text: profile.username);
-    _bioCtrl = TextEditingController(text: profile.bio);
+    _persistedUsername = profile.username;
+    _persistedBio = profile.bio;
     _avatarPath = profile.avatarPath;
     _avatarColorValue = profile.avatarColorValue;
     _bannerColorValue = profile.bannerColorValue;
@@ -71,8 +71,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   void dispose() {
     _displayNameCtrl.dispose();
-    _usernameCtrl.dispose();
-    _bioCtrl.dispose();
     super.dispose();
   }
 
@@ -204,8 +202,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         .read(onlineCollectionProvider.notifier)
         .updateProfile(
           displayName: _displayNameCtrl.text.trim(),
-          username: _usernameCtrl.text.trim().replaceAll('@', ''),
-          bio: _bioCtrl.text.trim(),
+          username: _persistedUsername,
+          bio: _persistedBio,
           avatarPath: _avatarPath,
           clearAvatarPath: _avatarPath == null,
           avatarColorValue: _avatarColorValue,
@@ -360,44 +358,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   }
                   return null;
                 },
-              ),
-              const SizedBox(height: AppSpacing.md),
-
-              TextFormField(
-                controller: _usernameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Username',
-                  prefixText: '@',
-                  border: OutlineInputBorder(),
-                ),
-                maxLength: 24,
-                validator: (val) {
-                  final cleaned = (val ?? '').trim();
-                  if (cleaned.isEmpty) return 'Username cannot be empty';
-                  if (!RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(cleaned)) {
-                    return 'Use letters, numbers, underscores, or dots only';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-
-              TextFormField(
-                controller: _bioCtrl,
-                maxLines: 3,
-                maxLength: 140,
-                decoration: InputDecoration(
-                  labelText: 'Bio (optional)',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: _bioCtrl.text.isNotEmpty
-                      ? IconButton(
-                          tooltip: 'Clear bio',
-                          icon: const Icon(Icons.clear_rounded),
-                          onPressed: () => setState(() => _bioCtrl.clear()),
-                        )
-                      : null,
-                ),
-                onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: AppSpacing.lg),
 

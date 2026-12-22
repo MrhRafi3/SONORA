@@ -9,9 +9,11 @@ import '../../downloads/domain/download_models.dart';
 import '../../downloads/presentation/download_providers.dart';
 import '../../home/data/taste_profile_service.dart';
 import '../../library/presentation/library_providers.dart';
+import '../../metadata/domain/models/lyrics_model.dart';
 import '../../metadata/presentation/metadata_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../../streaming/presentation/streaming_providers.dart';
+import '../data/android_widget_bridge.dart';
 import '../data/fake_audio_player_facade.dart';
 import '../data/just_audio_player_facade.dart';
 import '../data/sonora_audio_handler.dart';
@@ -256,6 +258,108 @@ class PlayerNotifier extends Notifier<PlayerState> {
   int _activeListenMs = 0;
   DateTime? _lastActiveTickAt;
 
+  // Cached lyrics lines for lightweight Home Screen widget synchronization.
+  String? _widgetLyricsTrackId;
+  List<LrcLyricLine> _widgetLyricsLines = const [];
+
+  void _ensureWidgetLyricsLoaded(UiTrack track) {
+    final trackId = track.canonicalId;
+    if (_widgetLyricsTrackId == trackId) return;
+    _widgetLyricsTrackId = trackId;
+    _widgetLyricsLines = const [];
+    if (isFlutterTest) return;
+
+    unawaited(() async {
+      try {
+        final repo = ref.read(metadataRepositoryProvider);
+        final autoFetch = ref.read(settingsProvider).autoFetchLyrics;
+        final lyrics = autoFetch
+            ? await repo.resolveLyricsForTrack(
+                trackId: trackId,
+                title: track.title,
+                artist: track.artist,
+                album: track.album,
+                duration: track.duration,
+              )
+            : await repo.getCachedLyrics(trackId);
+        if (_isDisposed || _widgetLyricsTrackId != trackId || lyrics == null) {
+          return;
+        }
+        _widgetLyricsLines = lyrics
+            .parseLines()
+            .where((l) => l.text.trim().isNotEmpty)
+            .toList(growable: false);
+        _syncHomeWidgets();
+      } catch (_) {
+        // Non-fatal: widget falls back to track title when lyrics are absent.
+      }
+    }());
+  }
+
+  void _syncHomeWidgets() {
+    if (isFlutterTest || !isAndroid) {
+      return;
+    }
+    final track = state.track;
+    if (track == null) {
+      unawaited(
+        AndroidWidgetBridge.instance.sync(
+          trackId: null,
+          title: 'SONORA',
+          artist: 'Tap to play music',
+          isPlaying: false,
+          hasTrack: false,
+        ),
+      );
+      return;
+    }
+
+    _ensureWidgetLyricsLoaded(track);
+
+    String lyricPrev = '';
+    String lyricCurrent = '';
+    String lyricNext = '';
+    final lines = _widgetLyricsLines;
+    if (lines.isNotEmpty) {
+      final posMs = state.position.inMilliseconds;
+      int activeIdx = 0;
+      for (int i = 0; i < lines.length; i++) {
+        if (lines[i].timestamp.inMilliseconds <= posMs) {
+          activeIdx = i;
+        } else {
+          break;
+        }
+      }
+      lyricCurrent = lines[activeIdx].text;
+      if (activeIdx > 0) {
+        lyricPrev = lines[activeIdx - 1].text;
+      }
+      if (activeIdx + 1 < lines.length) {
+        lyricNext = lines[activeIdx + 1].text;
+      }
+    }
+
+    final durMs = state.duration?.inMilliseconds ?? 0;
+    final durationMs = durMs > 0 ? durMs : track.duration.inMilliseconds;
+
+    unawaited(
+      AndroidWidgetBridge.instance.sync(
+        trackId: track.canonicalId,
+        title: track.title,
+        artist: track.artist,
+        isPlaying: state.isPlaying,
+        hasTrack: true,
+        artworkPath: track.artworkPath,
+        artworkUrl: track.artworkUrl,
+        positionMs: state.position.inMilliseconds,
+        durationMs: durationMs,
+        lyricPrev: lyricPrev,
+        lyricCurrent: lyricCurrent,
+        lyricNext: lyricNext,
+      ),
+    );
+  }
+
   void _resetListenTracker(String? trackId) {
     _activeListenTrackId = trackId;
     _activeListenMs = 0;
@@ -392,22 +496,31 @@ class PlayerNotifier extends Notifier<PlayerState> {
         if (!playing) {
           _lastActiveTickAt = null;
         }
+        _syncHomeWidgets();
       }
     });
 
     final subPosition = facade.positionStream.listen((pos) {
+      if (pos != Duration.zero &&
+          (pos - state.position).abs() < const Duration(milliseconds: 100)) {
+        return;
+      }
       state = state.copyWith(position: pos);
       _accumulateActivePlayback();
+      _syncHomeWidgets();
     });
 
     final subDuration = facade.durationStream.listen((dur) {
-      if (dur != null) {
+      if (dur != null && dur != state.duration) {
         state = state.copyWith(duration: dur);
+        _syncHomeWidgets();
       }
     });
 
     final subBuffered = facade.bufferedPositionStream.listen((buf) {
-      state = state.copyWith(bufferedPosition: buf);
+      if (buf != state.bufferedPosition) {
+        state = state.copyWith(bufferedPosition: buf);
+      }
     });
 
     final subBuffering = facade.isBufferingStream.listen((buffering) {
