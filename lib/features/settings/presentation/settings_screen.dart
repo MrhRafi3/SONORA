@@ -10,19 +10,12 @@ import '../../../shared/widgets/sonora_glass.dart';
 import '../../../shared/widgets/sonora_profile_avatar.dart';
 import '../../collection/domain/collection_models.dart';
 import '../../collection/presentation/collection_providers.dart';
-import '../../update/domain/update_models.dart';
-import '../../update/presentation/update_dialog.dart';
-import '../../update/presentation/update_notifier.dart';
+import '../../equalizer/presentation/equalizer_providers.dart';
 
-/// Glossy, artwork-aware Dynamic Dark Gray Settings screen.
-///
-/// Features a live-synced Profile header card at the top, clean Spotify-inspired
-/// grouped glass cards for everyday controls, a consolidated Advanced section,
-/// and a polished About card at the bottom.
+/// SONORA Settings screen structured into five focused Liquid Glass sections:
+/// Profile, Equalizer, Privacy Policy, Feedback, and About.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
-
-  static const String _repoUrl = 'https://github.com/MrhRafi3/SONORA';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,6 +24,10 @@ class SettingsScreen extends ConsumerWidget {
     final profile = ref.watch(
       onlineCollectionProvider.select((s) => s.profile),
     );
+    final eqEnabled = ref.watch(
+      equalizerProvider.select((s) => s.isEnabled && s.isHardwareEqSupported),
+    );
+    final eqPreset = ref.watch(equalizerProvider.select((s) => s.activePreset));
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -38,7 +35,6 @@ class SettingsScreen extends ConsumerWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Subtle artwork-derived ambient top glow matching Home & Now Playing
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -66,76 +62,45 @@ class SettingsScreen extends ConsumerWidget {
                 _GlossyProfileCard(profile: profile, theme: theme),
 
                 const SizedBox(height: AppSpacing.md),
-                const SectionHeader(title: 'Playback & Audio'),
+                const SectionHeader(title: 'Audio'),
                 _GlossySettingsGroup(
                   theme: theme,
                   children: [
                     _SettingsRow(
-                      icon: Icons.play_circle_outline_rounded,
-                      title: 'Playback',
-                      subtitle: 'Streaming quality, crossfade & gapless',
-                      onTap: () => context.push('/settings/playback'),
-                    ),
-                    _SettingsDivider(theme: theme),
-                    _SettingsRow(
                       icon: Icons.tune_rounded,
                       title: 'Equalizer',
-                      subtitle: '10-band graphic EQ & sound presets',
+                      subtitle: eqEnabled
+                          ? 'Active: $eqPreset • Graphic EQ & DSP'
+                          : 'Graphic EQ, sound presets & preamp',
                       onTap: () => context.push('/equalizer'),
                     ),
                   ],
                 ),
 
                 const SizedBox(height: AppSpacing.md),
-                const SectionHeader(title: 'Storage & Preferences'),
+                const SectionHeader(title: 'Legal & Support'),
                 _GlossySettingsGroup(
                   theme: theme,
                   children: [
                     _SettingsRow(
-                      icon: Icons.storage_outlined,
-                      title: 'Downloads & Storage',
-                      subtitle: 'Cache management & listening history',
-                      onTap: () => context.push('/settings/library'),
-                    ),
-                    _SettingsDivider(theme: theme),
-                    _SettingsRow(
-                      icon: Icons.notifications_none_rounded,
-                      title: 'Notifications',
-                      subtitle: 'Lock screen & media session controls',
-                      onTap: () => context.push('/settings/notifications'),
-                    ),
-                    _SettingsDivider(theme: theme),
-                    _SettingsRow(
-                      icon: Icons.security_rounded,
-                      title: 'Privacy',
-                      subtitle: 'Local data storage & streaming policy',
+                      icon: Icons.verified_user_outlined,
+                      title: 'Privacy Policy',
+                      subtitle: 'Local-first privacy & GPL-3.0 license',
                       onTap: () => context.push('/settings/privacy'),
+                    ),
+                    _SettingsDivider(theme: theme),
+                    _SettingsRow(
+                      icon: Icons.mail_outline_rounded,
+                      title: 'Feedback',
+                      subtitle: 'Send feedback via your email app',
+                      onTap: () => context.push('/settings/feedback'),
                     ),
                   ],
                 ),
 
                 const SizedBox(height: AppSpacing.md),
-                const SectionHeader(title: 'Advanced'),
-                _GlossySettingsGroup(
-                  theme: theme,
-                  children: [
-                    _SettingsRow(
-                      icon: Icons.settings_suggest_outlined,
-                      title: 'Advanced',
-                      subtitle:
-                          'Dynamic Dark Gray accents, lyrics automation & diagnostics',
-                      onTap: () => context.push('/settings/advanced'),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: AppSpacing.lg),
                 const SectionHeader(title: 'About'),
-                _AboutSummaryCard(
-                  theme: theme,
-                  primary: primary,
-                  repoUrl: _repoUrl,
-                ),
+                _AboutSummaryCard(theme: theme, primary: primary),
               ],
             ),
           ),
@@ -170,16 +135,16 @@ class _GlossyProfileCard extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(2),
+                  padding: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: primary.withValues(alpha: 0.65),
-                      width: 1.5,
+                      color: primary.withValues(alpha: 0.72),
+                      width: 1.6,
                     ),
                   ),
                   child: SonoraProfileAvatar(
-                    size: 54,
+                    size: 58,
                     displayName: profile.displayName,
                     avatarColorValue: profile.avatarColorValue,
                     avatarPath: profile.avatarPath,
@@ -212,9 +177,23 @@ class _GlossyProfileCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (profile.bio.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          profile.bio,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.52,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
+                const SizedBox(width: AppSpacing.xs),
                 OutlinedButton.icon(
                   onPressed: () => context.push('/profile/edit'),
                   style: OutlinedButton.styleFrom(
@@ -334,15 +313,10 @@ class _SettingsDivider extends StatelessWidget {
 }
 
 class _AboutSummaryCard extends StatelessWidget {
-  const _AboutSummaryCard({
-    required this.theme,
-    required this.primary,
-    required this.repoUrl,
-  });
+  const _AboutSummaryCard({required this.theme, required this.primary});
 
   final ThemeData theme;
   final Color primary;
-  final String repoUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -365,17 +339,23 @@ class _AboutSummaryCard extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 46,
-                    height: 46,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: primary.withValues(alpha: 0.15),
                       border: Border.all(color: primary.withValues(alpha: 0.4)),
                     ),
-                    child: Icon(
-                      Icons.graphic_eq_rounded,
-                      color: primary,
-                      size: 24,
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/branding/sonora_logo.png',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.graphic_eq_rounded,
+                          color: primary,
+                          size: 24,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -392,10 +372,12 @@ class _AboutSummaryCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'High-fidelity music streaming',
+                          'MRH STUDIO • High-fidelity audio player',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.65,
+                              alpha: 0.68,
                             ),
                           ),
                         ),
@@ -453,8 +435,6 @@ class _AboutSummaryCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             _SettingsDivider(theme: theme),
-            _CheckForUpdatesTile(theme: theme, primary: primary),
-            _SettingsDivider(theme: theme),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
@@ -462,8 +442,8 @@ class _AboutSummaryCard extends StatelessWidget {
               ),
               leading: Icon(Icons.code_rounded, size: 21, color: primary),
               title: const Text('GitHub Repository'),
-              subtitle: Text(
-                repoUrl,
+              subtitle: const Text(
+                AppConstants.githubRepoUrl,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -472,7 +452,10 @@ class _AboutSummaryCard extends StatelessWidget {
                 size: 18,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
               ),
-              onTap: () => ExternalLinkService.openUrl(context, repoUrl),
+              onTap: () => ExternalLinkService.openUrl(
+                context,
+                AppConstants.githubRepoUrl,
+              ),
             ),
             _SettingsDivider(theme: theme),
             ListTile(
@@ -494,89 +477,29 @@ class _AboutSummaryCard extends StatelessWidget {
                 applicationVersion: AppConstants.appVersion,
               ),
             ),
+            _SettingsDivider(theme: theme),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 2,
+              ),
+              leading: Icon(
+                Icons.info_outline_rounded,
+                size: 21,
+                color: primary,
+              ),
+              title: const Text('About SONORA'),
+              subtitle: const Text('Studio, developer & project details'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+              ),
+              onTap: () => context.push('/settings/about'),
+            ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _CheckForUpdatesTile extends ConsumerWidget {
-  const _CheckForUpdatesTile({required this.theme, required this.primary});
-
-  final ThemeData theme;
-  final Color primary;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final supportsUpdateCheck = ref
-        .watch(updatePlatformBridgeProvider)
-        .supportsUpdateCheck;
-    if (!supportsUpdateCheck) {
-      return const SizedBox.shrink();
-    }
-    final updateState = ref.watch(updateProvider);
-    final isChecking = updateState.stage == UpdateStage.checking;
-
-    final subtitle = switch (updateState.stage) {
-      UpdateStage.checking => 'Checking GitHub Releases...',
-      UpdateStage.available =>
-        'Update available: v${updateState.availableRelease?.version}',
-      UpdateStage.upToDate => 'Up to date (v${updateState.installedVersion})',
-      UpdateStage.error =>
-        updateState.errorMessage ?? 'Unable to check for updates',
-      _ => 'Installed: v${AppConstants.appVersion} (GitHub Releases)',
-    };
-
-    return ListTile(
-      key: const Key('settings_check_updates_tile'),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 2,
-      ),
-      leading: Icon(Icons.system_update_rounded, size: 21, color: primary),
-      title: const Text('Check for Updates'),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: isChecking
-          ? SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: primary),
-            )
-          : Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
-            ),
-      onTap: isChecking
-          ? null
-          : () async {
-              await ref
-                  .read(updateProvider.notifier)
-                  .checkForUpdates(manual: true);
-              if (!context.mounted) return;
-              final next = ref.read(updateProvider);
-              if (next.stage == UpdateStage.available &&
-                  next.availableRelease != null) {
-                await showSonoraUpdateDialog(context);
-              } else if (next.stage == UpdateStage.upToDate ||
-                  next.stage == UpdateStage.error) {
-                final messenger = ScaffoldMessenger.maybeOf(context);
-                messenger?.hideCurrentSnackBar();
-                messenger?.showSnackBar(
-                  SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    content: Text(
-                      next.stage == UpdateStage.upToDate
-                          ? (next.statusMessage ??
-                                'SONORA is already up to date.')
-                          : (next.errorMessage ??
-                                'Could not check for updates.'),
-                    ),
-                  ),
-                );
-              }
-            },
     );
   }
 }

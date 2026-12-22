@@ -169,6 +169,17 @@ class _AvatarCropDialogState extends State<AvatarCropDialog> {
                   onChanged: (v) => setState(() => _zoom = v),
                 ),
               ),
+              SizedBox(
+                width: 40,
+                child: Text(
+                  '${_zoom.toStringAsFixed(1)}x',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
               TextButton(onPressed: _reset, child: const Text('Reset')),
             ],
           ),
@@ -216,8 +227,15 @@ class _CircularCropMaskPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0
-        ..color = ringColor.withValues(alpha: 0.9),
+        ..color = ringColor.withValues(alpha: 0.92),
     );
+
+    // Subtle alignment guides inside the circular crop area.
+    final guidePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.75
+      ..color = Colors.white.withValues(alpha: 0.16);
+    canvas.drawCircle(center, radius * 0.62, guidePaint);
   }
 
   @override

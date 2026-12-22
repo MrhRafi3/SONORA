@@ -4,6 +4,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/format_badge.dart';
+import '../../../shared/widgets/sonora_glass.dart';
 import '../../player/presentation/player_state.dart';
 import '../domain/equalizer_preset.dart';
 import 'equalizer_providers.dart';
@@ -112,16 +113,15 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
                   horizontal: AppSpacing.md,
                   vertical: AppSpacing.xs,
                 ),
-                child: Container(
+                child: SonoraGlassContainer.card(
                   padding: AppSpacing.insetsMd,
-                  decoration: BoxDecoration(
-                    color: sonora.surfaceElevated,
-                    borderRadius: AppSpacing.roundedLg,
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                      width: 1,
-                    ),
-                  ),
+                  borderRadius: AppSpacing.roundedXl,
+                  tintColor: sonora.surfaceElevated.withValues(alpha: 0.78),
+                  borderColor:
+                      (isActive
+                              ? AppColors.darkAccent
+                              : theme.colorScheme.outline)
+                          .withValues(alpha: isActive ? 0.35 : 0.16),
                   child: Row(
                     children: [
                       Container(
@@ -310,64 +310,74 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
                         // Equalizer Slider Deck
                         Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.xs,
+                            horizontal: AppSpacing.md,
                           ),
-                          child: SizedBox(
-                            height: 220,
-                            child: Opacity(
-                              opacity: eqState.isEnabled ? 1.0 : 0.35,
-                              child: LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final bandCount = eqState.bands.length;
-                                  const minColumnWidth = 36.0;
-                                  final totalNeededWidth =
-                                      bandCount * minColumnWidth;
-                                  final shouldScroll =
-                                      constraints.maxWidth < totalNeededWidth;
+                          child: SonoraGlassContainer.card(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xs,
+                              vertical: AppSpacing.md,
+                            ),
+                            borderRadius: AppSpacing.roundedXl,
+                            tintColor: sonora.surfaceElevated.withValues(
+                              alpha: 0.74,
+                            ),
+                            child: SizedBox(
+                              height: 224,
+                              child: Opacity(
+                                opacity: eqState.isEnabled ? 1.0 : 0.35,
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final bandCount = eqState.bands.length;
+                                    const minColumnWidth = 36.0;
+                                    final totalNeededWidth =
+                                        bandCount * minColumnWidth;
+                                    final shouldScroll =
+                                        constraints.maxWidth < totalNeededWidth;
 
-                                  final sliderContent = Row(
-                                    mainAxisAlignment: shouldScroll
-                                        ? MainAxisAlignment.start
-                                        : MainAxisAlignment.spaceEvenly,
-                                    children: eqState.bands.map((band) {
-                                      if (shouldScroll) {
-                                        return SizedBox(
-                                          width: (constraints.maxWidth / 6)
-                                              .clamp(38.0, 52.0),
-                                          child: _EqualizerSliderColumn(
-                                            band: band,
-                                            isEnabled: eqState.isEnabled,
-                                            onGainChanged: (val) => eqNotifier
-                                                .setBandGain(band.index, val),
-                                          ),
-                                        );
-                                      } else {
-                                        return Expanded(
-                                          child: _EqualizerSliderColumn(
-                                            band: band,
-                                            isEnabled: eqState.isEnabled,
-                                            onGainChanged: (val) => eqNotifier
-                                                .setBandGain(band.index, val),
-                                          ),
-                                        );
-                                      }
-                                    }).toList(),
-                                  );
-
-                                  if (shouldScroll) {
-                                    return SingleChildScrollView(
-                                      scrollDirection: Axis.horizontal,
-                                      physics: const BouncingScrollPhysics(),
-                                      child: ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          minWidth: constraints.maxWidth,
-                                        ),
-                                        child: sliderContent,
-                                      ),
+                                    final sliderContent = Row(
+                                      mainAxisAlignment: shouldScroll
+                                          ? MainAxisAlignment.start
+                                          : MainAxisAlignment.spaceEvenly,
+                                      children: eqState.bands.map((band) {
+                                        if (shouldScroll) {
+                                          return SizedBox(
+                                            width: (constraints.maxWidth / 6)
+                                                .clamp(38.0, 52.0),
+                                            child: _EqualizerSliderColumn(
+                                              band: band,
+                                              isEnabled: eqState.isEnabled,
+                                              onGainChanged: (val) => eqNotifier
+                                                  .setBandGain(band.index, val),
+                                            ),
+                                          );
+                                        } else {
+                                          return Expanded(
+                                            child: _EqualizerSliderColumn(
+                                              band: band,
+                                              isEnabled: eqState.isEnabled,
+                                              onGainChanged: (val) => eqNotifier
+                                                  .setBandGain(band.index, val),
+                                            ),
+                                          );
+                                        }
+                                      }).toList(),
                                     );
-                                  }
-                                  return sliderContent;
-                                },
+
+                                    if (shouldScroll) {
+                                      return SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        physics: const BouncingScrollPhysics(),
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            minWidth: constraints.maxWidth,
+                                          ),
+                                          child: sliderContent,
+                                        ),
+                                      );
+                                    }
+                                    return sliderContent;
+                                  },
+                                ),
                               ),
                             ),
                           ),
@@ -380,17 +390,11 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.md,
                           ),
-                          child: Container(
+                          child: SonoraGlassContainer.card(
                             padding: AppSpacing.insetsMd,
-                            decoration: BoxDecoration(
-                              color: sonora.surfaceElevated,
-                              borderRadius: AppSpacing.roundedLg,
-                              border: Border.all(
-                                color: theme.colorScheme.outline.withValues(
-                                  alpha: 0.15,
-                                ),
-                                width: 1,
-                              ),
+                            borderRadius: AppSpacing.roundedXl,
+                            tintColor: sonora.surfaceElevated.withValues(
+                              alpha: 0.78,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,17 +578,11 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.md,
                           ),
-                          child: Container(
+                          child: SonoraGlassContainer.card(
                             padding: AppSpacing.insetsMd,
-                            decoration: BoxDecoration(
-                              color: sonora.surfaceElevated,
-                              borderRadius: AppSpacing.roundedLg,
-                              border: Border.all(
-                                color: theme.colorScheme.outline.withValues(
-                                  alpha: 0.15,
-                                ),
-                                width: 1,
-                              ),
+                            borderRadius: AppSpacing.roundedXl,
+                            tintColor: sonora.surfaceElevated.withValues(
+                              alpha: 0.78,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

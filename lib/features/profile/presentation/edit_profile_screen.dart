@@ -262,14 +262,26 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
                 child: Column(
                   children: [
-                    SonoraProfileAvatar(
-                      size: 92,
-                      displayName: _displayNameCtrl.text,
-                      avatarColorValue: _avatarColorValue,
-                      avatarPath: _avatarPath,
-                      zoom: _avatarZoom,
-                      offsetX: _avatarOffsetX,
-                      offsetY: _avatarOffsetY,
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.72,
+                          ),
+                          width: 1.8,
+                        ),
+                      ),
+                      child: SonoraProfileAvatar(
+                        size: 94,
+                        displayName: _displayNameCtrl.text,
+                        avatarColorValue: _avatarColorValue,
+                        avatarPath: _avatarPath,
+                        zoom: _avatarZoom,
+                        offsetX: _avatarOffsetX,
+                        offsetY: _avatarOffsetY,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Wrap(
@@ -292,28 +304,26 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                   size: 18,
                                 ),
                           label: Text(
-                            _avatarPath == null
-                                ? 'Add Photo'
-                                : 'Change Photo',
+                            _avatarPath == null ? 'Add Photo' : 'Change Photo',
                           ),
                         ),
-                          if (_avatarPath != null) ...[
-                            OutlinedButton.icon(
-                              onPressed: _openCropDialog,
-                              icon: const Icon(Icons.crop_rounded, size: 18),
-                              label: const Text('Adjust Crop'),
+                        if (_avatarPath != null) ...[
+                          OutlinedButton.icon(
+                            onPressed: _openCropDialog,
+                            icon: const Icon(Icons.crop_rounded, size: 18),
+                            label: const Text('Adjust Crop'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _confirmRemoveAvatar,
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
                             ),
-                            OutlinedButton.icon(
-                              onPressed: _confirmRemoveAvatar,
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('Remove Photo'),
-                            ),
-                          ],
+                            label: const Text('Remove Photo'),
+                          ),
                         ],
-                      ),
+                      ],
+                    ),
                     if (_avatarPath != null) ...[
                       const SizedBox(height: 10),
                       Row(

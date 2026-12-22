@@ -9,6 +9,7 @@ import '../features/downloads/presentation/downloads_screen.dart';
 import '../features/equalizer/presentation/equalizer_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/library/presentation/library_screen.dart';
+import '../features/library/presentation/library_section_screens.dart';
 import '../features/player/presentation/full_screen_lyrics_screen.dart';
 import '../features/player/presentation/player_screen.dart';
 import '../features/playlists/presentation/playlist_detail_screen.dart';
@@ -19,6 +20,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/subpages/about_settings_screen.dart';
 import '../features/settings/presentation/subpages/advanced_settings_screen.dart';
 import '../features/settings/presentation/subpages/appearance_settings_screen.dart';
+import '../features/settings/presentation/subpages/feedback_screen.dart';
 import '../features/settings/presentation/subpages/library_storage_settings_screen.dart';
 import '../features/settings/presentation/subpages/notifications_settings_screen.dart';
 import '../features/settings/presentation/subpages/playback_settings_screen.dart';
@@ -188,6 +190,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/library/playlists',
+        name: 'library_playlists',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => AppMotion.buildPage(
+          key: state.pageKey,
+          child: const LibraryPlaylistsScreen(),
+          transitionType: AppTransitionType.sharedAxis,
+        ),
+      ),
+      GoRoute(
+        path: '/library/artists',
+        name: 'library_artists',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => AppMotion.buildPage(
+          key: state.pageKey,
+          child: const LibraryArtistsScreen(),
+          transitionType: AppTransitionType.sharedAxis,
+        ),
+      ),
+      GoRoute(
+        path: '/library/albums',
+        name: 'library_albums',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => AppMotion.buildPage(
+          key: state.pageKey,
+          child: const LibraryAlbumsScreen(),
+          transitionType: AppTransitionType.sharedAxis,
+        ),
+      ),
+      GoRoute(
         path: '/category/:name',
         name: 'category_detail',
         parentNavigatorKey: rootNavigatorKey,
@@ -280,6 +312,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => AppMotion.buildPage(
           key: state.pageKey,
           child: const PrivacyPermissionsSettingsScreen(),
+          transitionType: AppTransitionType.sharedAxis,
+        ),
+      ),
+      GoRoute(
+        path: '/settings/feedback',
+        name: 'settings_feedback',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => AppMotion.buildPage(
+          key: state.pageKey,
+          child: const FeedbackScreen(),
           transitionType: AppTransitionType.sharedAxis,
         ),
       ),

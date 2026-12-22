@@ -10,7 +10,7 @@ import 'package:sonora/features/collection/data/online_collection_service.dart';
 import 'package:sonora/features/collection/domain/collection_models.dart';
 import 'package:sonora/features/collection/presentation/collection_providers.dart';
 import 'package:sonora/features/home/presentation/home_screen.dart';
-import 'package:sonora/features/library/presentation/library_screen.dart';
+import 'package:sonora/features/library/presentation/library_section_screens.dart';
 import 'package:sonora/features/metadata/domain/models/lyrics_model.dart';
 import 'package:sonora/features/metadata/presentation/metadata_providers.dart';
 import 'package:sonora/features/player/data/fake_audio_player_facade.dart';
@@ -223,7 +223,7 @@ void main() {
                   routes: [
                     GoRoute(
                       path: '/library',
-                      builder: (_, _) => const LibraryScreen(),
+                      builder: (_, _) => const LibraryPlaylistsScreen(),
                     ),
                   ],
                 ),
@@ -266,7 +266,7 @@ void main() {
         expect(find.byKey(const Key('smart_nav_capsule')), findsNothing);
 
         // Open Create Playlist dialog -> morphs into vertical capsule
-        await tester.tap(find.text('New Playlist'));
+        await tester.tap(find.text('New'));
         await tester.pumpAndSettle();
 
         expect(container.read(shellOverlayProvider).isCapsuleActive, isTrue);

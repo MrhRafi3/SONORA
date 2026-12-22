@@ -16,6 +16,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
+import com.mrhrafi3.sonora.widget.SonoraWidgetRenderer
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -28,6 +29,7 @@ class MainActivity : AudioServiceActivity() {
     private val channelName = "com.mrhrafi3.sonora/mediastore"
     private val updateChannelName = "com.mrhrafi3.sonora/app_update"
     private val systemChannelName = "com.mrhrafi3.sonora/system"
+    private val homeWidgetChannelName = "com.mrhrafi3.sonora/home_widget"
     private val networkEventsChannelName = "com.mrhrafi3.sonora/network_events"
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -178,6 +180,30 @@ class MainActivity : AudioServiceActivity() {
                     } catch (e: Exception) {
                         result.error("STORAGE_ERROR", e.localizedMessage, null)
                     }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, homeWidgetChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "updateWidget" -> {
+                    val title = call.argument<String>("title") ?: "SONORA"
+                    val artist = call.argument<String>("artist") ?: "Tap to play music"
+                    val isPlaying = call.argument<Boolean>("isPlaying") ?: false
+                    val hasTrack = call.argument<Boolean>("hasTrack") ?: false
+                    val artworkPath = call.argument<String>("artworkPath")
+                    val artworkUrl = call.argument<String>("artworkUrl")
+                    SonoraWidgetRenderer.syncFromFlutter(
+                        context = applicationContext,
+                        title = title,
+                        artist = artist,
+                        isPlaying = isPlaying,
+                        hasTrack = hasTrack,
+                        artworkPath = artworkPath,
+                        artworkUrl = artworkUrl,
+                    )
+                    result.success(true)
                 }
                 else -> result.notImplemented()
             }

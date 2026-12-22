@@ -18,20 +18,36 @@ void main() {
     await tester.tap(find.byIcon(Icons.library_music_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Library'), findsWidgets);
-    expect(find.text('Playlists'), findsOneWidget);
-    expect(find.text('Liked Songs'), findsOneWidget);
+    expect(find.text('Playlist'), findsOneWidget);
+    expect(find.text('Favourites'), findsOneWidget);
+    expect(find.text('Download'), findsOneWidget);
+    expect(find.text('Artist'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('History'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Album'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
 
     // 3. Tap Search tab
     await tester.tap(find.byIcon(Icons.search_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Suggested searches'), findsOneWidget);
+    expect(find.text('Suggested searches'), findsNothing);
     expect(find.text('Browse genres'), findsOneWidget);
+    expect(find.text('POP'), findsOneWidget);
+    expect(find.text('LO-FI'), findsOneWidget);
+    expect(find.text('BANGLA'), findsOneWidget);
+    expect(find.text('HINDI'), findsOneWidget);
 
     // 4. Tap Settings tab
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Profile'), findsOneWidget);
-    expect(find.text('Playback & Audio'), findsOneWidget);
+    expect(find.text('Equalizer'), findsOneWidget);
+    expect(find.text('Privacy Policy'), findsOneWidget);
+    expect(find.text('Feedback'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
 
     // 5. Clean launch has no demo track in MiniPlayer
     expect(find.text('Clair de Lune (Audiophile Re-Master)'), findsNothing);

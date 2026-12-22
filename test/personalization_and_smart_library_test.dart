@@ -7,13 +7,14 @@ import 'package:sonora/app/theme/theme_accent.dart';
 import 'package:sonora/core/database/app_database.dart';
 import 'package:sonora/features/collection/data/online_collection_service.dart';
 import 'package:sonora/features/collection/presentation/collection_providers.dart';
+import 'package:sonora/features/collection/presentation/liked_songs_screen.dart';
 import 'package:sonora/features/home/presentation/home_screen.dart';
 import 'package:sonora/features/player/domain/media_source_ref.dart';
 import 'package:sonora/features/player/domain/ui_track.dart';
 import 'package:sonora/features/library/data/drift_library_repository.dart';
 import 'package:sonora/features/library/domain/entities.dart';
 import 'package:sonora/features/library/domain/smart_playlist.dart';
-import 'package:sonora/features/library/presentation/library_screen.dart';
+import 'package:sonora/features/library/presentation/library_section_screens.dart';
 import 'package:sonora/features/playlists/presentation/playlist_detail_screen.dart';
 import 'package:sonora/features/settings/presentation/subpages/appearance_settings_screen.dart';
 
@@ -308,30 +309,26 @@ void main() {
       },
     );
 
-    testWidgets(
-      'LibraryScreen Playlists tab renders Online Collection controls',
-      (tester) async {
-        OnlineCollectionService.resetForTesting();
-        await tester.pumpWidget(
-          ProviderScope(
-            child: MaterialApp(
-              theme: AppTheme.darkTheme,
-              home: const LibraryScreen(),
-            ),
+    testWidgets('LibraryPlaylistsScreen renders Online Collection controls', (
+      tester,
+    ) async {
+      OnlineCollectionService.resetForTesting();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const LibraryPlaylistsScreen(),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Playlists'));
-        await tester.pumpAndSettle();
+      expect(find.text('New'), findsOneWidget);
+      expect(find.text('Create Playlist'), findsOneWidget);
 
-        expect(find.text('New Playlist'), findsOneWidget);
-        expect(find.text('Create Playlist'), findsOneWidget);
-
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 100));
-      },
-    );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
 
     testWidgets(
       'PlaylistDetailScreen renders online playlist with controls and drag handles',
@@ -406,49 +403,45 @@ void main() {
       },
     );
 
-    testWidgets(
-      'LibraryScreen Liked Songs tab displays persisted liked tracks',
-      (tester) async {
-        OnlineCollectionService.resetForTesting();
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+    testWidgets('LikedSongsScreen displays persisted liked tracks', (
+      tester,
+    ) async {
+      OnlineCollectionService.resetForTesting();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
-        const s1 = UiTrack(
-          id: 'remote:youtube_music:s1',
-          title: 'Master Symphony',
-          artist: 'Orchestra',
-          album: 'Online Collection',
-          duration: Duration(minutes: 5),
-          audioFormat: 'OPUS',
+      const s1 = UiTrack(
+        id: 'remote:youtube_music:s1',
+        title: 'Master Symphony',
+        artist: 'Orchestra',
+        album: 'Online Collection',
+        duration: Duration(minutes: 5),
+        audioFormat: 'OPUS',
+        providerId: 'youtube_music',
+        externalId: 's1',
+        sourceRef: RemoteMediaSource(
           providerId: 'youtube_music',
           externalId: 's1',
-          sourceRef: RemoteMediaSource(
-            providerId: 'youtube_music',
-            externalId: 's1',
+        ),
+      );
+      container.read(onlineCollectionProvider.notifier).toggleLike(s1);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const LikedSongsScreen(),
           ),
-        );
-        container.read(onlineCollectionProvider.notifier).toggleLike(s1);
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: MaterialApp(
-              theme: AppTheme.darkTheme,
-              home: const LibraryScreen(),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
+      expect(find.text('Master Symphony'), findsOneWidget);
 
-        await tester.tap(find.text('Liked Songs'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Master Symphony'), findsOneWidget);
-
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 100));
-      },
-    );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
 
     testWidgets(
       'HomeScreen renders Quick access cards for Liked Songs and Discover',

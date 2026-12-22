@@ -9,6 +9,7 @@ import 'package:sonora/app/theme/theme_accent.dart';
 import 'package:sonora/core/database/app_database.dart';
 import 'package:sonora/core/services/app_preferences_service.dart';
 import 'package:sonora/features/library/presentation/library_screen.dart';
+import 'package:sonora/features/library/presentation/library_section_screens.dart';
 import 'package:sonora/features/player/data/fake_audio_player_facade.dart';
 import 'package:sonora/features/player/data/sonora_audio_handler.dart';
 import 'package:sonora/features/player/domain/ui_track.dart';
@@ -376,7 +377,7 @@ void main() {
     );
 
     testWidgets(
-      'LibraryScreen Online Collection tabs switch cleanly and support Playlists',
+      'LibraryScreen six cards and dedicated section screens render cleanly',
       (tester) async {
         await tester.pumpWidget(
           ProviderScope(
@@ -387,18 +388,50 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.text('Playlist'), findsOneWidget);
+        expect(find.text('Favourites'), findsOneWidget);
+        expect(find.text('Download'), findsOneWidget);
+        expect(find.text('Artist'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('History'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Album'), findsOneWidget);
+        expect(find.text('History'), findsOneWidget);
 
-        await tester.tap(find.text('Albums'));
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const LibraryAlbumsScreen(),
+            ),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text('No saved albums'), findsOneWidget);
 
-        await tester.tap(find.text('Artists'));
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const LibraryArtistsScreen(),
+            ),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text('No followed artists'), findsOneWidget);
 
-        await tester.tap(find.text('Playlists'));
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const LibraryPlaylistsScreen(),
+            ),
+          ),
+        );
         await tester.pumpAndSettle();
-        expect(find.text('New Playlist'), findsOneWidget);
+        expect(find.text('New'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 100));

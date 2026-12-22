@@ -583,18 +583,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.scrollUntilVisible(
-          find.byKey(const Key('settings_check_updates_tile')),
-          300,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
-
         expect(
           find.byKey(const Key('settings_check_updates_tile')),
-          findsOneWidget,
+          findsNothing,
         );
-        expect(find.text('Check for Updates'), findsOneWidget);
+        expect(find.text('Check for Updates'), findsNothing);
       },
     );
 

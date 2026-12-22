@@ -225,7 +225,9 @@ void main() {
       expect(find.text('Local'), findsNothing);
     });
 
-    testWidgets('LibraryScreen shows Online Collection tabs', (tester) async {
+    testWidgets('LibraryScreen shows six primary collection cards', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -236,9 +238,17 @@ void main() {
       );
       await tester.pump();
       expect(find.text('Library'), findsOneWidget);
-      expect(find.text('Playlists'), findsOneWidget);
-      expect(find.text('Liked Songs'), findsOneWidget);
-      expect(find.text('New Playlist'), findsOneWidget);
+      expect(find.text('Playlist'), findsOneWidget);
+      expect(find.text('Favourites'), findsOneWidget);
+      expect(find.text('Download'), findsOneWidget);
+      expect(find.text('Artist'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('History'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Album'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
     });
 
     testWidgets('ProfileScreen & AboutSettingsScreen show required metadata', (

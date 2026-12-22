@@ -6,8 +6,9 @@
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
 
-# SONORA MainActivity & MediaStore channel
+# SONORA MainActivity, MediaStore channel & Home Screen Widgets
 -keep class com.mrhrafi3.sonora.MainActivity { *; }
+-keep class com.mrhrafi3.sonora.widget.** { *; }
 
 # Audio Service & Just Audio background playback
 -keep class com.ryanheise.audioservice.** { *; }

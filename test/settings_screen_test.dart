@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sonora/app/router.dart';
 import 'package:sonora/app/theme/app_theme.dart';
 import 'package:sonora/app/theme/theme_accent.dart';
+import 'package:sonora/core/constants/app_constants.dart';
+import 'package:sonora/core/services/external_link_service.dart';
 import 'package:sonora/features/settings/presentation/settings_providers.dart';
 import 'package:sonora/features/settings/presentation/settings_screen.dart';
 import 'package:sonora/features/settings/presentation/subpages/about_settings_screen.dart';
-import 'package:sonora/features/settings/presentation/subpages/advanced_settings_screen.dart';
 import 'package:sonora/features/settings/presentation/subpages/appearance_settings_screen.dart';
+import 'package:sonora/features/settings/presentation/subpages/feedback_screen.dart';
 import 'package:sonora/features/settings/presentation/subpages/playback_settings_screen.dart';
 
 void main() {
@@ -76,21 +78,25 @@ void main() {
       // Verify section headings
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('Profile'), findsOneWidget);
-      expect(find.text('Playback & Audio'), findsOneWidget);
-      expect(find.text('Storage & Preferences'), findsOneWidget);
-      expect(find.text('Advanced'), findsWidgets);
+      expect(find.text('Audio'), findsOneWidget);
+      expect(find.text('Legal & Support'), findsOneWidget);
       expect(find.text('About'), findsOneWidget);
 
-      // Verify essential everyday rows & About info
+      // Verify only the 5 required sections/rows & About info
       expect(find.text('Listener'), findsOneWidget);
-      expect(find.text('Playback'), findsOneWidget);
       expect(find.text('Equalizer'), findsOneWidget);
-      expect(find.text('Downloads & Storage'), findsOneWidget);
-      expect(find.text('Notifications'), findsOneWidget);
-      expect(find.text('Privacy'), findsOneWidget);
+      expect(find.text('Privacy Policy'), findsOneWidget);
+      expect(find.text('Feedback'), findsOneWidget);
       expect(find.text('MRH RAFI'), findsOneWidget);
       expect(find.text('https://github.com/MrhRafi3/SONORA'), findsOneWidget);
       expect(find.text('V1.0.4'), findsOneWidget);
+
+      // Verify removed options are absent
+      expect(find.text('Check for Updates'), findsNothing);
+      expect(find.text('Playback'), findsNothing);
+      expect(find.text('Downloads & Storage'), findsNothing);
+      expect(find.text('Notifications'), findsNothing);
+      expect(find.text('Advanced'), findsNothing);
 
       // Clean unmount
       await tester.pumpWidget(const SizedBox.shrink());
@@ -234,20 +240,40 @@ void main() {
       // Navigate to /settings
       router.go('/settings');
       await tester.pumpAndSettle();
-      expect(find.text('Playback & Audio'), findsOneWidget);
+      expect(find.text('Feedback'), findsOneWidget);
 
-      // Tap on Advanced row
-      await tester.tap(
-        find.text('Dynamic Dark Gray accents, lyrics automation & diagnostics'),
-      );
+      // Tap on Feedback row
+      await tester.tap(find.text('Feedback'));
       await tester.pumpAndSettle();
 
-      // Should be on AdvancedSettingsScreen
-      expect(find.byType(AdvancedSettingsScreen), findsOneWidget);
-      expect(find.text('Auto-Fetch Lyrics'), findsOneWidget);
+      // Should be on FeedbackScreen
+      expect(find.byType(FeedbackScreen), findsOneWidget);
+      expect(find.text('Send Feedback via Email'), findsOneWidget);
 
       // Clean unmount
       await tester.pumpWidget(const SizedBox.shrink());
     });
+
+    test(
+      'ExternalLinkService.buildFeedbackMailtoUri encodes mailto cleanly',
+      () {
+        final uri = ExternalLinkService.buildFeedbackMailtoUri(
+          feedback: 'EQ slider feels smooth!',
+          category: 'Audio & EQ',
+        );
+        expect(uri.scheme, 'mailto');
+        expect(uri.path, 'mrhrafi99@gmail.com');
+        expect(uri.query, contains('%20'));
+        expect(uri.query, isNot(contains('+')));
+        expect(
+          uri.queryParameters['subject'],
+          'SONORA Feedback [Audio & EQ] (v${AppConstants.appVersion})',
+        );
+        expect(
+          uri.queryParameters['body'],
+          contains('EQ slider feels smooth!'),
+        );
+      },
+    );
   });
 }

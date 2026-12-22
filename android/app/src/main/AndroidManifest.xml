@@ -65,6 +65,35 @@
             </intent-filter>
         </receiver>
 
+        <!-- Home Screen Widgets (2x2 Full Artwork & 4x2 Wide Now Playing) -->
+        <receiver
+            android:name=".widget.SonoraSquareWidgetProvider"
+            android:label="@string/widget_square_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sonora_widget_square_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.SonoraWideWidgetProvider"
+            android:label="@string/widget_wide_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sonora_widget_wide_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.SonoraWidgetActionReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -84,6 +113,14 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
         </intent>
     </queries>
 </manifest>

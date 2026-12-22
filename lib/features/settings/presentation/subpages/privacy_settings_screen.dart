@@ -1,18 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_theme.dart';
-import '../../../../core/utils/platform_env.dart';
-import '../../../../shared/widgets/section_header.dart';
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/external_link_service.dart';
 import '../../../../shared/widgets/settings_tile.dart';
 import '../../../../shared/widgets/sonora_glass.dart';
 import '../../../home/data/taste_profile_service.dart';
 import '../../../home/presentation/home_providers.dart';
 
-/// Subpage explaining privacy policies, zero tracking commitments, and device permissions.
+/// Concise Privacy Policy & GPL-3.0 licensing overview screen.
 class PrivacyPermissionsSettingsScreen extends ConsumerWidget {
   const PrivacyPermissionsSettingsScreen({super.key});
+
+  static const String _licenseUrl =
+      'https://github.com/MrhRafi3/SONORA/blob/main/LICENSE';
 
   Future<void> _confirmClearTasteHistory(
     BuildContext context,
@@ -53,48 +54,54 @@ class PrivacyPermissionsSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final sonora = context.sonoraTheme;
+    final primary = theme.colorScheme.primary;
     final signalCount = ref.watch(
       tasteProfileProvider.select((s) => s.signals.length),
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Privacy & Permissions')),
+      appBar: AppBar(title: const Text('Privacy Policy')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             SonoraGlassContainer.card(
-              margin: const EdgeInsets.all(AppSpacing.md),
               padding: AppSpacing.insetsMd,
-              borderRadius: AppSpacing.roundedLg,
-              tintColor: sonora.surfaceElevated.withValues(alpha: 0.78),
-              borderColor: AppColors.darkAccent.withValues(alpha: 0.3),
+              borderRadius: AppSpacing.roundedXl,
+              borderColor: primary.withValues(alpha: 0.28),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.verified_user_rounded,
-                    color: AppColors.darkAccent,
-                    size: 32,
-                  ),
+                  Icon(Icons.verified_user_rounded, color: primary, size: 28),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Private by Design',
+                          'Local-First Privacy',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.darkAccent,
+                            color: primary,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 6),
                         Text(
-                          'SONORA does not collect, transmit, or monetize your listening habits. Zero analytics, zero ads, zero telemetry.',
+                          'SONORA stores your playlists, liked tracks, listening history, and profile locally on your device. No analytics, ads, or personal tracking are collected.',
                           style: theme.textTheme.bodySmall?.copyWith(
+                            height: 1.45,
                             color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.75,
+                              alpha: 0.78,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Network access is used only to stream audio, fetch lyrics or artwork, and check app releases.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            height: 1.45,
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.65,
                             ),
                           ),
                         ),
@@ -104,49 +111,71 @@ class PrivacyPermissionsSettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SectionHeader(
-              title: 'Device Permissions',
-              subtitle: 'System capabilities required for music playback',
-            ),
-            const SettingsTile(
-              title: 'Storage & Media Access',
-              subtitle:
-                  'Used when selecting custom profile or playlist images on your device',
-              icon: Icons.folder_shared_rounded,
-            ),
-            if (!isMacOS)
-              const SettingsTile(
-                title: 'Notification Permissions',
-                subtitle:
-                    'Required on Android 13+ to render system media controls in the notification drawer',
-                icon: Icons.notifications_none_rounded,
-              ),
             const SizedBox(height: AppSpacing.md),
-            const SectionHeader(
-              title: 'Data & Processing',
-              subtitle: 'Local storage & minimal network scope',
+            SonoraGlassContainer.card(
+              padding: AppSpacing.insetsMd,
+              borderRadius: AppSpacing.roundedXl,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.policy_outlined, color: primary, size: 22),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        'Open-Source License',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'SONORA is free, open-source software distributed under the GNU General Public License v3.0 (GPL-3.0).',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      height: 1.45,
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.78,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            ExternalLinkService.openUrl(context, _licenseUrl),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('Full GPL-3.0 License'),
+                      ),
+                      TextButton(
+                        onPressed: () => showLicensePage(
+                          context: context,
+                          applicationName: AppConstants.appName,
+                          applicationVersion: AppConstants.appVersion,
+                        ),
+                        child: const Text('Third-Party Notices'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SettingsTile(
-              title: 'Local Preferences & Cache',
-              subtitle:
-                  'Playlists, liked tracks, lyrics cache, and settings are stored locally on your device',
-              icon: Icons.developer_board_rounded,
+            const SizedBox(height: AppSpacing.md),
+            SonoraGlassContainer.card(
+              borderRadius: AppSpacing.roundedXl,
+              child: SettingsTile(
+                title: 'Clear Taste & Recommendation History',
+                subtitle: signalCount == 0
+                    ? 'No local taste signals recorded yet'
+                    : '$signalCount local signals stored on device • Reset personalization',
+                icon: Icons.auto_fix_off_rounded,
+                onTap: () => _confirmClearTasteHistory(context, ref),
+              ),
             ),
-            SettingsTile(
-              title: 'Clear Taste & Recommendation History',
-              subtitle: signalCount == 0
-                  ? 'No local taste signals recorded yet'
-                  : '$signalCount local signals stored on device • Reset personalization',
-              icon: Icons.auto_fix_off_rounded,
-              onTap: () => _confirmClearTasteHistory(context, ref),
-            ),
-            const SettingsTile(
-              title: 'Streaming & Metadata Only',
-              subtitle:
-                  'Network requests are limited to catalog streams, lyrics, artwork, and release checks',
-              icon: Icons.public_rounded,
-            ),
-            const SizedBox(height: AppSpacing.xl),
           ],
         ),
       ),

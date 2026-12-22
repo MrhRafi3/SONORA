@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/sonora_artwork.dart';
+import '../../../shared/widgets/sonora_glass.dart';
 import '../../../shared/widgets/sonora_profile_avatar.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/presentation/collection_providers.dart';
@@ -66,14 +67,26 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      SonoraProfileAvatar(
-                        size: 72,
-                        displayName: profile.displayName,
-                        avatarColorValue: profile.avatarColorValue,
-                        avatarPath: profile.avatarPath,
-                        zoom: profile.avatarZoom,
-                        offsetX: profile.avatarOffsetX,
-                        offsetY: profile.avatarOffsetY,
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.7,
+                            ),
+                            width: 1.8,
+                          ),
+                        ),
+                        child: SonoraProfileAvatar(
+                          size: 74,
+                          displayName: profile.displayName,
+                          avatarColorValue: profile.avatarColorValue,
+                          avatarPath: profile.avatarPath,
+                          zoom: profile.avatarZoom,
+                          offsetX: profile.avatarOffsetX,
+                          offsetY: profile.avatarOffsetY,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -266,15 +279,10 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return SonoraGlassContainer.card(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: context.sonoraTheme.surfaceElevated,
-        borderRadius: AppSpacing.roundedLg,
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.25),
-        ),
-      ),
+      borderRadius: AppSpacing.roundedLg,
+      tintColor: context.sonoraTheme.surfaceElevated.withValues(alpha: 0.78),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,

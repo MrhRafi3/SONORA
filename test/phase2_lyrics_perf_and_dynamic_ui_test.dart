@@ -14,7 +14,7 @@ import 'package:sonora/features/collection/presentation/collection_providers.dar
 import 'package:sonora/features/collection/presentation/liked_songs_screen.dart';
 import 'package:sonora/features/collection/presentation/recently_played_screen.dart';
 import 'package:sonora/features/home/presentation/home_screen.dart';
-import 'package:sonora/features/library/presentation/library_screen.dart';
+import 'package:sonora/features/library/presentation/library_section_screens.dart';
 import 'package:sonora/features/metadata/domain/models/lyrics_model.dart';
 import 'package:sonora/features/metadata/presentation/metadata_providers.dart';
 import 'package:sonora/features/player/data/fake_audio_player_facade.dart';
@@ -401,7 +401,7 @@ void main() {
                   routes: [
                     GoRoute(
                       path: '/library',
-                      builder: (_, _) => const LibraryScreen(),
+                      builder: (_, _) => const LibraryPlaylistsScreen(),
                     ),
                   ],
                 ),
@@ -437,7 +437,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('New Playlist'));
+        await tester.tap(find.text('New'));
         await tester.pumpAndSettle();
 
         final blurBackdrop = find.byKey(const Key('overlay_background_blur'));
@@ -500,7 +500,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Advanced'), findsWidgets);
+        expect(find.text('Settings'), findsOneWidget);
         expect(find.text('Light'), findsNothing);
         expect(find.byType(SegmentedButton<ThemeMode>), findsNothing);
 

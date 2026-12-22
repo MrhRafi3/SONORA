@@ -7,12 +7,12 @@ import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/search_bar_field.dart';
 import '../../../shared/widgets/sonora_artwork.dart';
+import '../../../shared/widgets/sonora_glass.dart';
 import '../../../shared/widgets/sonora_skeleton.dart';
 import '../../../shared/widgets/track_options_sheet.dart';
 import '../../../shared/widgets/track_tile.dart';
 import '../../collection/domain/collection_models.dart';
 import '../../collection/presentation/collection_providers.dart';
-import '../../home/presentation/home_providers.dart';
 import '../../player/domain/ui_track.dart';
 import '../../player/presentation/player_state.dart';
 import '../../streaming/presentation/streaming_providers.dart';
@@ -38,26 +38,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   List<UiTrack> _tracks = const [];
   int _requestSeq = 0;
 
-  static const List<String> _suggestions = [
-    'Lana Del Rey',
-    'The Weeknd',
-    'Tame Impala',
-    'Daft Punk',
-    'Radiohead',
-    'Arctic Monkeys',
-    'Cigarettes After Sex',
-    'Billie Eilish',
-  ];
-
-  static const List<({String name, Color color})> _genres = [
-    (name: 'Pop', color: Color(0xFF6B4249)),
-    (name: 'Indie', color: Color(0xFF5D6242)),
-    (name: 'Rock', color: Color(0xFF5C423B)),
-    (name: 'Electronic', color: Color(0xFF3E5663)),
-    (name: 'Hip-Hop', color: Color(0xFF4F465C)),
-    (name: 'Lo-Fi', color: Color(0xFF3D524A)),
-    (name: 'Jazz', color: Color(0xFF5E4E39)),
-    (name: 'Ambient', color: Color(0xFF394457)),
+  static const List<({String name, Color accent, IconData icon})> _genres = [
+    (name: 'POP', accent: Color(0xFFE86F82), icon: Icons.auto_awesome_rounded),
+    (name: 'LO-FI', accent: Color(0xFF52B788), icon: Icons.headphones_rounded),
+    (name: 'BANGLA', accent: Color(0xFFE59866), icon: Icons.music_note_rounded),
+    (name: 'HINDI', accent: Color(0xFF5DADE2), icon: Icons.graphic_eq_rounded),
   ];
 
   @override
@@ -369,47 +354,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(height: AppSpacing.lg),
         ],
         Text(
-          'Suggested searches',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children:
-              [
-                    ...ref.watch(homeFeedProvider.select((f) => f.seedArtists)),
-                    ..._suggestions,
-                  ]
-                  .fold<List<String>>([], (acc, item) {
-                    final norm = item.trim().toLowerCase();
-                    if (norm.isNotEmpty &&
-                        !acc.any((e) => e.toLowerCase() == norm)) {
-                      acc.add(item.trim());
-                    }
-                    return acc;
-                  })
-                  .take(10)
-                  .map(
-                    (s) => ActionChip(
-                      avatar: Icon(
-                        Icons.trending_up_rounded,
-                        size: 16,
-                        color: theme.colorScheme.primary,
-                      ),
-                      label: Text(s),
-                      backgroundColor: sonora.surfaceElevated.withValues(
-                        alpha: 0.78,
-                      ),
-                      onPressed: () => _selectQuery(s),
-                    ),
-                  )
-                  .toList(),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
           'Browse genres',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
@@ -421,34 +365,48 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 2.35,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.55,
           ),
           itemCount: _genres.length,
           itemBuilder: (context, index) {
             final genre = _genres[index];
-            return InkWell(
-              onTap: () =>
-                  context.push('/category/${Uri.encodeComponent(genre.name)}'),
-              borderRadius: AppSpacing.roundedLg,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  borderRadius: AppSpacing.roundedLg,
-                  gradient: LinearGradient(
-                    colors: [genre.color, genre.color.withValues(alpha: 0.72)],
+            return SonoraGlassContainer.card(
+              borderRadius: AppSpacing.roundedXl,
+              tintColor: Color.alphaBlend(
+                genre.accent.withValues(alpha: 0.22),
+                theme.colorScheme.surface.withValues(alpha: 0.82),
+              ),
+              borderColor: genre.accent.withValues(alpha: 0.36),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () => context.push(
+                    '/category/${Uri.encodeComponent(genre.name)}',
                   ),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  genre.name,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                  borderRadius: AppSpacing.roundedXl,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Icon(genre.icon, color: genre.accent, size: 24),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            genre.name,
+                            maxLines: 1,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

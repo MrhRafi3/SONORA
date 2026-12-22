@@ -8,10 +8,10 @@ import 'package:sonora/core/services/app_preferences_service.dart';
 import 'package:sonora/core/services/local_image_service.dart';
 import 'package:sonora/features/collection/data/online_collection_service.dart';
 import 'package:sonora/features/collection/presentation/collection_providers.dart';
+import 'package:sonora/features/collection/presentation/liked_songs_screen.dart';
 import 'package:sonora/features/discover/presentation/category_detail_screen.dart';
 import 'package:sonora/features/discover/presentation/discover_screen.dart';
 import 'package:sonora/features/home/presentation/home_screen.dart';
-import 'package:sonora/features/library/presentation/library_screen.dart';
 import 'package:sonora/features/metadata/domain/models/lyrics_model.dart';
 import 'package:sonora/features/metadata/presentation/metadata_providers.dart';
 import 'package:sonora/features/player/data/fake_audio_player_facade.dart';
@@ -314,9 +314,7 @@ void main() {
       );
     });
 
-    testWidgets('LibraryScreen Liked Songs tab filters and sorts tracks', (
-      tester,
-    ) async {
+    testWidgets('LikedSongsScreen filters and sorts tracks', (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final notifier = container.read(onlineCollectionProvider.notifier);
@@ -328,13 +326,10 @@ void main() {
           container: container,
           child: MaterialApp(
             theme: AppTheme.darkTheme,
-            home: const LibraryScreen(),
+            home: const LikedSongsScreen(),
           ),
         ),
       );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Liked Songs'));
       await tester.pumpAndSettle();
 
       expect(find.text('Zebra Song'), findsOneWidget);

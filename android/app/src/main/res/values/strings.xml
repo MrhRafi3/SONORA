@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_square_label">SONORA — Artwork Player (2×2)</string>
+    <string name="widget_square_description">Full-artwork square music player with live playback controls.</string>
+    <string name="widget_wide_label">SONORA — Now Playing (4×2)</string>
+    <string name="widget_wide_description">Wide Liquid Glass music player with artwork and playback controls.</string>
+    <string name="widget_idle_title">SONORA</string>
+    <string name="widget_idle_artist">Tap to play music</string>
+</resources>
